@@ -77,9 +77,11 @@ export function useWidgetSync() {
     applyWidgetInteractions();
 
     // Re-sync every time the app comes back to the foreground (widget interactions while backgrounded)
-    const listenerPromise = App.addListener('appStateChange', ({ isActive }) => {
+    // Store the resolved handle so cleanup can remove it synchronously
+    let appStateHandle: { remove: () => void } | null = null;
+    App.addListener('appStateChange', ({ isActive }) => {
       if (isActive) applyWidgetInteractions();
-    });
+    }).then(handle => { appStateHandle = handle; });
 
     const syncAll = () => {
       const state = useAppStore.getState();
@@ -116,7 +118,7 @@ export function useWidgetSync() {
     syncAll();
     const unsubscribe = useAppStore.subscribe(syncAll);
     return () => {
-      listenerPromise.then(l => l.remove());
+      appStateHandle?.remove();
       unsubscribe();
     };
   }, []);

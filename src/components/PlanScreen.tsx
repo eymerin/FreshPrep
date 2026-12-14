@@ -188,6 +188,31 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
 // ── Shopping list ─────────────────────────────────────────────
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
+function consolidateQuantities(quantities: string[]): string {
+  if (quantities.length === 0) return '';
+  if (quantities.length === 1) return quantities[0] ?? '';
+  const parsed = quantities.map((q) => {
+    if (!q) return null;
+    const m = q.match(/^(\d+\/\d+|\d*\.?\d+)\s*(.*)/);
+    if (!m) return null;
+    const numStr = m[1].trim();
+    const unit = m[2].trim();
+    const num = numStr.includes('/')
+      ? (() => { const [a, b] = numStr.split('/').map(Number); return a / b; })()
+      : parseFloat(numStr);
+    return { num, unit };
+  });
+  if (parsed.every((p) => p !== null)) {
+    const units = parsed.map((p) => p!.unit);
+    if (units.every((u) => u === units[0])) {
+      const total = parsed.reduce((s, p) => s + p!.num, 0);
+      const fmt = Number.isInteger(total) ? total.toString() : parseFloat(total.toFixed(2)).toString();
+      return units[0] ? `${fmt} ${units[0]}` : fmt;
+    }
+  }
+  return quantities.filter(Boolean).join(' + ');
+}
+
 function ShoppingTab() {
   const planEntries = useAppStore((s) => s.planEntries);
   const recipes = useAppStore((s) => s.recipes);
@@ -222,6 +247,14 @@ function ShoppingTab() {
     setShoppingGrabbed([...next]);
   }
 
+  function toggleMergedGrabbed(keys: string[]) {
+    const next = new Set(shoppingGrabbed);
+    const allIn = keys.every((k) => next.has(k));
+    if (allIn) { keys.forEach((k) => next.delete(k)); }
+    else { keys.forEach((k) => next.add(k)); }
+    setShoppingGrabbed([...next]);
+  }
+
   function chooseOption(groupKey: string, option: string) {
     setShoppingChosen({
       ...chosen,
@@ -240,6 +273,7 @@ function ShoppingTab() {
   // Build sections
   type ShoppingItem =
     | { kind: 'single'; key: string; name: string; quantity?: string; category?: string }
+    | { kind: 'merged'; mergedKeys: string[]; name: string; quantity?: string; sources: string[] }
     | { kind: 'group';  groupKey: string; label: string; options: string[] }
     | { kind: 'header'; key: string; label: string };
 
@@ -330,7 +364,34 @@ function ShoppingTab() {
 
   const categorySections = CATEGORY_ORDER
     .filter((cat) => categoryMap[cat]?.length)
-    .map((cat) => ({ title: cat, items: categoryMap[cat] }));
+    .map((cat) => {
+      const catItems = categoryMap[cat];
+      // Consolidate single items that share the same ingredient name
+      const singlesByName = new Map<string, CatItem[]>();
+      const nonSingles: (ShoppingItem & { recipeLabel?: string })[] = [];
+      for (const item of catItems) {
+        if (item.kind !== 'single') { nonSingles.push(item); continue; }
+        const k = (item as { name: string }).name.toLowerCase().trim();
+        if (!singlesByName.has(k)) singlesByName.set(k, []);
+        singlesByName.get(k)!.push(item as CatItem & { kind: 'single'; key: string; name: string; quantity?: string });
+      }
+      const consolidated: (ShoppingItem & { recipeLabel?: string })[] = [...nonSingles];
+      for (const [, group] of singlesByName) {
+        if (group.length === 1) {
+          consolidated.push(group[0]);
+        } else {
+          const qtys = group.map((i) => (i as { quantity?: string }).quantity).filter((q): q is string => !!q);
+          consolidated.push({
+            kind: 'merged',
+            mergedKeys: group.map((i) => (i as { key: string }).key),
+            name: (group[0] as { name: string }).name,
+            quantity: qtys.length ? consolidateQuantities(qtys) : undefined,
+            sources: group.map((i) => (i as { recipeLabel: string }).recipeLabel),
+          });
+        }
+      }
+      return { title: cat, items: consolidated };
+    });
 
   const displaySections = sortMode === 'category' ? categorySections : sections;
 
@@ -343,6 +404,7 @@ function ShoppingTab() {
         const checkableItems = section.items.filter(i => i.kind !== 'header');
         const allDone = checkableItems.length > 0 && checkableItems.every((item) => {
           if (item.kind === 'single') return grabbedRef.current.has(item.key);
+          if (item.kind === 'merged') return (item as { mergedKeys: string[] }).mergedKeys.every((k) => grabbedRef.current.has(k));
           return !!(chosenRef.current as Record<string, string>)[(item as { groupKey: string }).groupKey];
         });
         if (allDone && !next[section.title] && !userExpandedRef.current.has(section.title)) {
@@ -372,6 +434,7 @@ function ShoppingTab() {
   const checkedItems = displaySections.reduce((n, s) =>
     n + s.items.filter(i => i.kind !== 'header').filter((item) => {
       if (item.kind === 'single') return grabbed.has(item.key);
+      if (item.kind === 'merged') return (item as { mergedKeys: string[] }).mergedKeys.every((k) => grabbed.has(k));
       return !!(chosen as Record<string, string>)[(item as { groupKey: string }).groupKey];
     }).length, 0);
   const allChecked = totalItems > 0 && checkedItems === totalItems;
@@ -428,7 +491,7 @@ function ShoppingTab() {
     );
   }
 
-  const grabCount = [...grabbed].length + Object.values(chosen).filter(Boolean).length;
+  const grabCount = checkedItems;
 
   return (
     <div className="pb-20">
@@ -437,13 +500,13 @@ function ShoppingTab() {
         <p className="text-xs text-brand-muted/50">{grabCount} of {totalItems} checked</p>
         <div className="flex items-center gap-3">
           <div className="flex bg-brand-surface rounded-md border border-brand-muted/15 p-0.5">
-            <button onClick={() => setSortMode('recipe')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'recipe' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}>
-              By Recipe
-            </button>
             <button onClick={() => setSortMode('category')}
               className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'category' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}>
               By Category
+            </button>
+            <button onClick={() => setSortMode('recipe')}
+              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'recipe' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}>
+              By Recipe
             </button>
           </div>
         </div>
@@ -509,6 +572,34 @@ function ShoppingTab() {
                       {item.quantity && (
                         <span className={`text-xs shrink-0 ${isGrabbed ? 'text-brand-muted/20' : 'text-brand-muted/50'}`}>
                           {item.quantity}
+                        </span>
+                      )}
+                    </button>
+                  );
+                }
+
+                if (item.kind === 'merged') {
+                  const mItem = item as { kind: 'merged'; mergedKeys: string[]; name: string; quantity?: string; sources: string[] };
+                  const allGrabbed = mItem.mergedKeys.every((k) => grabbed.has(k));
+                  return (
+                    <button
+                      key={mItem.mergedKeys.join('::')}
+                      onClick={() => toggleMergedGrabbed(mItem.mergedKeys)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-brand-muted/5 transition-colors"
+                    >
+                      <div className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                        allGrabbed ? 'bg-brand-accent border-brand-accent' : 'border-brand-muted/30'
+                      }`}>
+                        {allGrabbed && <span className="text-white text-xs font-bold">✓</span>}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className={`text-sm transition-colors ${allGrabbed ? 'text-brand-muted/30 line-through' : 'text-brand-muted'}`}>
+                          {mItem.name}
+                        </span>
+                      </div>
+                      {mItem.quantity && (
+                        <span className={`text-xs shrink-0 ${allGrabbed ? 'text-brand-muted/20' : 'text-brand-muted/50'}`}>
+                          {mItem.quantity}
                         </span>
                       )}
                     </button>

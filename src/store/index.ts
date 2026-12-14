@@ -491,7 +491,7 @@ export const useAppStore = create<AppState>()(
   // ── Plan sub-tab ───────────────────────────────────────────
   planSubTab: 'picks',
   setPlanSubTab: (tab) => set({ planSubTab: tab }),
-  shoppingSortMode: 'recipe',
+  shoppingSortMode: 'category',
   setShoppingSortMode: (mode) => set({ shoppingSortMode: mode }),
 
   calendarSubTab: 'daily',

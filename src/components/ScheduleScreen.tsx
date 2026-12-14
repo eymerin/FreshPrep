@@ -438,11 +438,15 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                     <p className={`text-xs mt-0.5 ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/30' : 'text-brand-muted/50'}`}>{mealSubtitle(meal)}</p>
                   )}
                   {meal.nutrientsPerServing && (
-                    <div className={`flex gap-3 mt-1.5 text-xs transition-colors ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-muted/50'}`}>
-                      <span><span className="font-semibold">{Math.round(meal.nutrientsPerServing.calories)}</span> cal</span>
-                      <span><span className="font-semibold">{Math.round(meal.nutrientsPerServing.protein)}g</span> protein</span>
-                      <span><span className="font-semibold">{Math.round(meal.nutrientsPerServing.carbs)}g</span> carbs</span>
-                      <span><span className="font-semibold">{Math.round(meal.nutrientsPerServing.fat)}g</span> fat</span>
+                    <div className="mt-2">
+                      <p className={`text-sm font-bold ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-accent'}`}>
+                        {Math.round(meal.nutrientsPerServing.calories)} cal
+                      </p>
+                      <div className={`flex gap-3 mt-0.5 text-sm transition-colors ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-muted/50'}`}>
+                        <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.protein)}g</span> protein</span>
+                        <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.carbs)}g</span> carbs</span>
+                        <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.fat)}g</span> fat</span>
+                      </div>
                     </div>
                   )}
                   {eatenScheduledIds.includes(scheduled.id) ? (
@@ -554,9 +558,16 @@ function WeeklyView() {
                           <p className="text-sm text-brand-muted truncate">{meal.recipeName}</p>
                           {mealSubtitle(meal) && <p className="text-xs text-brand-muted/50 truncate">{mealSubtitle(meal)}</p>}
                           {meal.nutrientsPerServing && (
-                            <p className="text-xs text-brand-muted/40 mt-0.5">
-                              {Math.round(meal.nutrientsPerServing.calories)} cal · {Math.round(meal.nutrientsPerServing.protein)}g protein
-                            </p>
+                            <div className="mt-1">
+                              <p className="text-sm font-bold text-brand-accent">
+                                {Math.round(meal.nutrientsPerServing.calories)} cal
+                              </p>
+                              <div className="flex gap-2 mt-0.5 text-sm text-brand-muted/50">
+                                <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.protein)}g</span> protein</span>
+                                <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.carbs)}g</span> carbs</span>
+                                <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.fat)}g</span> fat</span>
+                              </div>
+                            </div>
                           )}
                         </div>
                         <div className="flex gap-1.5 shrink-0 items-center">
@@ -650,7 +661,6 @@ function InventorySidebar({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => onNavigate('prep')} className="text-xs text-brand-accent font-medium hover:text-brand-accent/80 transition-colors">+ Log prep</button>
           <button onClick={onClose} className="text-brand-muted/40 hover:text-brand-muted transition-colors text-lg leading-none ml-1">×</button>
         </div>
       </div>
@@ -660,7 +670,7 @@ function InventorySidebar({
         {available.length === 0 && (
           <div className="px-4 py-8 text-center">
             <p className="text-sm text-brand-muted/40">No meals in inventory</p>
-            <button onClick={() => onNavigate('prep')} className="mt-2 text-xs text-brand-accent font-medium">Log a prep session →</button>
+            <button onClick={() => onNavigate('prep')} className="mt-2 text-xs text-brand-accent font-medium">+ Log prep</button>
           </div>
         )}
         {available.map((meal) => {
@@ -816,11 +826,15 @@ function DesktopWeeklyGrid({
                         <p className="text-xs text-brand-muted/50 mt-0.5">{meal.variantName}</p>
                       )}
                       {n && (
-                        <div className="flex flex-wrap gap-x-2 mt-2 text-[11px] text-brand-muted/50">
-                          <span className="font-medium text-brand-muted/75">{Math.round(n.calories)} cal</span>
-                          <span>{Math.round(n.protein)}g pro</span>
-                          <span>{Math.round(n.carbs)}g carb</span>
-                          <span>{Math.round(n.fat)}g fat</span>
+                        <div className="mt-2">
+                          <p className="text-sm font-bold text-brand-accent">
+                            {Math.round(n.calories)} cal
+                          </p>
+                          <div className="flex flex-wrap gap-x-2 mt-0.5 text-xs text-brand-muted/50">
+                            <span><span className="font-bold">{Math.round(n.protein)}g</span> pro</span>
+                            <span><span className="font-bold">{Math.round(n.carbs)}g</span> carb</span>
+                            <span><span className="font-bold">{Math.round(n.fat)}g</span> fat</span>
+                          </div>
                         </div>
                       )}
                       {(isEaten || isExpiring) && (
