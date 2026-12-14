@@ -18,7 +18,7 @@ async function applyWidgetInteractions() {
       const scheduled = state.scheduledMeals.find(s => s.id === scheduledId);
       if (scheduled && !state.eatenScheduledIds.includes(scheduledId)) {
         state.consumeServing(scheduled.preparedMealId);
-        state.markScheduledEaten(scheduledId);
+        state.markScheduledEaten(scheduledId, 'widget');
       }
     }
 

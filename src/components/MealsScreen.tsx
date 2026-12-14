@@ -105,7 +105,8 @@ function MealCard({
   viewMode: 'card' | 'list';
   assignedCount: number;
   onSchedule: () => void;
-  onRemove: () => void;
+  // How the rest of the batch ended: eaten outside the schedule, or thrown out.
+  onRemove: (outcome: 'ate' | 'tossed') => void;
   confirmRemoveId: string | null;
   setConfirmRemoveId: (id: string | null) => void;
 }) {
@@ -177,7 +178,9 @@ function MealCard({
           </button>
           {confirmRemoveId === meal.id ? (
             <>
-              <button onClick={onRemove} className="text-xs text-red-400 px-2 py-1">Remove</button>
+              <span className="text-[11px] text-brand-muted/40">Rest was</span>
+              <button onClick={() => onRemove('ate')} className="text-xs text-brand-accent px-2 py-1">Eaten</button>
+              <button onClick={() => onRemove('tossed')} className="text-xs text-red-400 px-2 py-1">Tossed</button>
               <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 px-2 py-1">Cancel</button>
             </>
           ) : (
@@ -261,6 +264,16 @@ function MealCard({
       </div>
 
       {/* 5. Actions — border-top, Schedule (flex-1) + trash icon */}
+      {confirmRemoveId === meal.id ? (
+        <div className="pt-[10px] border-t border-brand-muted/[0.08]">
+          <p className="text-[11px] text-brand-muted/50 mb-1.5">Remove batch. What happened to the rest?</p>
+          <div className="flex items-center gap-1.5">
+            <button onClick={() => onRemove('ate')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-brand-accent/40 text-brand-accent hover:bg-brand-accent/10 transition-colors">Eaten</button>
+            <button onClick={() => onRemove('tossed')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-red-400/40 text-red-400 hover:bg-red-400/10 transition-colors">Tossed</button>
+            <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 hover:text-brand-muted/70 px-2 py-1">Cancel</button>
+          </div>
+        </div>
+      ) : (
       <div className="flex gap-[6px] pt-[10px] border-t border-brand-muted/[0.08]">
         <button
           onClick={onSchedule}
@@ -273,13 +286,7 @@ function MealCard({
         >
           {unassigned > 0 ? 'Schedule' : 'Fully scheduled'}
         </button>
-        {confirmRemoveId === meal.id ? (
-          <div className="flex items-center gap-1.5">
-            <button onClick={onRemove} className="text-xs text-red-400 px-2 py-1">Yes</button>
-            <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 px-2 py-1">Cancel</button>
-          </div>
-        ) : (
-          <button
+        <button
             onClick={() => setConfirmRemoveId(meal.id)}
             className="w-8 h-8 flex items-center justify-center text-brand-muted/30 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
             aria-label="Remove meal"
@@ -291,8 +298,8 @@ function MealCard({
               <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
             </svg>
           </button>
-        )}
       </div>
+      )}
     </div>
   );
 }
@@ -517,7 +524,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 viewMode={viewMode}
                 assignedCount={assignedCount(meal.id)}
                 onSchedule={() => assignedCount(meal.id) < meal.servingsRemaining && setSchedulingMeal(meal)}
-                onRemove={() => { removePreparedMeal(meal.id); setConfirmRemoveId(null); }}
+                onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
                 confirmRemoveId={confirmRemoveId}
                 setConfirmRemoveId={setConfirmRemoveId}
               />
@@ -539,7 +546,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                   viewMode="card"
                   assignedCount={assignedCount(meal.id)}
                   onSchedule={() => assignedCount(meal.id) < meal.servingsRemaining && setSchedulingMeal(meal)}
-                  onRemove={() => { removePreparedMeal(meal.id); setConfirmRemoveId(null); }}
+                  onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
                   confirmRemoveId={confirmRemoveId}
                   setConfirmRemoveId={setConfirmRemoveId}
                 />

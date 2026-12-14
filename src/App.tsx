@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAppStore } from './store';
 import { useWidgetSync } from './hooks/useWidgetSync';
 import { useNotificationCheck } from './hooks/useNotificationCheck';
+import { useActivityTracking } from './analytics/useActivityTracking';
 import Layout from './components/Layout';
 import PlanScreen from './components/PlanScreen';
 import PrepScreen from './components/PrepScreen';
@@ -18,6 +19,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('schedule');
   useWidgetSync();
   useNotificationCheck();
+  useActivityTracking();
 
   if (!onboardingComplete) {
     return <OnboardingScreen />;
@@ -33,7 +35,7 @@ export default function App() {
       {activeTab === 'meals'    && <MealsScreen onNavigate={navigate} />}
       {activeTab === 'recipes'  && <RecipesScreen />}
       {activeTab === 'profile'  && (
-        <ProfileScreen onClose={() => setActiveTab('schedule')} pageMode />
+        <ProfileScreen onClose={() => setActiveTab('schedule')} pageMode onNavigate={navigate} />
       )}
     </Layout>
   );

@@ -1,5 +1,16 @@
+// Local calendar date (YYYY-MM-DD). toISOString() would give the UTC date,
+// which puts evening events in the Americas on the following day.
 export function format(date: Date): string {
-  return date.toISOString().split('T')[0];
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// Mon–Sun dates of the calendar week containing `date`.
+export function getCalendarWeekDates(date: Date = new Date()): string[] {
+  const monday = getMondayOfWeek(format(date));
+  return Array.from({ length: 7 }, (_, i) => format(addDays(parseISO(monday), i)));
 }
 
 export function parseISO(dateStr: string): Date {

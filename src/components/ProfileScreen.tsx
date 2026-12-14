@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '../store';
-import StatsContent from './StatsContent';
+import InsightsContent from './InsightsContent';
+import type { CoachTab } from '../analytics/coach';
 
 // ── Reusable sub-components ───────────────────────────────────
 
@@ -283,8 +284,13 @@ function SettingsTab() {
 
 // ── Shared profile body ───────────────────────────────────────
 
-function ProfileBody({ onClose: _onClose, pageMode }: { onClose: () => void; pageMode?: boolean }) {
-  const [tab, setTab]         = useState<'stats' | 'settings'>('stats');
+function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () => void; pageMode?: boolean; onNavigate?: (tab: string) => void }) {
+  const [tab, setTab]         = useState<'insights' | 'settings'>('insights');
+  // Coach actions either open Settings here or jump to an app tab.
+  const handleCoachAction = (target: CoachTab) => {
+    if (target === 'settings') setTab('settings');
+    else onNavigate?.(target);
+  };
   const userProfile           = useAppStore(s => s.userProfile);
   const updateUserProfile     = useAppStore(s => s.updateUserProfile);
   const mealsEatenAllTime     = useAppStore(s => s.mealsEatenAllTime);
@@ -327,7 +333,7 @@ function ProfileBody({ onClose: _onClose, pageMode }: { onClose: () => void; pag
   const rightCol = (
     <div className="bg-brand-surface rounded-xl border border-brand-muted/10 overflow-hidden">
       <div className="flex border-b border-brand-muted/10 bg-brand-surface sticky top-0 z-10">
-        {(['stats', 'settings'] as const).map(t => (
+        {(['insights', 'settings'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
               tab === t ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
@@ -336,9 +342,9 @@ function ProfileBody({ onClose: _onClose, pageMode }: { onClose: () => void; pag
           </button>
         ))}
       </div>
-      {tab === 'stats' ? (
+      {tab === 'insights' ? (
         <div className="p-5">
-          <StatsContent />
+          <InsightsContent onNavigate={handleCoachAction} />
         </div>
       ) : (
         <SettingsTab />
@@ -386,7 +392,7 @@ function ProfileBody({ onClose: _onClose, pageMode }: { onClose: () => void; pag
 
       {/* Tabs */}
       <div className="flex border-b border-brand-muted/10 bg-brand-surface sticky top-0 z-10">
-        {(['stats', 'settings'] as const).map(t => (
+        {(['insights', 'settings'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
               tab === t ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
@@ -397,9 +403,9 @@ function ProfileBody({ onClose: _onClose, pageMode }: { onClose: () => void; pag
       </div>
 
       {/* Tab content */}
-      {tab === 'stats' ? (
+      {tab === 'insights' ? (
         <div className="p-5">
-          <StatsContent />
+          <InsightsContent onNavigate={handleCoachAction} />
         </div>
       ) : (
         <SettingsTab />
@@ -411,7 +417,7 @@ function ProfileBody({ onClose: _onClose, pageMode }: { onClose: () => void; pag
 
 // ── Main component ────────────────────────────────────────────
 
-export default function ProfileScreen({ onClose, pageMode }: { onClose: () => void; pageMode?: boolean }) {
+export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClose: () => void; pageMode?: boolean; onNavigate?: (tab: string) => void }) {
   // Lock body scroll while profile modal is open (modal mode only)
   useEffect(() => {
     if (pageMode) return;
@@ -420,7 +426,7 @@ export default function ProfileScreen({ onClose, pageMode }: { onClose: () => vo
   }, [pageMode]);
 
   if (pageMode) {
-    return <ProfileBody onClose={onClose} pageMode />;
+    return <ProfileBody onClose={onClose} pageMode onNavigate={onNavigate} />;
   }
 
   return (
@@ -436,7 +442,7 @@ export default function ProfileScreen({ onClose, pageMode }: { onClose: () => vo
       </div>
 
       <div className="flex-1 overflow-y-auto overscroll-none">
-        <ProfileBody onClose={onClose} />
+        <ProfileBody onClose={onClose} onNavigate={onNavigate} />
       </div>
     </div>
   );

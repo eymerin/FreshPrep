@@ -251,7 +251,7 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
         </header>
 
         {showNotifications && <NotificationCenter onClose={() => setShowNotifications(false)} onNavigate={(tab) => { setShowNotifications(false); onTabChange(tab as Tab); }} />}
-        {showProfile && <ProfileScreen onClose={() => setShowProfile(false)} />}
+        {showProfile && <ProfileScreen onClose={() => setShowProfile(false)} onNavigate={(tab) => { setShowProfile(false); onTabChange(tab as Tab); }} />}
 
         <main className="flex-1 p-6 pb-24 w-full lg:p-10 lg:pb-10 lg:max-w-none">{children}</main>
 
