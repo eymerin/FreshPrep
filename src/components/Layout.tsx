@@ -121,11 +121,11 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left ${
                 isActive
                   ? 'text-brand-accent-text'
-                  : 'text-brand-muted/50 hover:text-brand-muted/80 hover:bg-brand-muted/5'
+                  : 'text-brand-muted/75 hover:text-brand-muted hover:bg-brand-muted/5'
               }`}
             >
               <span className={`flex items-center justify-center w-9 h-8 rounded-xl transition-colors ${
-                isActive ? 'bg-brand-accent/15 text-brand-accent-text' : 'text-brand-muted/40'
+                isActive ? 'bg-brand-accent/15 text-brand-accent-text' : 'text-brand-muted/75'
               }`}>
                 {tab.icon}
               </span>
@@ -140,7 +140,7 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
       {/* Bottom section */}
       <div className="px-3 pb-4 space-y-1 border-t border-brand-muted/10 pt-3">
         {/* Alerts row */}
-        <button onClick={onOpenAlerts} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-brand-muted/50 hover:text-brand-muted/80 hover:bg-brand-muted/5 transition-colors text-left">
+        <button onClick={onOpenAlerts} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-brand-muted/75 hover:text-brand-muted hover:bg-brand-muted/5 transition-colors text-left">
           <span className="relative flex items-center justify-center w-9 h-8">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -164,7 +164,7 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left ${
             activeTab === 'profile'
               ? 'text-brand-accent-text'
-              : 'text-brand-muted/50 hover:text-brand-muted/80 hover:bg-brand-muted/5'
+              : 'text-brand-muted/75 hover:text-brand-muted hover:bg-brand-muted/5'
           }`}
         >
           <div className="w-9 h-8 flex items-center justify-center shrink-0">
@@ -176,7 +176,7 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
             <p className={`text-sm font-medium truncate ${activeTab === 'profile' ? 'text-brand-accent-text' : ''}`}>
               {userProfile.name || 'Profile'}
             </p>
-            <p className="text-[11px] text-brand-muted/35 leading-none mt-0.5">
+            <p className="text-[11px] text-brand-muted/75 leading-none mt-0.5">
               {mealsEatenAllTime} meals eaten
             </p>
           </div>

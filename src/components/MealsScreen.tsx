@@ -47,23 +47,23 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
         <div className="px-5 py-4 border-b border-brand-raised/30 flex items-start justify-between shrink-0">
           <div>
             <h3 className="font-semibold text-brand-muted">Schedule Meal</h3>
-            <p className="text-xs text-brand-muted/50 mt-0.5 truncate max-w-[220px]">
+            <p className="text-xs text-brand-muted/75 mt-0.5 truncate max-w-[220px]">
               {meal.recipeName}{meal.variantName && meal.variantName !== meal.recipeName ? ` · ${meal.variantName}` : ''}
             </p>
           </div>
-          <button onClick={onClose} className="text-brand-muted/40 hover:text-brand-muted text-lg leading-none ml-3 shrink-0">×</button>
+          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none ml-3 shrink-0">×</button>
         </div>
 
         <div className="overflow-y-auto flex-1 p-4">
           {servingsLeft <= 0 ? (
-            <p className="text-sm text-brand-muted/50 text-center py-6">All servings are already scheduled.</p>
+            <p className="text-sm text-brand-muted/75 text-center py-6">All servings are already scheduled.</p>
           ) : Object.keys(slotsByDate).length === 0 ? (
-            <p className="text-sm text-brand-muted/50 text-center py-6">All slots this week are filled.</p>
+            <p className="text-sm text-brand-muted/75 text-center py-6">All slots this week are filled.</p>
           ) : (
             <div className="space-y-4">
               {weekDates.filter((d) => slotsByDate[d]).map((date) => (
                 <div key={date}>
-                  <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide mb-2">
+                  <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-2">
                     {getDayLabel(date)} · {formatDisplay(date)}
                   </p>
                   <div className="space-y-1.5">
@@ -74,7 +74,7 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
                         className="w-full text-left px-3 py-2.5 rounded-lg border border-brand-raised/30 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors flex items-center justify-between"
                       >
                         <span className="text-sm text-brand-muted">{MEAL_TIME_LABELS[mealTime]}</span>
-                        <span className="text-xs text-brand-muted/30">+</span>
+                        <span className="text-xs text-brand-muted/75">+</span>
                       </button>
                     ))}
                   </div>
@@ -130,16 +130,16 @@ function MealCard({
         <div className="min-w-0" style={{ width: '22%' }}>
           <p className="font-semibold text-brand-muted text-sm leading-tight truncate">{meal.recipeName}</p>
           {meal.variantName && meal.variantName !== meal.recipeName && (
-            <p className="text-xs text-brand-muted/50 truncate">{meal.variantName}</p>
+            <p className="text-xs text-brand-muted/75 truncate">{meal.variantName}</p>
           )}
         </div>
         {/* Storage + servings */}
         <div className="flex items-center gap-3 shrink-0" style={{ width: '14%' }}>
-          <span className="flex items-center gap-1.5 text-xs font-medium text-brand-muted/60">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-brand-muted/80">
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isFridge ? 'bg-brand-accent' : 'bg-brand-slate'}`} />
             {storageLabel}
           </span>
-          <span className="text-xs text-brand-muted/40">{meal.servingsRemaining} srv</span>
+          <span className="text-xs text-brand-muted/75">{meal.servingsRemaining} srv</span>
         </div>
         {/* Macros — 4 columns */}
         {n ? (
@@ -154,13 +154,13 @@ function MealCard({
                 <span className="text-sm font-semibold text-brand-muted leading-none">
                   {val}{label !== 'cal' ? 'g' : ''}
                 </span>
-                <span className="text-[10px] text-brand-muted/40 mt-0.5">{label}</span>
+                <span className="text-[10px] text-brand-muted/75 mt-0.5">{label}</span>
               </div>
             ))}
           </div>
         ) : (
           <div className="flex-1" style={{ width: '38%' }}>
-            <span className="text-xs text-brand-muted/25 italic">No nutrition data</span>
+            <span className="text-xs text-brand-muted/75 italic">No nutrition data</span>
           </div>
         )}
         {/* Actions */}
@@ -171,20 +171,20 @@ function MealCard({
             className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
               unassigned > 0
                 ? 'bg-brand-accent text-white hover:bg-brand-accent/80'
-                : 'bg-brand-surface border border-brand-muted/15 text-brand-muted/25 cursor-not-allowed'
+                : 'bg-brand-surface border border-brand-muted/15 text-brand-muted/75 cursor-not-allowed'
             }`}
           >
             {unassigned > 0 ? 'Schedule' : 'Scheduled'}
           </button>
           {confirmRemoveId === meal.id ? (
             <>
-              <span className="text-[11px] text-brand-muted/40">Rest was</span>
+              <span className="text-[11px] text-brand-muted/75">Rest was</span>
               <button onClick={() => onRemove('ate')} className="text-xs text-brand-accent-text px-2 py-1">Eaten</button>
               <button onClick={() => onRemove('tossed')} className="text-xs text-red-400 px-2 py-1">Tossed</button>
-              <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 px-2 py-1">Cancel</button>
+              <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/75 px-2 py-1">Cancel</button>
             </>
           ) : (
-            <button onClick={() => setConfirmRemoveId(meal.id)} className="text-brand-muted/30 hover:text-red-400 transition-colors text-sm px-1">×</button>
+            <button onClick={() => setConfirmRemoveId(meal.id)} className="text-brand-muted/75 hover:text-red-400 transition-colors text-sm px-1">×</button>
           )}
         </div>
       </div>
@@ -194,7 +194,7 @@ function MealCard({
   // Status pill colours: dark text on pale fills in light mode; v5 dark-mode colours kept
   const storagePillCls = isFridge
     ? 'bg-brand-raised text-brand-muted dark:text-brand-accent-text'
-    : 'bg-brand-slate/20 text-brand-slate';
+    : 'bg-brand-slate/20 text-brand-slate-text';
   const freshnessPillCls = status === 'fresh'
     ? 'bg-brand-raised text-brand-muted dark:text-brand-accent-text'
     : status === 'expiring'
@@ -212,7 +212,7 @@ function MealCard({
         <div>
           <p className="text-[14px] font-semibold text-brand-muted leading-[1.25]">{meal.recipeName}</p>
           {meal.variantName && meal.variantName !== meal.recipeName && (
-            <p className="text-[12px] text-brand-muted/50 mt-[2px]">{meal.variantName}</p>
+            <p className="text-[12px] text-brand-muted/75 mt-[2px]">{meal.variantName}</p>
           )}
         </div>
         <span className={`inline-flex items-center gap-[6px] text-[11px] font-semibold px-[9px] py-[3px] rounded-full shrink-0 ${storagePillCls}`}>
@@ -222,12 +222,12 @@ function MealCard({
       </div>
 
       {/* 2. Meta — "Prepped date · N servings · N unscheduled" */}
-      <div className="flex gap-[14px] flex-wrap text-[11px] text-brand-muted/50">
+      <div className="flex gap-[14px] flex-wrap text-[11px] text-brand-muted/75">
         <span>Prepped {formatDisplay(meal.prepDate)}</span>
         <span><span className="font-semibold text-brand-muted">{meal.servingsRemaining}</span> servings</span>
         {unassigned > 0
           ? <span><span className="font-semibold text-brand-muted">{unassigned}</span> unscheduled</span>
-          : <span className="text-brand-muted/35">Fully scheduled</span>
+          : <span className="text-brand-muted/75">Fully scheduled</span>
         }
       </div>
 
@@ -237,7 +237,7 @@ function MealCard({
           <span className={`inline-flex items-center text-[11px] font-semibold px-[9px] py-[3px] rounded-full ${freshnessPillCls}`}>
             {freshnessLabel}
           </span>
-          <span className="text-[11px] text-brand-muted/60">{expiryText}</span>
+          <span className="text-[11px] text-brand-muted/80">{expiryText}</span>
         </div>
         <div className="h-[4px] bg-brand-bg rounded-full overflow-hidden">
           <div className={`h-full rounded-full transition-all ${barCls}`} style={{ width: `${freshPct}%` }} />
@@ -245,7 +245,7 @@ function MealCard({
       </div>
 
       {/* 4. Macros mini — border-top, 4 stacked value/label columns */}
-      <div className="flex gap-[12px] pt-[10px] border-t border-brand-muted/[0.08] text-[11px] text-brand-muted/50">
+      <div className="flex gap-[12px] pt-[10px] border-t border-brand-muted/[0.08] text-[11px] text-brand-muted/75">
         {meal.nutrientsPerServing ? (
           [
             { val: Math.round(meal.nutrientsPerServing.calories), label: 'cal' },
@@ -259,18 +259,18 @@ function MealCard({
             </div>
           ))
         ) : (
-          <span className="text-brand-muted/25 italic">No nutrition data</span>
+          <span className="text-brand-muted/75 italic">No nutrition data</span>
         )}
       </div>
 
       {/* 5. Actions — border-top, Schedule (flex-1) + trash icon */}
       {confirmRemoveId === meal.id ? (
         <div className="pt-[10px] border-t border-brand-muted/[0.08]">
-          <p className="text-[11px] text-brand-muted/50 mb-1.5">Remove batch. What happened to the rest?</p>
+          <p className="text-[11px] text-brand-muted/75 mb-1.5">Remove batch. What happened to the rest?</p>
           <div className="flex items-center gap-1.5">
             <button onClick={() => onRemove('ate')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-brand-accent/40 text-brand-accent-text hover:bg-brand-accent/10 transition-colors">Eaten</button>
             <button onClick={() => onRemove('tossed')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-red-400/40 text-red-400 hover:bg-red-400/10 transition-colors">Tossed</button>
-            <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 hover:text-brand-muted/70 px-2 py-1">Cancel</button>
+            <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/75 hover:text-brand-muted px-2 py-1">Cancel</button>
           </div>
         </div>
       ) : (
@@ -281,14 +281,14 @@ function MealCard({
           className={`flex-1 py-[5px] px-[10px] text-[12px] font-semibold rounded-lg transition-colors ${
             unassigned > 0
               ? 'bg-brand-accent text-white hover:bg-brand-accent/80'
-              : 'border border-brand-muted/15 text-brand-muted/30 cursor-not-allowed'
+              : 'border border-brand-muted/15 text-brand-muted/75 cursor-not-allowed'
           }`}
         >
           {unassigned > 0 ? 'Schedule' : 'Fully scheduled'}
         </button>
         <button
             onClick={() => setConfirmRemoveId(meal.id)}
-            className="w-8 h-8 flex items-center justify-center text-brand-muted/30 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+            className="w-8 h-8 flex items-center justify-center text-brand-muted/75 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
             aria-label="Remove meal"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -417,7 +417,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <span className={`block text-[28px] leading-none font-bold tracking-tight tabular-nums ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted'}`}>
                   {stat.value}
                 </span>
-                <span className={`block mt-1.5 text-[11px] font-semibold uppercase tracking-wider ${highlight ? 'text-white/90 dark:text-brand-muted/70' : 'text-brand-muted/60'}`}>
+                <span className={`block mt-1.5 text-[11px] font-semibold uppercase tracking-wider ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted/80'}`}>
                   {stat.label}
                 </span>
               </>
@@ -447,7 +447,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
           <div className="hidden lg:flex bg-brand-surface rounded-lg border border-brand-muted/15 p-0.5">
             <button
               onClick={() => setViewMode('card')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'card' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'card' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
               aria-label="Card view"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -457,7 +457,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'list' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'list' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
               aria-label="List view"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -469,13 +469,13 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
           <div className="flex flex-1 lg:flex-none bg-brand-surface rounded-lg border border-brand-muted/15 p-0.5">
             <button
               onClick={() => setSortMode('urgency')}
-              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'urgency' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'urgency' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
             >
               By urgency
             </button>
             <button
               onClick={() => setSortMode('recent')}
-              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'recent' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'recent' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
             >
               By recent
             </button>
@@ -493,7 +493,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             aria-haspopup="true"
             className={`w-full flex items-center gap-2 rounded-lg border bg-brand-surface px-3 py-2 text-left transition-colors ${filterMenuOpen ? 'border-brand-accent' : 'border-brand-muted/15'}`}
           >
-            <span className="text-xs font-medium text-brand-muted/60 shrink-0">Show</span>
+            <span className="text-xs font-medium text-brand-muted/80 shrink-0">Show</span>
             <span className="flex-1 truncate text-xs font-semibold text-brand-muted">{filterSummary}</span>
             <svg className={`shrink-0 text-brand-muted/60 transition-transform ${filterMenuOpen ? 'rotate-180' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="6 9 12 15 18 9" />
@@ -512,7 +512,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                       className="w-4 h-4 rounded accent-[rgb(var(--brand-accent))] cursor-pointer"
                     />
                     <span className="flex-1 text-sm text-brand-muted">{chip.label}</span>
-                    <span className="text-xs font-semibold text-brand-muted/50 tabular-nums">{chip.count}</span>
+                    <span className="text-xs font-semibold text-brand-muted/75 tabular-nums">{chip.count}</span>
                   </label>
                 );
               })}
@@ -522,7 +522,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
       )}
 
       {expiringSoon.length > 0 && available.length > 0 && sortMode === 'urgency' && (
-        <p className="text-[11px] text-brand-muted/35 mb-4 lg:hidden">
+        <p className="text-[11px] text-brand-muted/75 mb-4 lg:hidden">
           Sorted by urgency — eat oldest meals first.
         </p>
       )}
@@ -539,13 +539,13 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <line x1="5" y1="10" x2="19" y2="10" />
                 <path d="M9 10V8.5C9 7.7 10.3 7 12 7s3 .7 3 1.5V10" />
               </svg>
-              <p className="font-medium text-brand-muted/60">No meals in inventory</p>
-              <p className="text-sm mt-1.5 text-brand-muted/40 max-w-xs mx-auto">
+              <p className="font-medium text-brand-muted/80">No meals in inventory</p>
+              <p className="text-sm mt-1.5 text-brand-muted/75 max-w-xs mx-auto">
                 Cook a batch and log it as a prep session to start tracking your meals.
               </p>
               <button
                 onClick={() => onNavigate?.('prep')}
-                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text/80 transition-colors"
+                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text transition-colors"
               >
                 Log a prep session →
               </button>
@@ -554,7 +554,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
 
           {desktopFiltered.length === 0 && available.length > 0 && (
             <div className="text-center py-10">
-              <p className="text-sm text-brand-muted/40">No meals match this filter.</p>
+              <p className="text-sm text-brand-muted/75">No meals match this filter.</p>
             </div>
           )}
 
@@ -578,7 +578,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
           <div className="lg:hidden">
             {mobileFiltered.length === 0 && available.length > 0 && (
               <div className="text-center py-10">
-                <p className="text-sm text-brand-muted/40">No meals match this filter.</p>
+                <p className="text-sm text-brand-muted/75">No meals match this filter.</p>
               </div>
             )}
             <div className="grid grid-cols-1 gap-3">
@@ -599,11 +599,11 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
 
           {empty.length > 0 && (
             <div className="mt-6">
-              <p className="text-xs text-brand-muted/30 uppercase tracking-widest font-semibold mb-2">Used Up</p>
+              <p className="text-xs text-brand-muted/75 uppercase tracking-widest font-semibold mb-2">Used Up</p>
               {empty.map((meal) => (
                 <div key={meal.id} className="flex items-center justify-between py-2 px-3 bg-brand-surface/40 rounded-lg mb-1.5 opacity-50">
                   <p className="text-sm text-brand-muted">{meal.recipeName}</p>
-                  <button onClick={() => removePreparedMeal(meal.id)} className="text-xs text-brand-muted/40 hover:text-red-400 transition-colors">
+                  <button onClick={() => removePreparedMeal(meal.id)} className="text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
                     Remove
                   </button>
                 </div>
@@ -617,9 +617,10 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
 
           {/* Storage */}
           <div className="flex flex-col gap-1.5">
-            <p className="text-[10px] font-bold text-brand-muted/50 uppercase tracking-wider">Storage</p>
+            <p className="text-[10px] font-bold text-brand-muted/75 uppercase tracking-wider">Storage</p>
             <div className="flex items-center gap-1.5">
               <select
+                aria-label="Storage filter"
                 value={storageFilter}
                 onChange={(e) => setStorageFilter(e.target.value)}
                 className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 appearance-none"
@@ -628,18 +629,19 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <option value="fridge">Fridge</option>
                 <option value="frozen">Frozen</option>
               </select>
-              <button onClick={() => setStorageFilter('any')} className="text-brand-muted/30 hover:text-brand-muted/60 text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
+              <button onClick={() => setStorageFilter('any')} className="text-brand-muted/75 hover:text-brand-muted text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
             </div>
-            <button className="text-xs text-brand-muted/40 hover:text-brand-accent-text/70 transition-colors text-left">+ Add storage</button>
+            <button className="text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors text-left">+ Add storage</button>
           </div>
 
           <div className="h-px bg-brand-muted/8" />
 
           {/* Freshness */}
           <div className="flex flex-col gap-1.5">
-            <p className="text-[10px] font-bold text-brand-muted/50 uppercase tracking-wider">Freshness</p>
+            <p className="text-[10px] font-bold text-brand-muted/75 uppercase tracking-wider">Freshness</p>
             <div className="flex items-center gap-1.5">
               <select
+                aria-label="Freshness filter"
                 value={freshnessFilter}
                 onChange={(e) => setFreshnessFilter(e.target.value)}
                 className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 appearance-none"
@@ -649,18 +651,19 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <option value="expiring">Expiring soon</option>
                 <option value="expired">Expired</option>
               </select>
-              <button onClick={() => setFreshnessFilter('any')} className="text-brand-muted/30 hover:text-brand-muted/60 text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
+              <button onClick={() => setFreshnessFilter('any')} className="text-brand-muted/75 hover:text-brand-muted text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
             </div>
-            <button className="text-xs text-brand-muted/40 hover:text-brand-accent-text/70 transition-colors text-left">+ Add freshness</button>
+            <button className="text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors text-left">+ Add freshness</button>
           </div>
 
           <div className="h-px bg-brand-muted/8" />
 
           {/* Schedule */}
           <div className="flex flex-col gap-1.5">
-            <p className="text-[10px] font-bold text-brand-muted/50 uppercase tracking-wider">Schedule</p>
+            <p className="text-[10px] font-bold text-brand-muted/75 uppercase tracking-wider">Schedule</p>
             <div className="flex items-center gap-1.5">
               <select
+                aria-label="Schedule filter"
                 value={scheduleFilter}
                 onChange={(e) => setScheduleFilter(e.target.value)}
                 className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 appearance-none"
@@ -669,9 +672,9 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <option value="unscheduled">Unscheduled</option>
                 <option value="scheduled">Fully scheduled</option>
               </select>
-              <button onClick={() => setScheduleFilter('any')} className="text-brand-muted/30 hover:text-brand-muted/60 text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
+              <button onClick={() => setScheduleFilter('any')} className="text-brand-muted/75 hover:text-brand-muted text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
             </div>
-            <button className="text-xs text-brand-muted/40 hover:text-brand-accent-text/70 transition-colors text-left">+ Add status</button>
+            <button className="text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors text-left">+ Add status</button>
           </div>
 
         </div>

@@ -33,8 +33,8 @@ const ICON = {
 function SectionHead({ label, description }: { label: string; description: string }) {
   return (
     <div className="mb-3">
-      <p className="text-[11px] font-semibold text-brand-muted/30 uppercase tracking-widest">{label}</p>
-      <p className="text-xs text-brand-muted/40 mt-0.5">{description}</p>
+      <p className="text-[11px] font-semibold text-brand-muted/75 uppercase tracking-widest">{label}</p>
+      <p className="text-xs text-brand-muted/75 mt-0.5">{description}</p>
     </div>
   );
 }
@@ -46,9 +46,9 @@ function Stat({ value, unit, label, accent = false, wide = false }: {
     <div className={`bg-brand-bg rounded-lg px-4 py-4 ${wide ? 'col-span-2' : ''} ${accent ? 'border border-brand-accent/30' : ''}`}>
       <div className="flex items-baseline gap-1.5 mb-1.5">
         <p className={`text-2xl font-semibold leading-none ${accent ? 'text-brand-accent-text' : 'text-brand-muted'}`}>{value}</p>
-        {unit && <p className={`text-xs leading-none ${accent ? 'text-brand-accent-text/60' : 'text-brand-muted/40'}`}>{unit}</p>}
+        {unit && <p className={`text-xs leading-none ${accent ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{unit}</p>}
       </div>
-      <p className="text-[11px] text-brand-muted/45 leading-tight">{label}</p>
+      <p className="text-[11px] text-brand-muted/75 leading-tight">{label}</p>
     </div>
   );
 }
@@ -58,7 +58,7 @@ function PatternRow({ label, value, detail }: { label: string; value: string; de
     <div className="flex items-start justify-between gap-4 py-2.5 border-b border-brand-muted/10 last:border-0">
       <div className="min-w-0">
         <p className="text-sm text-brand-muted">{label}</p>
-        {detail && <p className="text-[11px] text-brand-muted/40 mt-0.5 leading-snug">{detail}</p>}
+        {detail && <p className="text-[11px] text-brand-muted/75 mt-0.5 leading-snug">{detail}</p>}
       </div>
       <p className="text-sm font-semibold text-brand-muted shrink-0">{value}</p>
     </div>
@@ -83,15 +83,15 @@ function TipCard({ tip, onAction, onDismiss }: {
         <Icon d={tone.icon} size={18} className={`${tone.color} shrink-0 mt-0.5`} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-brand-muted leading-snug">{tip.title}</p>
-          <p className="text-xs text-brand-muted/60 mt-1 leading-relaxed">{tip.body}</p>
-          <p className="text-[11px] text-brand-muted/40 mt-1.5 leading-snug">{tip.evidence}</p>
+          <p className="text-xs text-brand-muted/80 mt-1 leading-relaxed">{tip.body}</p>
+          <p className="text-[11px] text-brand-muted/75 mt-1.5 leading-snug">{tip.evidence}</p>
           <div className="flex items-center gap-4 mt-2.5">
             {tip.action && onAction && (
-              <button onClick={() => onAction(tip.action!.tab)} className="text-xs font-semibold text-brand-accent-text hover:text-brand-accent-text/80 transition-colors">
+              <button onClick={() => onAction(tip.action!.tab)} className="text-xs font-semibold text-brand-accent-text hover:text-brand-accent-text transition-colors">
                 {tip.action.label} →
               </button>
             )}
-            <button onClick={onDismiss} className="text-xs text-brand-muted/40 hover:text-brand-muted/70 transition-colors">
+            <button onClick={onDismiss} className="text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
               Not now
             </button>
           </div>
@@ -184,8 +184,8 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="text-brand-muted/20 mx-auto mb-4">
             <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
           </svg>
-          <p className="text-sm font-medium text-brand-muted/55">No data yet</p>
-          <p className="text-xs text-brand-muted/40 mt-1.5 leading-relaxed">
+          <p className="text-sm font-medium text-brand-muted/80">No data yet</p>
+          <p className="text-xs text-brand-muted/75 mt-1.5 leading-relaxed">
             Complete your first prep session. FreshPrep will start learning your rhythm and suggest ways to waste less and stay covered.
           </p>
         </div>
@@ -224,15 +224,15 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
           </div>
         ) : (
           <div className="bg-brand-bg rounded-lg px-4 py-3.5 flex gap-3">
-            <Icon d={ICON.bulb} size={18} className="text-brand-muted/30 shrink-0 mt-0.5" />
+            <Icon d={ICON.bulb} size={18} className="text-brand-muted/75 shrink-0 mt-0.5" />
             {readiness.ready ? (
-              <p className="text-xs text-brand-muted/55 leading-relaxed">
+              <p className="text-xs text-brand-muted/80 leading-relaxed">
                 Nothing to fix right now. New suggestions appear here as patterns show up.
               </p>
             ) : (
-              <div className="text-xs text-brand-muted/55 leading-relaxed">
+              <div className="text-xs text-brand-muted/80 leading-relaxed">
                 <p>Still learning your rhythm. Suggestions start after a couple of prep sessions and a few meals eaten.</p>
-                <p className="text-[11px] text-brand-muted/40 mt-1">
+                <p className="text-[11px] text-brand-muted/75 mt-1">
                   {Math.min(readiness.preps, 2)}/2 prep sessions · {Math.min(readiness.eaten, 5)}/5 meals eaten
                 </p>
               </div>
@@ -249,7 +249,7 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
           <Stat value={tw.scheduled} label="scheduled" />
           <Stat value={tw.prepped} label="servings prepped" />
         </div>
-        <p className="text-xs text-brand-muted/45 mt-2.5 leading-relaxed">
+        <p className="text-xs text-brand-muted/75 mt-2.5 leading-relaxed">
           {tw.available === 0
             ? 'Inventory is empty. Your next prep sets up the rest of the week.'
             : tw.setForWeek
@@ -277,11 +277,11 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
                 const r = ft.byMealTime[m];
                 return (
                   <div key={m} className="flex items-center gap-3">
-                    <p className="text-[11px] text-brand-muted/50 w-16 capitalize">{m}</p>
+                    <p className="text-[11px] text-brand-muted/75 w-16 capitalize">{m}</p>
                     <div className="flex-1 h-1.5 rounded-full bg-brand-muted/10 overflow-hidden">
                       <div className="h-full rounded-full bg-brand-accent/70" style={{ width: `${(r.rate ?? 0) * 100}%` }} />
                     </div>
-                    <p className="text-[11px] text-brand-muted/50 w-10 text-right">{r.eaten}/{r.planned}</p>
+                    <p className="text-[11px] text-brand-muted/75 w-10 text-right">{r.eaten}/{r.planned}</p>
                   </div>
                 );
               })}
@@ -321,7 +321,7 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
           <Stat value={sl(bestStreak)} unit={su(bestStreak)} label="best streak" />
           <Stat value={activeWeeks} unit={activeWeeks === 1 ? 'wk' : 'wks'} label="active weeks total" wide />
         </div>
-        <p className="text-xs text-brand-muted/45 mt-2.5 leading-relaxed">
+        <p className="text-xs text-brand-muted/75 mt-2.5 leading-relaxed">
           {atPeak && currentStreak > 1
             ? `${currentStreak}-week streak, your best ever. Keep it going.`
             : currentStreak > 0 && bestStreak > currentStreak
@@ -351,12 +351,12 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
                   style={{ height: `${Math.max(heightPct, week.count > 0 ? 8 : 4)}%` }}
                   title={`Week of ${week.monday}: ${week.count} meals`}
                 />
-                {week.count > 0 && <span className="text-[9px] text-brand-muted/40 leading-none">{week.count}</span>}
+                {week.count > 0 && <span className="text-[9px] text-brand-muted/75 leading-none">{week.count}</span>}
               </div>
             );
           })}
         </div>
-        <p className="text-[10px] text-brand-muted/30 mt-1 text-right">last 10 weeks</p>
+        <p className="text-[10px] text-brand-muted/75 mt-1 text-right">last 10 weeks</p>
       </div>
 
       <div className="lg:grid lg:grid-cols-2 lg:gap-5 space-y-7 lg:space-y-0">
@@ -377,7 +377,7 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
             <Stat value={weeksOnTarget} label="weeks on target" />
             <Stat value={activeWeeks > 0 ? `${hitRate}%` : '—'} label="hit rate" />
           </div>
-          <p className="text-xs text-brand-muted/45 mt-2.5 leading-relaxed">
+          <p className="text-xs text-brand-muted/75 mt-2.5 leading-relaxed">
             {activeWeeks === 0
               ? 'Complete a week with prepped meals to see your planning rate.'
               : hitRate >= 80
@@ -414,14 +414,14 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
       <div className="bg-brand-bg rounded-lg px-4 py-4">
         <div className="flex gap-3">
           <Icon d={ICON.shield} size={18} className="text-brand-accent-text shrink-0 mt-0.5" />
-          <div className="text-xs text-brand-muted/60 leading-relaxed space-y-1.5">
+          <div className="text-xs text-brand-muted/80 leading-relaxed space-y-1.5">
             <p className="text-sm font-medium text-brand-muted">Your data stays on this device</p>
             <p>
               FreshPrep records what you do in the app (preps, schedule changes, meals eaten, batches that expire) and
               calculates these insights on your phone or computer. There's no account, no server and no analytics service.
               Nothing is uploaded or shared.
             </p>
-            <p className="text-[11px] text-brand-muted/40">
+            <p className="text-[11px] text-brand-muted/75">
               {eventCount} activity record{eventCount !== 1 ? 's' : ''}{since ? ` since ${since}` : ''}. Kept for up to 13 months.
               Uninstalling the app or clearing browser data deletes them.
             </p>
@@ -429,7 +429,7 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
         </div>
         <div className="flex flex-wrap items-center gap-2 mt-3.5 pl-[30px]">
           <button onClick={onExport} disabled={eventCount === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-muted/20 text-xs font-medium text-brand-muted/70 hover:border-brand-accent/50 hover:text-brand-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-muted/20 text-xs font-medium text-brand-muted/80 hover:border-brand-accent/50 hover:text-brand-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
             <Icon d={ICON.download} size={14} /> Export history
           </button>
           {confirmClear ? (
@@ -438,23 +438,23 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
                 className="px-3 py-1.5 rounded-lg bg-red-500/10 text-xs font-medium text-red-400 hover:bg-red-500/20 transition-colors">
                 Clear history
               </button>
-              <button onClick={() => setConfirmClear(false)} className="px-2 py-1.5 text-xs text-brand-muted/40 hover:text-brand-muted/70">
+              <button onClick={() => setConfirmClear(false)} className="px-2 py-1.5 text-xs text-brand-muted/75 hover:text-brand-muted">
                 Cancel
               </button>
             </>
           ) : (
             <button onClick={() => setConfirmClear(true)} disabled={eventCount === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-brand-muted/50 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-brand-muted/75 hover:text-red-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
               <Icon d={ICON.trash} size={14} /> Clear history
             </button>
           )}
         </div>
         {confirmClear && (
-          <p className="text-[11px] text-brand-muted/45 mt-2 pl-[30px] leading-snug">
+          <p className="text-[11px] text-brand-muted/75 mt-2 pl-[30px] leading-snug">
             This clears the activity history behind Coach and Patterns. Your recipes, inventory, schedule and streak stay.
           </p>
         )}
-        {exportNote && <p className="text-[11px] text-brand-accent-text/80 mt-2 pl-[30px]">{exportNote}</p>}
+        {exportNote && <p className="text-[11px] text-brand-accent-text mt-2 pl-[30px]">{exportNote}</p>}
       </div>
     </div>
   );
