@@ -45,8 +45,8 @@ function Stat({ value, unit, label, accent = false, wide = false }: {
   return (
     <div className={`bg-brand-bg rounded-lg px-4 py-4 ${wide ? 'col-span-2' : ''} ${accent ? 'border border-brand-accent/30' : ''}`}>
       <div className="flex items-baseline gap-1.5 mb-1.5">
-        <p className={`text-2xl font-semibold leading-none ${accent ? 'text-brand-accent' : 'text-brand-muted'}`}>{value}</p>
-        {unit && <p className={`text-xs leading-none ${accent ? 'text-brand-accent/60' : 'text-brand-muted/40'}`}>{unit}</p>}
+        <p className={`text-2xl font-semibold leading-none ${accent ? 'text-brand-accent-text' : 'text-brand-muted'}`}>{value}</p>
+        {unit && <p className={`text-xs leading-none ${accent ? 'text-brand-accent-text/60' : 'text-brand-muted/40'}`}>{unit}</p>}
       </div>
       <p className="text-[11px] text-brand-muted/45 leading-tight">{label}</p>
     </div>
@@ -73,9 +73,9 @@ function TipCard({ tip, onAction, onDismiss }: {
   tip: CoachTip; onAction?: (tab: CoachTab) => void; onDismiss: () => void;
 }) {
   const tone = {
-    urgent:   { icon: ICON.alert,    color: 'text-brand-warm',   border: 'border-brand-warm/30' },
-    improve:  { icon: ICON.bulb,     color: 'text-brand-accent', border: 'border-brand-muted/15' },
-    positive: { icon: ICON.sparkles, color: 'text-brand-accent', border: 'border-brand-accent/30' },
+    urgent:   { icon: ICON.alert,    color: 'text-brand-warm-text',   border: 'border-brand-warm/30' },
+    improve:  { icon: ICON.bulb,     color: 'text-brand-accent-text', border: 'border-brand-muted/15' },
+    positive: { icon: ICON.sparkles, color: 'text-brand-accent-text', border: 'border-brand-accent/30' },
   }[tip.tone];
   return (
     <div className={`bg-brand-bg rounded-lg border ${tone.border} px-4 py-3.5`}>
@@ -87,7 +87,7 @@ function TipCard({ tip, onAction, onDismiss }: {
           <p className="text-[11px] text-brand-muted/40 mt-1.5 leading-snug">{tip.evidence}</p>
           <div className="flex items-center gap-4 mt-2.5">
             {tip.action && onAction && (
-              <button onClick={() => onAction(tip.action!.tab)} className="text-xs font-semibold text-brand-accent hover:text-brand-accent/80 transition-colors">
+              <button onClick={() => onAction(tip.action!.tab)} className="text-xs font-semibold text-brand-accent-text hover:text-brand-accent-text/80 transition-colors">
                 {tip.action.label} →
               </button>
             )}
@@ -413,7 +413,7 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
       <SectionHead label="Your data" description="How these insights are made." />
       <div className="bg-brand-bg rounded-lg px-4 py-4">
         <div className="flex gap-3">
-          <Icon d={ICON.shield} size={18} className="text-brand-accent shrink-0 mt-0.5" />
+          <Icon d={ICON.shield} size={18} className="text-brand-accent-text shrink-0 mt-0.5" />
           <div className="text-xs text-brand-muted/60 leading-relaxed space-y-1.5">
             <p className="text-sm font-medium text-brand-muted">Your data stays on this device</p>
             <p>
@@ -454,7 +454,7 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
             This clears the activity history behind Coach and Patterns. Your recipes, inventory, schedule and streak stay.
           </p>
         )}
-        {exportNote && <p className="text-[11px] text-brand-accent/80 mt-2 pl-[30px]">{exportNote}</p>}
+        {exportNote && <p className="text-[11px] text-brand-accent-text/80 mt-2 pl-[30px]">{exportNote}</p>}
       </div>
     </div>
   );

@@ -236,7 +236,7 @@ export default function OnboardingScreen() {
 
       {/* Check */}
       <div className="w-14 h-14 rounded-full bg-brand-accent/15 border border-brand-accent/30 flex items-center justify-center mb-6">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-accent">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-accent-text">
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </div>
@@ -247,19 +247,19 @@ export default function OnboardingScreen() {
       {/* Summary */}
       <div className="bg-brand-surface rounded-xl border border-brand-muted/15 p-5 mb-7 space-y-3">
         <div className="flex items-start gap-3">
-          <span className="text-brand-accent mt-0.5 text-xs">●</span>
+          <span className="text-brand-accent-text mt-0.5 text-xs">●</span>
           <p className="text-sm text-brand-muted">
             <span className="font-medium">{finalMeals} meals</span> per week, for {mealTypeLabel}
           </p>
         </div>
         <div className="flex items-start gap-3">
-          <span className="text-brand-accent mt-0.5 text-xs">●</span>
+          <span className="text-brand-accent-text mt-0.5 text-xs">●</span>
           <p className="text-sm text-brand-muted">
             Prepping <span className="font-medium">{freqLabel}</span>
           </p>
         </div>
         <div className="flex items-start gap-3">
-          <span className="text-brand-accent mt-0.5 text-xs">●</span>
+          <span className="text-brand-accent-text mt-0.5 text-xs">●</span>
           <p className="text-sm text-brand-muted">
             <span className="font-medium">{mealTypes.includes('breakfast') ? '3' : '2'} starter recipes</span> ready to explore
           </p>
@@ -276,7 +276,7 @@ export default function OnboardingScreen() {
             { n: '3', text: 'Schedule meals across the week', where: 'Calendar' },
           ].map((item) => (
             <div key={item.n} className="flex items-center gap-3 px-4 py-3 bg-brand-surface rounded-lg border border-brand-muted/15">
-              <span className="w-5 h-5 rounded-full border border-brand-accent/50 text-brand-accent text-[11px] flex items-center justify-center font-semibold shrink-0">
+              <span className="w-5 h-5 rounded-full border border-brand-accent/50 text-brand-accent-text text-[11px] flex items-center justify-center font-semibold shrink-0">
                 {item.n}
               </span>
               <span className="text-sm text-brand-muted flex-1">{item.text}</span>

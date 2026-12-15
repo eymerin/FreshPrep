@@ -101,7 +101,7 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
         className="flex items-center gap-2 px-5 py-5 border-b border-black/20"
         style={{ background: 'linear-gradient(180deg, rgb(38 76 52) 0%, rgb(30 60 40) 60%, rgb(24 50 34) 100%)' }}
       >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand-accent flex-shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand-accent-text flex-shrink-0">
           <path d="M12 21 V13" />
           <path d="M12 16 C10 14 7 14 5 15 C6 18 9 18 12 16Z" />
           <path d="M12 13 C14 11 17 11 19 12 C18 15 15 15 12 13Z" />
@@ -120,16 +120,16 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
               onClick={() => onTabChange(tab.id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left ${
                 isActive
-                  ? 'text-brand-accent'
+                  ? 'text-brand-accent-text'
                   : 'text-brand-muted/50 hover:text-brand-muted/80 hover:bg-brand-muted/5'
               }`}
             >
               <span className={`flex items-center justify-center w-9 h-8 rounded-xl transition-colors ${
-                isActive ? 'bg-brand-accent/15 text-brand-accent' : 'text-brand-muted/40'
+                isActive ? 'bg-brand-accent/15 text-brand-accent-text' : 'text-brand-muted/40'
               }`}>
                 {tab.icon}
               </span>
-              <span className={`text-sm font-medium ${isActive ? 'text-brand-accent' : ''}`}>
+              <span className={`text-sm font-medium ${isActive ? 'text-brand-accent-text' : ''}`}>
                 {tab.label}
               </span>
             </button>
@@ -147,14 +147,14 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
               <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-brand-warm text-brand-bg text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-brand-warm text-brand-muted dark:text-brand-bg text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </span>
           <span className="text-sm font-medium">Alerts</span>
           {unreadCount > 0 && (
-            <span className="ml-auto text-xs font-semibold text-brand-warm">{unreadCount}</span>
+            <span className="ml-auto text-xs font-semibold text-brand-warm-text">{unreadCount}</span>
           )}
         </button>
 
@@ -163,7 +163,7 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
           onClick={() => onTabChange('profile')}
           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left ${
             activeTab === 'profile'
-              ? 'text-brand-accent'
+              ? 'text-brand-accent-text'
               : 'text-brand-muted/50 hover:text-brand-muted/80 hover:bg-brand-muted/5'
           }`}
         >
@@ -173,7 +173,7 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <p className={`text-sm font-medium truncate ${activeTab === 'profile' ? 'text-brand-accent' : ''}`}>
+            <p className={`text-sm font-medium truncate ${activeTab === 'profile' ? 'text-brand-accent-text' : ''}`}>
               {userProfile.name || 'Profile'}
             </p>
             <p className="text-[11px] text-brand-muted/35 leading-none mt-0.5">
@@ -206,12 +206,12 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
 
       {/* Main content column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile header — hidden on desktop */}
-        <header className="lg:hidden bg-brand-raised border-b border-brand-muted/15 px-4 py-3 flex items-center justify-between">
+        {/* Mobile header — hidden on desktop. Light: main green (#1FAB37); dark: deep green (#193B2D). White text in both. */}
+        <header className="lg:hidden bg-brand-accent dark:bg-brand-raised border-b border-brand-muted/15 px-4 py-3 flex items-center justify-between">
           {/* Alerts bell */}
           <button
             onClick={() => setShowNotifications(true)}
-            className="relative flex flex-col items-center gap-0.5 text-brand-muted/60 hover:text-brand-muted/90 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
+            className="relative flex flex-col items-center gap-0.5 text-white hover:text-white/80 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
             aria-label="Notifications"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -220,26 +220,26 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
             </svg>
             <span className="text-[9px] font-medium uppercase tracking-wide leading-none">Alerts</span>
             {unreadCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-brand-warm text-brand-bg text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
+              <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-brand-warm text-brand-muted dark:text-brand-bg text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </button>
 
           <div className="flex items-center gap-1.5">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand-muted/70 flex-shrink-0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-white flex-shrink-0">
               <path d="M12 21 V13" />
               <path d="M12 16 C10 14 7 14 5 15 C6 18 9 18 12 16Z" />
               <path d="M12 13 C14 11 17 11 19 12 C18 15 15 15 12 13Z" />
               <path d="M12 13 C12 11 13 9 12 7" />
             </svg>
-            <h1 className="text-xl font-semibold text-brand-muted tracking-tight">FreshPrep</h1>
+            <h1 className="text-xl font-semibold text-white tracking-tight">FreshPrep</h1>
           </div>
 
           {/* Profile icon button */}
           <button
             onClick={() => setShowProfile(true)}
-            className="flex flex-col items-center gap-0.5 text-brand-muted/60 hover:text-brand-muted/90 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
+            className="flex flex-col items-center gap-0.5 text-white hover:text-white/80 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
             aria-label="Profile"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -255,8 +255,8 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
 
         <main className="flex-1 p-6 pb-24 w-full lg:p-10 lg:pb-10 lg:max-w-none">{children}</main>
 
-        {/* Mobile bottom nav — hidden on desktop */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-surface border-t border-brand-muted/15">
+        {/* Mobile bottom nav — hidden on desktop. Main green (light) / deep green (dark) with white icons and labels, matching the top bar. */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-accent dark:bg-brand-raised border-t border-brand-muted/15">
           <div className="flex max-w-4xl mx-auto">
             {navTabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -267,12 +267,12 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
                   className="flex-1 flex flex-col items-center py-2 gap-0.5 transition-colors"
                 >
                   <span className={`flex items-center justify-center w-11 h-8 rounded-xl transition-colors ${
-                    isActive ? 'bg-brand-accent/15 text-brand-accent' : 'text-brand-muted/40'
+                    isActive ? 'bg-white/20 text-white' : 'text-white'
                   }`}>
                     {tab.icon}
                   </span>
                   <span className={`text-[10px] transition-colors leading-tight ${
-                    isActive ? 'text-brand-accent font-semibold' : 'text-brand-muted/40 font-medium'
+                    isActive ? 'text-white font-semibold' : 'text-white font-medium'
                   }`}>
                     {tab.label}
                   </span>

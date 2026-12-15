@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Forest Deep palette — dark mode (widgets use dark regardless of system) -->
-    <color name="widget_bg">#1D2220</color>
-    <color name="widget_surface">#252E2A</color>
-    <color name="widget_raised">#1E3C28</color>
-    <color name="widget_accent">#2E7050</color>
-    <color name="widget_warm">#C49420</color>
-    <color name="widget_text">#C4D0CC</color>
-    <color name="widget_text_sec">#7A9080</color>
-    <color name="widget_eaten">#2E7050</color>
+    <!-- Dark palette (widgets use dark regardless of system): Radix sageDark / greenDark / amberDark, raised = green 12 (#193B2D), as in src/index.css -->
+    <color name="widget_bg">#202221</color>
+    <color name="widget_surface">#272A29</color>
+    <color name="widget_raised">#193B2D</color>
+    <color name="widget_accent">#30A46C</color>
+    <color name="widget_warm">#FFC53D</color>
+    <color name="widget_text">#ADB5B2</color>
+    <color name="widget_text_sec">#717D79</color>
+    <color name="widget_eaten">#30A46C</color>
 </resources>

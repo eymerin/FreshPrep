@@ -5,27 +5,36 @@
 /* ── Light mode ───────────────────────────────────────────────────────────────
    MD3 principle: light mode uses tone ~40 (darker, more saturated) so both
    modes feel equally alive. Light raised has higher chroma than dark raised.
-   All text contrasts verified at ≥4.5:1 against their backgrounds.          */
+   Text contrasts are ≥4.5:1 except green-accent text and white-on-green
+   buttons (3.0:1; the portfolio's blue 9 buttons are 3.3:1).
+   Light mode follows the portfolio palette: white page, one main green
+   (#1FAB37, the site blue rotated to green in OKLCH) with a matching pale tint, and neutral
+   sage text. Dark mode: Radix greenDark / sageDark.
+   Warm and slate helpers unchanged.                                           */
 :root {
-  --brand-bg:      210 226 214;   /* #D2E2D6 — mint bg, white cards lift off it */
+  --brand-bg:      255 255 255;   /* #FFFFFF — white page (was the lightest green) */
   --brand-surface: 255 255 255;   /* #FFFFFF */
-  --brand-raised:  112 162 132;   /* #70A284 — vivid sage, 7:1 with dark text */
-  --brand-accent:  30 96 60;      /* #1E603C — rich forest, 8.2:1 on white */
-  --brand-warm:    138 96 0;      /* #8A6000 — deep amber, 5.6:1 on white */
+  --brand-raised:  218 240 218;   /* #DAF0DA — pale tint: Radix green 4's lightness & chroma at #1FAB37's hue */
+  --brand-accent:  31 171 55;     /* #1FAB37 — site blue #0090FF rotated to green in OKLCH (same lightness & chroma); 3.0:1 on white */
+  --brand-warm:    255 197 61;    /* #FFC53D — Radix amber 9: fills, badges, borders. Dark text on it is 10.4:1 */
+  --brand-warm-text: 171 100 0;   /* #AB6400 — Radix amber 11: amber text, 4.4:1 on white */
+  --brand-accent-text: 31 171 55;  /* #1FAB37 — green text (same as accent in light mode) */
   --brand-slate:   52 80 100;     /* #345064 — deep slate-blue, 8.1:1 on white */
-  --brand-muted:   14 28 18;      /* #0E1C12 — near-black forest */
+  --brand-muted:   26 33 30;      /* #1A211E sage 12 — neutral near-black text */
 }
 
 /* ── Dark mode ─────────────────────────────────────────────────────────────── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --brand-bg:      14 18 16;    /* #0E1210 */
-    --brand-surface: 29 34 32;    /* #1D2220 */
-    --brand-raised:  30 60 40;    /* #1E3C28 — forest green headers & chips */
-    --brand-accent:  46 112 80;   /* #2E7050 — bright forest interactive */
-    --brand-warm:    196 148 32;  /* #C49420 — harvest gold */
+    --brand-bg:      16 18 17;    /* #101211 sage dark 1 */
+    --brand-surface: 32 34 33;    /* #202221 sage dark 3 */
+    --brand-raised:  25 59 45;    /* #193B2D — Set 1 deep green: Radix green 12, sibling of the site deep blue (blue 12). Headers, bars & chips */
+    --brand-accent:  48 164 108;  /* #30A46C green dark 9 — solid buttons & active states; white text 3.2:1, stands out from the #193B2D bars (3.9:1) */
+    --brand-accent-text: 61 214 140; /* #3DD68C green dark 11 — green text & badges, 6.6:1 on the bars */
+    --brand-warm:    255 197 61;  /* #FFC53D amber dark 9 — same fill as light mode */
+    --brand-warm-text: 255 202 22; /* #FFCA16 amber dark 11 — amber text, 12.3:1 on bg */
     --brand-slate:   112 144 168; /* #7090A8 — lighter slate, 5.5:1 on dark surface */
-    --brand-muted:   196 208 204; /* #C4D0CC — sage-white text / borders */
+    --brand-muted:   173 181 178; /* #ADB5B2 sage dark 11 — sage-white text / borders */
   }
 }
 

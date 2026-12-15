@@ -47,7 +47,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
               <p className="text-xs text-brand-muted/40">Build your first recipe, then come back to plan your week.</p>
               <button
                 onClick={() => { onClose(); onNavigate('recipes'); }}
-                className="mt-1 text-sm text-brand-accent font-medium"
+                className="mt-1 text-sm text-brand-accent-text font-medium"
               >
                 Go to Recipes →
               </button>
@@ -111,12 +111,12 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => updateServings(entry.id, Math.max(1, entry.servings - 1))}
-            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-sm leading-none transition-colors"
+            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm leading-none transition-colors"
           >−</button>
           <span className="text-sm font-medium text-brand-muted w-5 text-center">{entry.servings}</span>
           <button
             onClick={() => updateServings(entry.id, entry.servings + 1)}
-            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-sm leading-none transition-colors"
+            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm leading-none transition-colors"
           >+</button>
           <span className="text-xs text-brand-muted/30 ml-0.5">meals</span>
         </div>
@@ -527,7 +527,7 @@ function ShoppingTab() {
               onClick={() => toggleSection(section.title)}
               className="w-full flex items-center justify-between mb-2 group"
             >
-              <p className={`text-xs font-semibold uppercase tracking-wide transition-colors ${sectionDone ? 'text-brand-accent/60' : 'text-brand-muted/50'}`}>
+              <p className={`text-xs font-semibold uppercase tracking-wide transition-colors ${sectionDone ? 'text-brand-accent-text/60' : 'text-brand-muted/50'}`}>
                 {section.title}{sectionDone ? ' ✓' : ''}
               </p>
               <span className="text-brand-muted/25 text-xs group-hover:text-brand-muted/50 transition-colors">
@@ -716,7 +716,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
 
       <button
         onClick={() => setShowPicker(true)}
-        className="w-full mb-4 py-2.5 rounded-lg border border-dashed border-brand-muted/25 text-sm text-brand-muted/50 hover:border-brand-accent/50 hover:text-brand-accent transition-colors"
+        className="w-full mb-4 py-2.5 rounded-lg border border-dashed border-brand-muted/25 text-sm text-brand-muted/50 hover:border-brand-accent/50 hover:text-brand-accent-text transition-colors"
       >
         + Add a meal to this week's plan
       </button>
@@ -737,7 +737,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
               </p>
               <button
                 onClick={() => onNavigate('recipes')}
-                className="mt-4 text-sm font-medium text-brand-accent hover:text-brand-accent/80 transition-colors"
+                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text/80 transition-colors"
               >
                 Go to Recipes →
               </button>
@@ -792,7 +792,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           >
             Shopping List
             {totalShoppingItems > 0 && (
-              <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 text-xs bg-brand-warm text-brand-bg rounded-full font-semibold">
+              <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 text-xs bg-brand-warm text-brand-muted dark:text-brand-bg rounded-full font-semibold">
                 {totalShoppingItems}
               </span>
             )}
@@ -818,7 +818,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           <div className="px-4 py-3 border-b border-brand-muted/10 flex items-center justify-between">
             <p className="text-sm font-semibold text-brand-muted">Shopping List</p>
             {totalShoppingItems > 0 && (
-              <span className="text-xs font-semibold text-brand-warm">{totalShoppingItems} items</span>
+              <span className="text-xs font-semibold text-brand-warm-text">{totalShoppingItems} items</span>
             )}
           </div>
           <div className="max-h-[calc(100vh-12rem)] overflow-y-auto">

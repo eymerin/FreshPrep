@@ -104,8 +104,8 @@ export default function NotificationCenter({ onClose, onNavigate }: {
                       <p className="text-xs text-brand-muted/60 mt-1 leading-relaxed">{n.body}</p>
                       <p className="text-[11px] text-brand-muted/35 mt-1.5">
                         {timeAgo(n.timestamp)}
-                        {n.type === 'expiry'    && <span className="ml-2 text-brand-accent/60">→ Ready</span>}
-                        {n.type === 'inventory' && <span className="ml-2 text-brand-accent/60">→ Plan</span>}
+                        {n.type === 'expiry'    && <span className="ml-2 text-brand-accent-text/60">→ Ready</span>}
+                        {n.type === 'inventory' && <span className="ml-2 text-brand-accent-text/60">→ Plan</span>}
                       </p>
                     </div>
                     {!n.read && (

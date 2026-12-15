@@ -336,7 +336,7 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
         {(['insights', 'settings'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
-              tab === t ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
+              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
             }`}>
             {t}
           </button>
@@ -356,7 +356,6 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
     return (
       <>
         <div className="mb-5">
-          <p className="text-[11px] font-semibold text-brand-accent uppercase tracking-widest mb-0.5">Profile</p>
           <h2 className="text-xl font-semibold text-brand-muted">Profile</h2>
         </div>
         <div className="lg:grid lg:grid-cols-[320px_1fr] lg:gap-7 lg:items-start space-y-4 lg:space-y-0">
@@ -395,7 +394,7 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
         {(['insights', 'settings'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
-              tab === t ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
+              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
             }`}>
             {t}
           </button>
@@ -433,7 +432,7 @@ export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClo
     <div className="fixed inset-0 bg-brand-bg z-50 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-brand-muted/15 bg-brand-raised shrink-0">
-        <button onClick={onClose} className="flex items-center gap-1 text-brand-accent min-w-[44px] min-h-[44px] -ml-1 pr-3">
+        <button onClick={onClose} className="flex items-center gap-1 text-brand-accent-text min-w-[44px] min-h-[44px] -ml-1 pr-3">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
           <span className="text-sm font-medium">Back</span>
         </button>

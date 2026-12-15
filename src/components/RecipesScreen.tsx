@@ -283,7 +283,7 @@ function fmtFraction(val: number): string {
 
 function foodBadge(dataType: string): { label: string; className: string } | null {
   if (dataType === 'Foundation') return { label: 'Lab tested', className: 'text-amber-400/90' };
-  if (dataType === 'SR Legacy')  return { label: 'USDA verified', className: 'text-emerald-400/80' };
+  if (dataType === 'SR Legacy')  return { label: 'USDA verified', className: 'text-brand-accent-text' };
   return null;
 }
 
@@ -513,9 +513,9 @@ function NutritionModal({
 
               {/* Current link */}
               {currentNutrition && (
-                <div className="flex items-center justify-between p-3 bg-emerald-900/20 border border-emerald-700/25 rounded-lg">
+                <div className="flex items-center justify-between p-3 bg-brand-raised border border-brand-accent/25 rounded-lg">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-emerald-400">Currently linked</p>
+                    <p className="text-xs font-medium text-brand-accent-text">Currently linked</p>
                     <p className="text-xs text-brand-muted/70 mt-0.5 truncate">{currentNutrition.foodDescription}</p>
                     <p className="text-[11px] text-brand-muted/40 mt-0.5">
                       {currentNutrition.portionLabel} · {gramsToDisplay(currentNutrition.gramsPerUnit, measurementUnit)} per unit
@@ -537,7 +537,7 @@ function NutritionModal({
                   className="w-full text-left px-3 py-3 rounded-lg border border-brand-accent/30 bg-brand-accent/5 hover:bg-brand-accent/10 transition-colors"
                 >
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[11px] font-medium text-brand-accent">Saved food</span>
+                    <span className="text-[11px] font-medium text-brand-accent-text">Saved food</span>
                     <span className="text-[11px] text-brand-muted/40">· matches your library</span>
                   </div>
                   <p className="text-sm text-brand-muted leading-snug">{libraryMatch.foodDescription}</p>
@@ -586,7 +586,7 @@ function NutritionModal({
                   <p className="text-sm text-brand-muted/50">No verified results for "{query}".</p>
                   <p className="text-xs text-brand-muted/30">Try a more general term — e.g. "tomato" instead of "cherry tomatoes", or "chicken" instead of a brand name.</p>
                   <button onClick={() => setNutrMode('manual')}
-                    className="text-xs text-brand-accent hover:text-brand-accent/80 transition-colors mt-1">
+                    className="text-xs text-brand-accent-text hover:text-brand-accent-text/80 transition-colors mt-1">
                     Enter nutrition manually instead
                   </button>
                 </div>
@@ -594,7 +594,7 @@ function NutritionModal({
               {!searching && results.length > 0 && (
                 <p className="text-[11px] text-brand-muted/25 text-center pt-1">
                   Not what you're looking for?{' '}
-                  <button onClick={() => setNutrMode('manual')} className="text-brand-accent/70 hover:text-brand-accent transition-colors">
+                  <button onClick={() => setNutrMode('manual')} className="text-brand-accent-text/70 hover:text-brand-accent-text transition-colors">
                     Enter manually
                   </button>
                 </p>
@@ -608,7 +608,7 @@ function NutritionModal({
 
               {/* Back */}
               <button onClick={() => { setSelectedFood(null); setPortions([]); }}
-                className="text-sm text-brand-accent hover:text-brand-accent/80 transition-colors">
+                className="text-sm text-brand-accent-text hover:text-brand-accent-text/80 transition-colors">
                 ← Search results
               </button>
 
@@ -684,7 +684,7 @@ function NutritionModal({
                   <button
                     onClick={confirmCustomAmount}
                     disabled={!customAmount || parseFloat(customAmount) <= 0}
-                    className="ml-auto text-sm text-brand-accent font-medium disabled:opacity-30 shrink-0 px-3 py-2 bg-brand-accent/10 rounded-lg disabled:bg-transparent transition-colors"
+                    className="ml-auto text-sm text-brand-accent-text font-medium disabled:opacity-30 shrink-0 px-3 py-2 bg-brand-accent/10 rounded-lg disabled:bg-transparent transition-colors"
                   >
                     Use this
                   </button>
@@ -746,16 +746,16 @@ function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNut
               </div>
               <span className="text-xs text-brand-muted/50 shrink-0">{quantity}</span>
               {!nutrition && (
-                <span className="text-[11px] text-brand-accent/70 bg-brand-accent/10 border border-brand-accent/20 px-2 py-0.5 rounded-full shrink-0 font-medium">
+                <span className="text-[11px] text-brand-accent-text/70 bg-brand-accent/10 border border-brand-accent/20 px-2 py-0.5 rounded-full shrink-0 font-medium">
                   + Nutrition
                 </span>
               )}
               {nutrition && cal !== null && (
-                <span className="text-[11px] text-emerald-400 font-medium shrink-0">{cal} cal</span>
+                <span className="text-[11px] text-brand-accent-text font-medium shrink-0">{cal} cal</span>
               )}
             </div>
             {nutrition && (
-              <p className="text-[11px] text-emerald-400/70 mt-0.5 truncate">
+              <p className="text-[11px] text-brand-accent-text mt-0.5 truncate">
                 ● {nutrition.foodDescription}
               </p>
             )}
@@ -781,7 +781,7 @@ function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNut
               <div className="flex items-center gap-3 shrink-0">
                 <button
                   onClick={() => { setExpanded(false); setPortionOnly(true); setModalOpen(true); }}
-                  className="text-[11px] text-brand-accent"
+                  className="text-[11px] text-brand-accent-text"
                 >
                   Edit serving
                 </button>
@@ -997,7 +997,7 @@ function AddIngredientForm({ onAdd }: {
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="text-xs text-brand-warm/80 hover:text-brand-warm transition-colors mt-1">
+      <button onClick={() => setOpen(true)} className="text-xs text-brand-warm-text/80 hover:text-brand-warm-text transition-colors mt-1">
         + Add ingredient
       </button>
     );
@@ -1057,7 +1057,7 @@ function AddIngredientForm({ onAdd }: {
         <div className="flex-1">
           <CategorySelect value={category} onChange={setCategory} />
         </div>
-        <button onClick={submit} className="text-brand-warm font-medium text-sm px-2">Add</button>
+        <button onClick={submit} className="text-brand-warm-text font-medium text-sm px-2">Add</button>
         <button onClick={reset} className="text-brand-muted/40 text-sm">✕</button>
       </div>
 
@@ -1065,7 +1065,7 @@ function AddIngredientForm({ onAdd }: {
       {duplicateWarning && (
         <div className="rounded-lg border border-brand-warm/30 bg-brand-warm/10 px-3 py-2.5 space-y-2">
           <p className="text-xs text-brand-muted/80">
-            <span className="font-medium text-brand-warm">"{name.trim()}"</span> already exists in your ingredients.
+            <span className="font-medium text-brand-warm-text">"{name.trim()}"</span> already exists in your ingredients.
           </p>
           <div className="flex gap-2">
             <button
@@ -1128,7 +1128,7 @@ function AddIngredientForm({ onAdd }: {
                   })}
                     className="w-full text-left px-3 py-2.5 rounded-lg border border-brand-accent/30 bg-brand-accent/5 hover:bg-brand-accent/10 transition-colors">
                     <div className="flex items-center gap-1.5 mb-0.5">
-                      <span className="text-[11px] font-medium text-brand-accent">Previously used</span>
+                      <span className="text-[11px] font-medium text-brand-accent-text">Previously used</span>
                     </div>
                     <p className="text-xs text-brand-muted leading-snug">{libMatch.foodDescription}</p>
                     <p className="text-[11px] text-brand-muted/40 mt-0.5">{Math.round(libMatch.per100g.calories)} cal / 100g</p>
@@ -1162,7 +1162,7 @@ function AddIngredientForm({ onAdd }: {
       {selectedFood && !pendingNutrition && (
         <div className="rounded-lg border border-brand-accent/25 overflow-hidden">
           <div className="flex items-center gap-2 px-3 py-2 bg-brand-bg/60 border-b border-brand-muted/10">
-            <button onClick={() => setSelectedFood(null)} className="text-brand-accent text-xs shrink-0">← Back</button>
+            <button onClick={() => setSelectedFood(null)} className="text-brand-accent-text text-xs shrink-0">← Back</button>
             <p className="text-xs text-brand-muted/70 truncate flex-1">{selectedFood.description}</p>
           </div>
           <div className="px-3 py-2.5 space-y-2">
@@ -1215,7 +1215,7 @@ function AddIngredientForm({ onAdd }: {
                   <button
                     onClick={() => { const v = parseFloat(customAmount); if (!isNaN(v) && v > 0) confirmInlineCustom(v); }}
                     disabled={!customAmount || parseFloat(customAmount) <= 0}
-                    className="ml-auto text-sm text-brand-accent font-medium disabled:opacity-30 px-3 py-2 bg-brand-accent/10 rounded-lg disabled:bg-transparent transition-colors">
+                    className="ml-auto text-sm text-brand-accent-text font-medium disabled:opacity-30 px-3 py-2 bg-brand-accent/10 rounded-lg disabled:bg-transparent transition-colors">
                     Use this
                   </button>
                 </div>
@@ -1227,9 +1227,9 @@ function AddIngredientForm({ onAdd }: {
 
       {/* Linked nutrition preview */}
       {pendingNutrition && (
-        <div className="flex items-center justify-between px-3 py-2 bg-emerald-900/20 border border-emerald-700/25 rounded-lg">
+        <div className="flex items-center justify-between px-3 py-2 bg-brand-raised border border-brand-accent/25 rounded-lg">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-emerald-400">Nutrition matched</p>
+            <p className="text-[11px] font-medium text-brand-accent-text">Nutrition matched</p>
             <p className="text-[11px] text-brand-muted/60 mt-0.5 truncate">{pendingNutrition.foodDescription} · {pendingNutrition.portionLabel}</p>
           </div>
           <button onClick={() => { setPendingNutrition(undefined); setSelectedFood(null); }}
@@ -1329,7 +1329,7 @@ function SlotManager({ recipe }: { recipe: Recipe }) {
           placeholder="New slot label (e.g. Protein)"
           className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
         />
-        <button onClick={addSlot} disabled={!newSlotLabel.trim()} className="text-sm text-brand-accent font-medium disabled:opacity-30">Add</button>
+        <button onClick={addSlot} disabled={!newSlotLabel.trim()} className="text-sm text-brand-accent-text font-medium disabled:opacity-30">Add</button>
       </div>
     </div>
   );
@@ -1487,7 +1487,7 @@ function TagEditor({ recipe }: { recipe: Recipe }) {
           className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 py-1.5 text-xs text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
         />
         <button onClick={addCustom} disabled={!customInput.trim()}
-          className="text-xs text-brand-accent font-medium disabled:opacity-30 px-2 py-1.5">
+          className="text-xs text-brand-accent-text font-medium disabled:opacity-30 px-2 py-1.5">
           Add
         </button>
       </div>
@@ -1558,7 +1558,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
       <div className="flex items-center justify-between mb-6">
         <button
           onClick={onBack}
-          className="flex items-center gap-1 text-brand-accent hover:text-brand-accent/70 transition-colors min-w-[44px] min-h-[44px] -ml-1 pr-3"
+          className="flex items-center gap-1 text-brand-accent-text hover:text-brand-accent-text/70 transition-colors min-w-[44px] min-h-[44px] -ml-1 pr-3"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
@@ -1624,12 +1624,12 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
             <div className="flex items-center gap-2">
               <button
                 onClick={() => store.updateRecipeServings(liveRecipe.id, (liveRecipe.serves ?? 4) - 1)}
-                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-sm transition-colors"
+                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors"
               >−</button>
               <span className="text-sm font-semibold text-brand-muted w-6 text-center">{liveRecipe.serves ?? 4}</span>
               <button
                 onClick={() => store.updateRecipeServings(liveRecipe.id, (liveRecipe.serves ?? 4) + 1)}
-                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-sm transition-colors"
+                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors"
               >+</button>
             </div>
           )}
@@ -1747,7 +1747,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                 className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
               />
               <button onClick={addVariant} disabled={!newVariantName.trim()}
-                className="text-sm text-brand-accent font-medium disabled:opacity-30">Add</button>
+                className="text-sm text-brand-accent-text font-medium disabled:opacity-30">Add</button>
             </div>
           </div>
         </>
@@ -1837,9 +1837,8 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
   return (
     <div>
       {/* Page eyebrow + title */}
-      <div className="mb-4">
-        <p className="text-[11px] font-semibold text-brand-accent uppercase tracking-widest mb-0.5">Recipes</p>
-        <h2 className="text-xl font-semibold text-brand-muted lg:hidden">Recipes</h2>
+      <div className="lg:mb-4">
+        <p className="hidden lg:block text-[11px] font-semibold text-brand-accent-text uppercase tracking-widest mb-0.5">Recipes</p>
       </div>
 
       {/* ── Desktop toolbar ─────────────────────────────────── */}
@@ -1902,7 +1901,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => { if (searchOpen) { closeSearch(); } else { setSearchOpen(true); } }}
-            className="w-8 h-8 flex items-center justify-center rounded-lg border border-brand-muted/20 text-brand-muted/50 hover:text-brand-accent hover:border-brand-accent/40 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-lg border border-brand-muted/20 text-brand-muted/50 hover:text-brand-accent-text hover:border-brand-accent/40 transition-colors"
             aria-label={searchOpen ? 'Close search' : 'Search recipes'}
           >
             {searchOpen ? (
@@ -1943,10 +1942,10 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
         <p className="text-xs text-brand-muted/40 mb-3 lg:hidden">
           {visibleRecipes.length} result{visibleRecipes.length !== 1 ? 's' : ''}
           {searchQuery.trim() && <> for "<span className="text-brand-muted/60">{searchQuery}</span>"</>}
-          {tagFilter && <> tagged <span className="text-brand-accent">{tagFilter}</span></>}
+          {tagFilter && <> tagged <span className="text-brand-accent-text">{tagFilter}</span></>}
           {' · '}
           <button onClick={() => { setSearchQuery(''); setTagFilter(null); closeSearch(); }}
-            className="text-brand-accent hover:text-brand-accent/80 transition-colors">
+            className="text-brand-accent-text hover:text-brand-accent-text/80 transition-colors">
             Clear
           </button>
         </p>
@@ -1959,7 +1958,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           {' · '}
           <button
             onClick={() => { setSearchQuery(''); setActiveTagFilters([]); setTypeFilter('all'); setNutritionFilter('all'); }}
-            className="text-brand-accent hover:text-brand-accent/80 transition-colors"
+            className="text-brand-accent-text hover:text-brand-accent-text/80 transition-colors"
           >
             Clear filters
           </button>
@@ -2013,10 +2012,10 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => setNewServes(s => Math.max(1, s - 1))}
-                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-sm transition-colors">−</button>
+                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors">−</button>
                 <span className="text-sm font-semibold text-brand-muted w-6 text-center">{newServes}</span>
                 <button onClick={() => setNewServes(s => s + 1)}
-                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-sm transition-colors">+</button>
+                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors">+</button>
               </div>
             </div>
           )}
@@ -2073,7 +2072,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                     {displayTags.length > 0 && (
                       <div className="flex gap-1 mt-2 flex-wrap">
                         {displayTags.map(tag => (
-                          <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${tagFilter === tag ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/50'}`}>{tag}</span>
+                          <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${tagFilter === tag ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent-text' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/50'}`}>{tag}</span>
                         ))}
                         {extraTags > 0 && <span className="text-[11px] text-brand-muted/35">+{extraTags}</span>}
                       </div>
@@ -2084,7 +2083,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       </span>
                       {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/40">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
                       <span className="text-xs text-brand-muted/30">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
-                      {total > 0 && <span className={`text-xs ${linked === total ? 'text-emerald-400/70' : 'text-brand-muted/30'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
+                      {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/30'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                     </div>
                   </button>
                 );
@@ -2116,7 +2115,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       {displayTags.length > 0 && (
                         <div className="flex gap-1 mt-2 flex-wrap">
                           {displayTags.map(tag => (
-                            <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${activeTagFilters.includes(tag) ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/50'}`}>{tag}</span>
+                            <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${activeTagFilters.includes(tag) ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent-text' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/50'}`}>{tag}</span>
                           ))}
                           {extraTags > 0 && <span className="text-[11px] text-brand-muted/35">+{extraTags}</span>}
                         </div>
@@ -2127,8 +2126,8 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                         </span>
                         {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/40">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
                         <span className="text-xs text-brand-muted/30">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
-                        {recipe.type === 'composed' && (() => { const range = composedCalRange(recipe); if (!range) return null; return <span className="text-xs text-emerald-400/70">{range.min}–{range.max} cal</span>; })()}
-                        {total > 0 && <span className={`text-xs ${linked === total ? 'text-emerald-400/70' : 'text-brand-muted/30'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
+                        {recipe.type === 'composed' && (() => { const range = composedCalRange(recipe); if (!range) return null; return <span className="text-xs text-brand-accent-text">{range.min}–{range.max} cal</span>; })()}
+                        {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/30'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                       </div>
                     </button>
                   );
@@ -2213,7 +2212,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                           <span className="text-[10px] text-brand-muted/30">○ {linked}/{total}</span>
                         )}
                         {perMeal && linked === total && total > 0 && (
-                          <span className="text-[10px] text-emerald-400/60">●</span>
+                          <span className="text-[10px] text-brand-accent-text">●</span>
                         )}
                         <span className="text-brand-muted/30 text-xs">→</span>
                       </div>
@@ -2284,7 +2283,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           {(activeTagFilters.length > 0 || typeFilter !== 'all' || nutritionFilter !== 'all') && (
             <button
               onClick={() => { setActiveTagFilters([]); setTypeFilter('all'); setNutritionFilter('all'); }}
-              className="text-xs text-brand-accent hover:text-brand-accent/80 transition-colors text-left"
+              className="text-xs text-brand-accent-text hover:text-brand-accent-text/80 transition-colors text-left"
             >
               Clear filters
             </button>

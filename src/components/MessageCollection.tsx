@@ -87,7 +87,7 @@ export default function MessageCollection({ onClose }: { onClose: () => void }) 
     <div className="fixed inset-0 bg-brand-bg z-50 flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-brand-muted/15 bg-brand-raised shrink-0">
-        <button onClick={onClose} className="flex items-center gap-1 text-brand-accent min-w-[44px] min-h-[44px] -ml-1 pr-3">
+        <button onClick={onClose} className="flex items-center gap-1 text-brand-accent-text min-w-[44px] min-h-[44px] -ml-1 pr-3">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
           <span className="text-sm font-medium">Back</span>
         </button>
@@ -95,7 +95,7 @@ export default function MessageCollection({ onClose }: { onClose: () => void }) 
           <span className="text-base font-semibold text-brand-muted">Collection</span>
         </div>
         <div className="w-16 text-right">
-          <span className="text-xs text-brand-accent font-semibold">{unlocked}/{total}</span>
+          <span className="text-xs text-brand-accent-text font-semibold">{unlocked}/{total}</span>
         </div>
       </div>
 
