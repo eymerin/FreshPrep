@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useAppStore } from '../store';
 import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
 import { CATEGORY_ORDER } from '../utils/categorize';
@@ -58,21 +58,15 @@ function searchRecipes(recipes: Recipe[], query: string): Recipe[] {
 
 // ── Ingredient quantity units ─────────────────────────────────
 
-const QTY_UNITS = ['each', 'g', 'oz', 'lb', 'tsp', 'tbsp', 'cup', 'ml'] as const;
+// Shown as one-tap chips (a short list reads faster than a dropdown).
+const QTY_UNITS = ['oz', 'lb', 'cup', 'tbsp', 'tsp', 'g', 'ml', 'each', 'can', 'jar', 'pkg', 'clove'] as const;
 type QtyUnit = typeof QTY_UNITS[number];
-const QTY_UNIT_LABELS: Record<QtyUnit, string> = {
-  each: 'each', g: 'g', oz: 'oz', lb: 'lb', tsp: 'tsp', tbsp: 'tbsp', cup: 'cup', ml: 'ml',
-};
 function fmtQtyString(amount: string, unit: QtyUnit): string {
   const n = parseFloat(amount);
   if (!amount || isNaN(n) || n === 0) return '';
-  return unit === 'each' ? amount : `${amount} ${unit}`;
-}
-function parseQtyInput(qty: string): [string, QtyUnit] {
-  const m = qty.trim().match(/^([\d./\s]+)\s*([a-z]+)?$/i);
-  if (!m) return [qty, 'each'];
-  const raw = (m[2] ?? '').toLowerCase() as QtyUnit;
-  return [m[1].trim(), (QTY_UNITS as readonly string[]).includes(raw) ? raw : 'each'];
+  if (unit === 'each') return amount;
+  if (unit === 'clove') return `${amount} ${n === 1 ? 'clove' : 'cloves'}`;
+  return `${amount} ${unit}`;
 }
 
 // ── Shared sub-components ─────────────────────────────────────
@@ -82,6 +76,7 @@ function CategorySelect({ value, onChange }: { value: string; onChange: (v: stri
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      aria-label="Shopping list category"
       className="bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-xs text-brand-muted focus:outline-none focus:border-brand-accent/60 accent-brand-accent w-full"
     >
       <option value="">Auto</option>
@@ -707,17 +702,21 @@ function NutritionModal({
 
 // ── Ingredient row with optional nutrition linking ────────────
 
-function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNutrition }: {
+function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNutrition, onUpdate }: {
   name: string;
   quantity: string;
   category?: string;
   nutrition?: IngredientNutrition;
   onDelete: () => void;
   onSetNutrition?: (n: IngredientNutrition | undefined) => void;
+  /** When given, tapping the row edits name and quantity in place. */
+  onUpdate?: (name: string, quantity: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [portionOnly, setPortionOnly] = useState(false);
+  const [draftName, setDraftName] = useState(name);
+  const [draftQty, setDraftQty] = useState(quantity);
 
   const grams = nutrition ? quantityToGrams(quantity, nutrition.gramsPerUnit) : 0;
   const f     = grams / 100;
@@ -726,87 +725,156 @@ function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNut
   const carbs   = nutrition ? Math.round(nutrition.per100g.carbs    * f) : null;
   const fat     = nutrition ? Math.round(nutrition.per100g.fat      * f) : null;
 
+  // Saves as you go (on blur / Enter); Save commits and closes the row.
+  function commit() {
+    if (!onUpdate) return;
+    const n = draftName.trim();
+    const q = draftQty.trim();
+    if (!n) { setDraftName(name); return; }
+    if (n !== name || q !== quantity) onUpdate(n, q);
+  }
+
   function handleRowTap() {
-    if (nutrition) {
-      setExpanded(e => !e); // linked → toggle overview panel
+    if (onUpdate) {
+      if (!expanded) { setDraftName(name); setDraftQty(quantity); }
+      else commit();
+      setExpanded((e) => !e);
+    } else if (nutrition) {
+      setExpanded((e) => !e);
     } else if (onSetNutrition) {
-      setModalOpen(true);   // unlinked → open link modal
+      setModalOpen(true);
     }
   }
 
+  function done() { commit(); setExpanded(false); }
+
+  const fieldKeys = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') done();
+    if (e.key === 'Escape') { setDraftName(name); setDraftQty(quantity); setExpanded(false); }
+  };
+
+  const macros = (
+    <div className="flex gap-2">
+      {([
+        { val: cal,     label: 'cal' },
+        { val: protein, label: 'g protein' },
+        { val: carbs,   label: 'g carbs' },
+        { val: fat,     label: 'g fat' },
+      ] as { val: number | null; label: string }[]).map(({ val, label }) => (
+        <div key={label} className="flex-1 bg-brand-raised rounded-lg px-2 py-1.5 text-center">
+          <p className="text-xs font-semibold text-brand-muted leading-none">{val ?? '—'}</p>
+          <p className="text-[10px] text-brand-muted/80 mt-0.5 leading-tight">{label}</p>
+        </div>
+      ))}
+    </div>
+  );
+
+  const interactive = !!(onUpdate || onSetNutrition);
+  const summary = (
+    <>
+      <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0 flex items-center gap-1.5">
+          <span className="text-sm text-brand-muted">{name}</span>
+          {category && <span className="text-xs text-brand-muted/80 bg-brand-bg px-1.5 py-0.5 rounded">{category}</span>}
+        </div>
+        <span className="text-xs text-brand-muted/80 shrink-0">{quantity}</span>
+        {!onUpdate && !nutrition && onSetNutrition && (
+          <span className="text-[11px] text-brand-accent-text bg-brand-accent/10 border border-brand-accent/20 px-2 py-0.5 rounded-full shrink-0 font-medium">
+            + Nutrition
+          </span>
+        )}
+        {nutrition && cal !== null && (
+          <span className="text-[11px] text-brand-accent-text font-medium shrink-0">{cal} cal</span>
+        )}
+      </div>
+      {nutrition && (
+        <p className="text-[11px] text-brand-accent-text mt-0.5 truncate">● {nutrition.foodDescription}</p>
+      )}
+    </>
+  );
+
   return (
     <>
-      <div className="flex items-center gap-2 py-2">
-        {onSetNutrition ? (
-          <button onClick={handleRowTap} className="flex-1 min-w-0 text-left">
-            <div className="flex items-center gap-2">
-              <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                <span className="text-sm text-brand-muted">{name}</span>
-                {category && <span className="text-xs text-brand-muted/40 bg-brand-bg px-1.5 py-0.5 rounded">{category}</span>}
-              </div>
-              <span className="text-xs text-brand-muted/50 shrink-0">{quantity}</span>
-              {!nutrition && (
-                <span className="text-[11px] text-brand-accent-text/70 bg-brand-accent/10 border border-brand-accent/20 px-2 py-0.5 rounded-full shrink-0 font-medium">
-                  + Nutrition
-                </span>
-              )}
-              {nutrition && cal !== null && (
-                <span className="text-[11px] text-brand-accent-text font-medium shrink-0">{cal} cal</span>
-              )}
-            </div>
-            {nutrition && (
-              <p className="text-[11px] text-brand-accent-text mt-0.5 truncate">
-                ● {nutrition.foodDescription}
-              </p>
-            )}
+      <div className="flex items-center gap-1 py-1">
+        {interactive ? (
+          <button onClick={handleRowTap} aria-expanded={onUpdate ? expanded : undefined}
+            className="flex-1 min-w-0 min-h-[44px] text-left">
+            {summary}
           </button>
         ) : (
-          <div className="flex-1 min-w-0 flex items-center gap-2">
-            <div className="flex-1 min-w-0 flex items-center gap-1.5">
-              <span className="text-sm text-brand-muted">{name}</span>
-              {category && <span className="text-xs text-brand-muted/40 bg-brand-bg px-1.5 py-0.5 rounded">{category}</span>}
-            </div>
-            <span className="text-xs text-brand-muted/50 shrink-0">{quantity}</span>
-          </div>
+          <div className="flex-1 min-w-0 min-h-[44px] flex flex-col justify-center">{summary}</div>
         )}
-        <button onClick={onDelete} className="text-brand-muted/30 hover:text-red-400 transition-colors text-lg leading-none shrink-0">×</button>
+        {onUpdate && !expanded && !nutrition && onSetNutrition && (
+          <button onClick={() => { setPortionOnly(false); setModalOpen(true); }} aria-label={`Add nutrition for ${name}`}
+            className="min-h-[44px] flex items-center shrink-0">
+            <span className="text-[11px] text-brand-accent-text bg-brand-accent/10 border border-brand-accent/20 px-2 py-1 rounded-full font-medium">+ Nutrition</span>
+          </button>
+        )}
+        {!(onUpdate && expanded) && (
+          <button onClick={onDelete} aria-label={`Remove ${name}`}
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-brand-muted/50 hover:text-red-400 transition-colors text-lg leading-none shrink-0">×</button>
+        )}
       </div>
 
-      {/* Nutrition overview panel — shown when ingredient is tapped and nutrition is linked */}
-      {expanded && nutrition && (
+      {/* Inline editor: name, quantity and nutrition in one place */}
+      {expanded && onUpdate && (
+        <div className="mb-2 p-3 bg-brand-bg rounded-lg border border-brand-muted/15 space-y-3">
+          <div className="grid grid-cols-[1fr_7rem] gap-2">
+            <label className="block">
+              <span className="text-[11px] text-brand-muted/80">Name</span>
+              <input value={draftName} onChange={(e) => setDraftName(e.target.value)} onBlur={commit} onKeyDown={fieldKeys}
+                className="mt-0.5 w-full bg-brand-surface border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60" />
+            </label>
+            <label className="block">
+              <span className="text-[11px] text-brand-muted/80">Quantity</span>
+              <input autoFocus value={draftQty} onChange={(e) => setDraftQty(e.target.value)} onBlur={commit} onKeyDown={fieldKeys}
+                placeholder="e.g. 1.5 lb" onFocus={(e) => e.currentTarget.select()}
+                className="mt-0.5 w-full bg-brand-surface border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/50 focus:outline-none focus:border-brand-accent/60" />
+            </label>
+          </div>
+
+          {onSetNutrition && (nutrition ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] text-brand-muted/80 truncate">Nutrition for {quantity || 'this amount'}</p>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button onClick={() => { setPortionOnly(true); setModalOpen(true); }}
+                    className="min-h-[36px] px-2 text-xs text-brand-accent-text">Edit serving</button>
+                  <button onClick={() => { setPortionOnly(false); setModalOpen(true); }}
+                    className="min-h-[36px] px-2 text-xs text-brand-muted/80 hover:text-brand-muted">Change food</button>
+                </div>
+              </div>
+              {macros}
+            </div>
+          ) : (
+            <button onClick={() => { setPortionOnly(false); setModalOpen(true); }}
+              className="w-full min-h-[44px] rounded-lg border border-brand-accent/30 bg-brand-accent/10 text-sm font-medium text-brand-accent-text">
+              + Add nutrition
+            </button>
+          ))}
+
+          <div className="flex items-center justify-between">
+            <button onClick={onDelete} className="min-h-[44px] px-2 -ml-2 text-sm text-red-400/90 hover:text-red-400">Remove</button>
+            <button onClick={done} className="min-h-[44px] px-5 rounded-lg bg-brand-accent text-white text-sm font-semibold">Save</button>
+          </div>
+        </div>
+      )}
+
+      {/* Read-only nutrition overview (rows that can't be edited in place) */}
+      {expanded && !onUpdate && nutrition && (
         <div className="mb-2 px-3 py-2.5 bg-brand-bg rounded-lg border border-brand-muted/15 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-brand-muted/50 truncate">{nutrition.portionLabel}</p>
+            <p className="text-[11px] text-brand-muted/80 truncate">{nutrition.portionLabel}</p>
             {onSetNutrition && (
-              <div className="flex items-center gap-3 shrink-0">
-                <button
-                  onClick={() => { setExpanded(false); setPortionOnly(true); setModalOpen(true); }}
-                  className="text-[11px] text-brand-accent-text"
-                >
-                  Edit serving
-                </button>
-                <button
-                  onClick={() => { setExpanded(false); setPortionOnly(false); setModalOpen(true); }}
-                  className="text-[11px] text-brand-muted/40 hover:text-brand-muted/70"
-                >
-                  Change food
-                </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button onClick={() => { setExpanded(false); setPortionOnly(true); setModalOpen(true); }}
+                  className="min-h-[36px] px-2 text-xs text-brand-accent-text">Edit serving</button>
+                <button onClick={() => { setExpanded(false); setPortionOnly(false); setModalOpen(true); }}
+                  className="min-h-[36px] px-2 text-xs text-brand-muted/80 hover:text-brand-muted">Change food</button>
               </div>
             )}
           </div>
-          <div className="flex gap-2">
-            {([
-              { val: cal,     label: 'cal' },
-              { val: protein, label: 'g protein' },
-              { val: carbs,   label: 'g carbs' },
-              { val: fat,     label: 'g fat' },
-            ] as { val: number | null; label: string }[]).map(({ val, label }) => (
-              <div key={label} className="flex-1 bg-brand-raised rounded-lg px-2 py-1.5 text-center">
-                <p className="text-xs font-semibold text-brand-muted leading-none">{val ?? '—'}</p>
-                <p className="text-[10px] text-brand-muted/40 mt-0.5 leading-tight">{label}</p>
-              </div>
-            ))}
-          </div>
+          {macros}
         </div>
       )}
 
@@ -830,10 +898,11 @@ function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNut
   );
 }
 
-function AddIngredientForm({ onAdd }: {
+function AddIngredientForm({ onAdd, startOpen = false }: {
   onAdd: (name: string, quantity: string, category?: string, nutrition?: IngredientNutrition) => void;
+  startOpen?: boolean;
 }) {
-  const [open, setOpen]           = useState(false);
+  const [open, setOpen]           = useState(startOpen);
   const [name, setName]           = useState('');
   const [qtyAmount, setQtyAmount] = useState('');
   const [qtyUnit, setQtyUnit]     = useState<QtyUnit>('oz');
@@ -850,12 +919,11 @@ function AddIngredientForm({ onAdd }: {
   const [loadingPortions, setLoadingPortions] = useState(false);
   const [customUnit, setCustomUnit]       = useState<CustomUnit>('oz');
   const [customAmount, setCustomAmount]   = useState('');
-  const [duplicateWarning, setDuplicateWarning] = useState(false);
-  const [fromSuggestion, setFromSuggestion]     = useState(false);
 
   const measurementUnit   = useAppStore((s) => s.measurementUnit);
   const ingredientLibrary = useAppStore((s) => s.ingredientLibrary);
   const inputRef   = useRef<HTMLInputElement>(null);
+  const qtyRef     = useRef<HTMLInputElement>(null);
   const usdaAbort  = useRef<AbortController | null>(null);
   const allSuggestions = useIngredientSuggestions();
 
@@ -906,10 +974,13 @@ function AddIngredientForm({ onAdd }: {
   const filtered = name.trim().length >= 1
     ? allSuggestions.filter((s) => s.name.toLowerCase().includes(name.toLowerCase())).slice(0, 6)
     : [];
+  // A name you have used before is a match to reuse, not a duplicate to warn about.
+  const exactMatch = allSuggestions.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
 
-  // Auto-search USDA as the ingredient name changes
+  // Auto-search USDA as the ingredient name changes (not needed for a saved ingredient)
+  const savedNutrition = !!exactMatch?.nutrition;
   useEffect(() => {
-    if (name.trim().length < 3) { setUsdaResults([]); return; }
+    if (name.trim().length < 3 || savedNutrition) { setUsdaResults([]); return; }
     const t = setTimeout(async () => {
       usdaAbort.current?.abort();
       const ctrl = new AbortController();
@@ -925,7 +996,7 @@ function AddIngredientForm({ onAdd }: {
       }
     }, 450);
     return () => clearTimeout(t);
-  }, [name]);
+  }, [name, savedNutrition]);
 
   function updateRect() {
     if (!inputRef.current) return;
@@ -949,16 +1020,14 @@ function AddIngredientForm({ onAdd }: {
     return () => { vv.removeEventListener('resize', handler); vv.removeEventListener('scroll', handler); };
   }, [showSuggestions]);
 
+  // Picking a saved ingredient links its name, category and nutrition.
+  // It never touches the quantity: that belongs to this recipe.
   function pickSuggestion(s: IngredientSuggestion) {
     setName(s.name);
-    const [amt, unit] = parseQtyInput(s.quantity);
-    setQtyAmount(amt);
-    setQtyUnit(unit);
-    setCategory(s.category || '');
+    if (!category) setCategory(s.category || '');
     if (s.nutrition) setPendingNutrition(s.nutrition);
-    setFromSuggestion(true);
-    setDuplicateWarning(false);
     setShowSuggestions(false);
+    qtyRef.current?.focus();
   }
 
   function confirmInlinePortion(portion: UsdaPortion) {
@@ -974,30 +1043,33 @@ function AddIngredientForm({ onAdd }: {
     setSelectedFood(null);
   }
 
-  function reset() {
-    setName(''); setQtyAmount(''); setQtyUnit('oz'); setCategory('');
+  function clearFields() {
+    setName(''); setQtyAmount(''); setCategory('');
     setPendingNutrition(undefined); setUsdaResults([]);
-    setSelectedFood(null); setFromSuggestion(false);
-    setDuplicateWarning(false); setNutrSource('usda');
-    setOpen(false); setShowSuggestions(false);
+    setSelectedFood(null); setNutrSource('usda');
+    setShowSuggestions(false);
   }
 
+  function reset() {
+    clearFields();
+    setQtyUnit('oz');
+    setOpen(false);
+  }
+
+  // Adds the row and keeps the form open for the next ingredient (the unit is kept too).
   function submit() {
     if (!name.trim()) return;
-    const norm = name.trim().toLowerCase();
-    const isDuplicate = allSuggestions.some(s => s.name.toLowerCase() === norm);
-    if (isDuplicate && !fromSuggestion) {
-      setDuplicateWarning(true);
-      return;
-    }
-    const qty = fmtQtyString(qtyAmount, qtyUnit);
-    onAdd(name.trim(), qty, category || undefined, pendingNutrition);
-    reset();
+    const nutrition = pendingNutrition ?? exactMatch?.nutrition;
+    const cat = category || exactMatch?.category || undefined;
+    onAdd(exactMatch ? exactMatch.name : name.trim(), fmtQtyString(qtyAmount, qtyUnit), cat, nutrition);
+    clearFields();
+    inputRef.current?.focus();
   }
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="text-xs text-brand-warm-text/80 hover:text-brand-warm-text transition-colors mt-1">
+      <button onClick={() => setOpen(true)}
+        className="mt-1 min-h-[44px] px-1 text-sm font-medium text-brand-warm-text/90 hover:text-brand-warm-text transition-colors">
         + Add ingredient
       </button>
     );
@@ -1011,12 +1083,14 @@ function AddIngredientForm({ onAdd }: {
           ref={inputRef}
           autoFocus
           value={name}
-          onChange={(e) => { setName(e.target.value); setShowSuggestions(true); updateRect(); setFromSuggestion(false); setDuplicateWarning(false); }}
+          onChange={(e) => { setName(e.target.value); setShowSuggestions(true); updateRect(); setPendingNutrition(undefined); }}
           onFocus={() => { setShowSuggestions(true); updateRect(); }}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') setShowSuggestions(false); }}
           placeholder="Ingredient name"
-          className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+          aria-label="Ingredient name"
+          autoComplete="off"
+          className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
         />
         {showSuggestions && filtered.length > 0 && dropdownRect && (
           <div
@@ -1030,66 +1104,55 @@ function AddIngredientForm({ onAdd }: {
                 className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-brand-accent/10 transition-colors"
               >
                 <span className="text-sm text-brand-muted">{s.name}</span>
-                <span className="text-xs text-brand-muted/40 ml-2 shrink-0">{s.quantity}</span>
+                {s.nutrition && <span className="text-[11px] text-brand-accent-text ml-2 shrink-0">● nutrition</span>}
               </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Quantity row: number + unit dropdown */}
+      {/* Quantity + unit chips + category */}
       <div className="flex gap-2 items-center">
         <input
+          ref={qtyRef}
           value={qtyAmount}
           onChange={(e) => setQtyAmount(e.target.value)}
-          type="number" min="0" step="0.25" placeholder="Qty"
-          className="w-20 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+          onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+          type="number" min="0" step="0.25" inputMode="decimal" placeholder="Qty"
+          aria-label="Quantity"
+          className="w-20 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/50 focus:outline-none focus:border-brand-accent/60"
         />
-        <select
-          value={qtyUnit}
-          onChange={(e) => setQtyUnit(e.target.value as QtyUnit)}
-          className="bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 accent-brand-accent"
-        >
-          {QTY_UNITS.map(u => (
-            <option key={u} value={u}>{QTY_UNIT_LABELS[u]}</option>
-          ))}
-        </select>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <CategorySelect value={category} onChange={setCategory} />
         </div>
-        <button onClick={submit} className="text-brand-warm-text font-medium text-sm px-2">Add</button>
-        <button onClick={reset} className="text-brand-muted/40 text-sm">✕</button>
+      </div>
+      <div role="radiogroup" aria-label="Unit" className="flex flex-wrap gap-1.5">
+        {QTY_UNITS.map((u) => (
+          <button key={u} type="button" role="radio" aria-checked={qtyUnit === u} onClick={() => setQtyUnit(u)}
+            className={`min-h-[32px] min-w-[40px] px-2.5 rounded-lg text-xs font-medium transition-colors ${
+              qtyUnit === u ? 'bg-brand-accent text-white' : 'bg-brand-bg text-brand-muted/80 hover:text-brand-muted'
+            }`}>
+            {u}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <button onClick={submit} disabled={!name.trim()}
+          className="flex-1 min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-semibold disabled:opacity-40 transition-colors">
+          Add ingredient
+        </button>
+        <button onClick={reset} className="min-h-[44px] px-4 rounded-lg border border-brand-muted/20 text-sm text-brand-muted/80">
+          Close
+        </button>
       </div>
 
-      {/* ── Duplicate name warning ── */}
-      {duplicateWarning && (
-        <div className="rounded-lg border border-brand-warm/30 bg-brand-warm/10 px-3 py-2.5 space-y-2">
-          <p className="text-xs text-brand-muted/80">
-            <span className="font-medium text-brand-warm-text">"{name.trim()}"</span> already exists in your ingredients.
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                const match = allSuggestions.find(s => s.name.toLowerCase() === name.trim().toLowerCase());
-                if (match) pickSuggestion(match);
-                setDuplicateWarning(false);
-              }}
-              className="flex-1 text-xs py-1.5 bg-brand-accent text-white rounded-lg font-medium"
-            >
-              Use existing
-            </button>
-            <button
-              onClick={() => { setName(''); setDuplicateWarning(false); inputRef.current?.focus(); }}
-              className="flex-1 text-xs py-1.5 border border-brand-muted/20 text-brand-muted/60 rounded-lg"
-            >
-              Rename mine
-            </button>
-          </div>
-        </div>
+      {/* Saved ingredient: its nutrition comes along automatically */}
+      {exactMatch?.nutrition && !pendingNutrition && (
+        <p className="text-[11px] text-brand-accent-text">● Uses your saved nutrition: {exactMatch.nutrition.foodDescription}</p>
       )}
 
       {/* ── Nutrition section ── */}
-      {!pendingNutrition && !selectedFood && name.trim().length >= 3 && (
+      {!pendingNutrition && !selectedFood && !exactMatch?.nutrition && name.trim().length >= 3 && (
         <div className="space-y-1.5 pt-1">
           {/* Source toggle */}
           <div className="flex items-center justify-between">
@@ -1533,8 +1596,51 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editingVariantNames, setEditingVariantNames] = useState<Record<string, string>>({});
 
+  const [justAddedVariant, setJustAddedVariant] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+
   const liveRecipe = useAppStore((s) => s.recipes.find((r) => r.id === recipe.id))!;
+
+  // Every edit is written to storage immediately; say so after each change.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    if (liveRecipe) setSavedAt(Date.now());
+  }, [liveRecipe]);
+
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(t);
+  }, [undo]);
+
   if (!liveRecipe) { onBack(); return null; }
+
+  function removeIngredient(variantId: string | null, ingId: string) {
+    const list = variantId
+      ? liveRecipe.variants.find((v) => v.id === variantId)?.additionalIngredients ?? []
+      : liveRecipe.coreIngredients;
+    const index = list.findIndex((i) => i.id === ingId);
+    if (index < 0) return;
+    const ing = list[index];
+    if (variantId) store.deleteVariantIngredient(liveRecipe.id, variantId, ingId);
+    else store.deleteCoreIngredient(liveRecipe.id, ingId);
+    setUndo({ text: `Removed ${ing.name}`, run: () => store.restoreIngredient(liveRecipe.id, variantId, ing, index) });
+  }
+
+  function removeVariant(variantId: string) {
+    const index = liveRecipe.variants.findIndex((v) => v.id === variantId);
+    if (index < 0) return;
+    const variant = liveRecipe.variants[index];
+    store.deleteVariant(liveRecipe.id, variantId);
+    setUndo({ text: `Removed variant ${variant.name}`, run: () => store.restoreVariant(liveRecipe.id, variant, index) });
+  }
+
+  function finish() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    onBack();
+  }
 
   function saveHeader() {
     if (editingName.trim()) store.updateRecipe(liveRecipe.id, editingName.trim(), editingDesc.trim());
@@ -1545,6 +1651,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
     const id = store.addVariant(liveRecipe.id, newVariantName.trim());
     setNewVariantName('');
     setExpandedVariant(id);
+    setJustAddedVariant(id);
   }
 
   function handleDeleteRecipe() {
@@ -1555,7 +1662,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
   return (
     <div>
       {/* Nav row — back on left, delete on right, no type badge competing for space */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center gap-1 mb-6">
         <button
           onClick={onBack}
           className="flex items-center gap-1 text-brand-accent-text hover:text-brand-accent-text/70 transition-colors min-w-[44px] min-h-[44px] -ml-1 pr-3"
@@ -1565,6 +1672,10 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
           </svg>
           <span className="text-sm font-medium">Recipes</span>
         </button>
+
+        <p role="status" aria-live="polite" className="flex-1 text-right pr-1 text-xs text-brand-muted/80 truncate">
+          {savedAt ? 'Saved ✓' : 'Changes save automatically'}
+        </p>
 
         {!showDeleteConfirm ? (
           <button
@@ -1591,6 +1702,13 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
               className="px-3 py-1.5 text-sm text-brand-muted/50 border border-brand-muted/20 rounded-lg hover:text-brand-muted transition-colors"
             >Cancel</button>
           </div>
+        )}
+
+        {!showDeleteConfirm && (
+          <button onClick={finish}
+            className="ml-2 min-h-[44px] px-5 rounded-lg bg-brand-accent text-white text-sm font-semibold hover:bg-brand-accent/80 transition-colors">
+            Done
+          </button>
         )}
       </div>
 
@@ -1658,7 +1776,8 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                   category={ing.category}
                   nutrition={ing.nutrition}
                   onSetNutrition={(n) => store.setIngredientNutrition(liveRecipe.id, ing.id, n)}
-                  onDelete={() => store.deleteCoreIngredient(liveRecipe.id, ing.id)}
+                  onUpdate={(name, qty) => store.updateCoreIngredient(liveRecipe.id, ing.id, name, qty)}
+                  onDelete={() => removeIngredient(null, ing.id)}
                 />
               ))}
             </div>
@@ -1693,8 +1812,8 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                       </button>
                       <div className="flex items-center gap-2">
                         <span className="text-brand-muted/30 text-xs">{isExpanded ? '▲' : '▼'}</span>
-                        <button onClick={() => store.deleteVariant(liveRecipe.id, variant.id)}
-                          className="text-brand-muted/30 hover:text-red-400 transition-colors text-lg leading-none ml-1">×</button>
+                        <button onClick={() => removeVariant(variant.id)} aria-label={`Remove variant ${variant.name}`}
+                          className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-brand-muted/50 hover:text-red-400 transition-colors text-lg leading-none">×</button>
                       </div>
                     </div>
 
@@ -1726,11 +1845,13 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                                 category={ing.category}
                                 nutrition={ing.nutrition}
                                 onSetNutrition={(n) => store.setVariantIngredientNutrition(liveRecipe.id, variant.id, ing.id, n)}
-                                onDelete={() => store.deleteVariantIngredient(liveRecipe.id, variant.id, ing.id)}
+                                onUpdate={(name, qty) => store.updateVariantIngredient(liveRecipe.id, variant.id, ing.id, name, qty)}
+                                onDelete={() => removeIngredient(variant.id, ing.id)}
                               />
                             ))}
                           </div>
                           <AddIngredientForm
+                            startOpen={justAddedVariant === variant.id}
                             onAdd={(name, qty, cat, nutrition) => store.addVariantIngredient(liveRecipe.id, variant.id, name, qty, cat, nutrition)} />
                         </div>
                       </div>
@@ -1744,16 +1865,27 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
               <input value={newVariantName} onChange={(e) => setNewVariantName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addVariant()}
                 placeholder="New variant name"
-                className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+                aria-label="New variant name"
+                className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
               />
               <button onClick={addVariant} disabled={!newVariantName.trim()}
-                className="text-sm text-brand-accent-text font-medium disabled:opacity-30">Add</button>
+                className="min-h-[44px] px-4 rounded-lg border border-brand-accent/40 text-sm text-brand-accent-text font-medium disabled:opacity-40">Add variant</button>
             </div>
           </div>
         </>
       )}
 
       <TagEditor recipe={liveRecipe} />
+
+      {undo && (
+        <div role="status" aria-live="polite"
+          className="fixed left-4 right-4 md:left-auto md:right-8 md:w-96 z-50 flex items-center gap-3 pl-4 pr-2 py-1.5 rounded-xl bg-brand-raised border border-brand-muted/20 shadow-2xl"
+          style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}>
+          <span className="flex-1 text-sm text-brand-muted truncate">{undo.text}</span>
+          <button onClick={() => { undo.run(); setUndo(null); }}
+            className="min-h-[44px] px-4 text-sm font-semibold text-brand-accent-text">Undo</button>
+        </div>
+      )}
     </div>
   );
 }
