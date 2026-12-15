@@ -62,6 +62,9 @@ interface AppState {
   addVariantIngredient: (recipeId: string, variantId: string, name: string, quantity: string, category?: string, nutrition?: IngredientNutrition) => void;
   updateVariantIngredient: (recipeId: string, variantId: string, ingId: string, name: string, quantity: string, category?: string) => void;
   deleteVariantIngredient: (recipeId: string, variantId: string, ingId: string) => void;
+  /** Put back an ingredient or variant removed moments ago (undo), at its old position. */
+  restoreIngredient: (recipeId: string, variantId: string | null, ing: Ingredient, index: number) => void;
+  restoreVariant: (recipeId: string, variant: RecipeVariant, index: number) => void;
 
   // Composed recipe slot management
   addSlot: (recipeId: string, label: string) => void;
@@ -371,6 +374,31 @@ export const useAppStore = create<AppState>()(
                   : v
               ),
             }
+          : r
+      ),
+    }));
+  },
+
+  restoreIngredient: (recipeId, variantId, ing, index) => {
+    const insert = (list: Ingredient[]) =>
+      list.some((i) => i.id === ing.id) ? list : [...list.slice(0, index), ing, ...list.slice(index)];
+    set((s) => ({
+      recipes: s.recipes.map((r) => {
+        if (r.id !== recipeId) return r;
+        if (!variantId) return { ...r, coreIngredients: insert(r.coreIngredients) };
+        return {
+          ...r,
+          variants: r.variants.map((v) => v.id === variantId ? { ...v, additionalIngredients: insert(v.additionalIngredients) } : v),
+        };
+      }),
+    }));
+  },
+
+  restoreVariant: (recipeId, variant, index) => {
+    set((s) => ({
+      recipes: s.recipes.map((r) =>
+        r.id === recipeId && !r.variants.some((v) => v.id === variant.id)
+          ? { ...r, variants: [...r.variants.slice(0, index), variant, ...r.variants.slice(index)] }
           : r
       ),
     }));
