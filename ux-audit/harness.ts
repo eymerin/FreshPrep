@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { SEED_RECIPES } from '../src/data/seed';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const RESULTS = path.join(HERE, 'results');
+export const RESULTS = path.join(HERE, process.env.UX_RESULTS ?? 'results');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
 // ── Seeded app states ───────────────────────────────────────────────────────
@@ -264,6 +264,8 @@ export interface ScreenResult {
   horizontalOverflowPx: number;
   consoleErrors: string[];
   screenshot: string;
+  /** Each failing node of the rules below, for tracing a violation back to its class. */
+  details: { rule: string; html: string; message: string }[];
 }
 
 export async function scanScreen(page: Page, info: TestInfo, screen: string, persona: Persona,
@@ -302,6 +304,9 @@ export async function scanScreen(page: Page, info: TestInfo, screen: string, per
     horizontalOverflowPx: overflow,
     consoleErrors: [...consoleErrors],
     screenshot: path.join('_scans', file),
+    details: axe.violations.flatMap((v) => v.nodes.map((n) => ({
+      rule: v.id, html: n.html.slice(0, 240), message: (n.any[0]?.message ?? n.failureSummary ?? '').slice(0, 160),
+    }))),
   };
   writeResult(`screen-${info.project.name}-${slug(screen)}.json`, result);
   return result;

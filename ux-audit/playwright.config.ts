@@ -19,7 +19,7 @@ export default defineConfig({
     baseURL: process.env.UX_BASE_URL ?? `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     screenshot: 'off',
-    colorScheme: 'dark',
+    colorScheme: process.env.UX_COLOR_SCHEME === 'light' ? 'light' : 'dark',
   },
   projects: [
     // Mobile is the primary target (FreshPrep is mobile-first and ships on Android).

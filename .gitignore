@@ -45,3 +45,4 @@ android/app/src/main/assets/capacitor.plugins.json
 
 ux-audit/results/
 ux-audit/results-before/
+ux-audit/results-*/
