@@ -310,6 +310,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   const scheduledMeals     = useAppStore((s) => s.scheduledMeals);
   const removePreparedMeal = useAppStore((s) => s.removePreparedMeal);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
+  const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
   const [schedulingMeal, setSchedulingMeal] = useState<PreparedMeal | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   // Mobile filters: empty = show all; otherwise show meals matching any checked filter
@@ -348,7 +349,8 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   const sortedAll = [...available].sort((a, b) => {
     if (sortMode === 'urgency') {
       const order = { expired: 0, expiring: 1, fresh: 2 };
-      return order[getFreshnessStatus(a)] - order[getFreshnessStatus(b)];
+      return (order[getFreshnessStatus(a)] - order[getFreshnessStatus(b)])
+        || (getDaysRemaining(a) - getDaysRemaining(b));
     }
     return new Date(b.prepDate).getTime() - new Date(a.prepDate).getTime();
   });

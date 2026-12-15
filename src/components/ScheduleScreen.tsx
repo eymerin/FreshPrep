@@ -153,6 +153,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const hour = now.getHours();
 
   const available = preparedMeals.filter((m) => m.servingsRemaining > 0);
+  const servingsLeft = available.reduce((n, m) => n + m.servingsRemaining, 0);
   const expiringSoon = available.filter((m) => {
     const st = getFreshnessStatus(m);
     return st === 'expiring' || st === 'expired';
@@ -174,7 +175,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   if (todayAllEaten) {
     if (available.length === 0)
       action = { message: 'All done today. Inventory empty — plan your next batch.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
-    else if (available.length <= 2)
+    else if (servingsLeft <= 2)
       action = { message: 'On track today. Running low on inventory.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
     else
       action = { message: 'All meals eaten today. You\'re on track.', urgency: 'success' };
@@ -195,7 +196,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
     action = { message: `${available.length} meal${available.length !== 1 ? 's' : ''} ready — none scheduled for today.`, urgency: 'normal' };
   } else if (planEntries.length > 0) {
     action = { message: 'Shopping list in progress.', cta: 'Continue →', tab: 'plan', urgency: 'normal' };
-  } else if (available.length <= 2) {
+  } else if (servingsLeft <= 2) {
     action = { message: 'Running low — plan your next prep soon.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
   }
 
