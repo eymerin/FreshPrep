@@ -141,7 +141,7 @@ function SuccessCard({ onDismiss, onNavigate }: { onDismiss: () => void; onNavig
           )}
         </div>
         <div className="w-7 h-7 rounded-full bg-brand-accent/20 border border-brand-accent/30 flex items-center justify-center shrink-0 mt-0.5">
-          <span className="text-brand-accent text-xs font-bold">✓</span>
+          <span className="text-brand-accent-text text-xs font-bold">✓</span>
         </div>
       </div>
       <div className="flex gap-2 mb-3">
@@ -170,7 +170,7 @@ function SuccessCard({ onDismiss, onNavigate }: { onDismiss: () => void; onNavig
       <button onClick={onDismiss} className="w-full py-1.5 text-xs text-brand-muted/40 hover:text-brand-muted transition-colors">
         Dismiss
       </button>
-      {streak >= 2 && <p className="text-xs text-brand-accent/70 mt-1 text-center">{streak}-week consistency streak.</p>}
+      {streak >= 2 && <p className="text-xs text-brand-accent-text/70 mt-1 text-center">{streak}-week consistency streak.</p>}
     </div>
   );
 }
@@ -302,9 +302,9 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
       <div>
         <label className="block text-sm font-medium text-brand-muted/70 mb-1.5">Servings</label>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/60 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-lg font-light transition-colors">−</button>
+          <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/60 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">−</button>
           <span className="text-lg font-semibold text-brand-muted w-8 text-center">{servings}</span>
-          <button type="button" onClick={() => setServings((s) => s + 1)} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/60 hover:border-brand-accent hover:text-brand-accent flex items-center justify-center text-lg font-light transition-colors">+</button>
+          <button type="button" onClick={() => setServings((s) => s + 1)} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/60 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">+</button>
         </div>
       </div>
 
@@ -336,7 +336,6 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
     <div>
       {/* Screen heading (always visible) */}
       <div className="mb-5">
-        <p className="text-[11px] font-semibold text-brand-accent uppercase tracking-widest mb-0.5">Log Prep</p>
         <h2 className="text-xl font-semibold text-brand-muted">Log Prep</h2>
         <p className="text-sm text-brand-muted/50 mt-1">
           {pendingPreps.length > 0

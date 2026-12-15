@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import { PreparedMeal, MealTime } from '../types';
 import { formatDisplay, addDays, format, getDayLabel } from '../utils/dates';
@@ -105,7 +105,8 @@ function MealCard({
   viewMode: 'card' | 'list';
   assignedCount: number;
   onSchedule: () => void;
-  onRemove: () => void;
+  // How the rest of the batch ended: eaten outside the schedule, or thrown out.
+  onRemove: (outcome: 'ate' | 'tossed') => void;
   confirmRemoveId: string | null;
   setConfirmRemoveId: (id: string | null) => void;
 }) {
@@ -177,7 +178,9 @@ function MealCard({
           </button>
           {confirmRemoveId === meal.id ? (
             <>
-              <button onClick={onRemove} className="text-xs text-red-400 px-2 py-1">Remove</button>
+              <span className="text-[11px] text-brand-muted/40">Rest was</span>
+              <button onClick={() => onRemove('ate')} className="text-xs text-brand-accent-text px-2 py-1">Eaten</button>
+              <button onClick={() => onRemove('tossed')} className="text-xs text-red-400 px-2 py-1">Tossed</button>
               <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 px-2 py-1">Cancel</button>
             </>
           ) : (
@@ -188,17 +191,17 @@ function MealCard({
     );
   }
 
-  // Status pill colours matching v5 CSS custom properties
+  // Status pill colours: dark text on pale fills in light mode; v5 dark-mode colours kept
   const storagePillCls = isFridge
-    ? 'bg-brand-accent/15 text-emerald-300/80'
+    ? 'bg-brand-raised text-brand-muted dark:text-brand-accent-text'
     : 'bg-brand-slate/20 text-brand-slate';
   const freshnessPillCls = status === 'fresh'
-    ? 'bg-emerald-900/20 text-emerald-300'
+    ? 'bg-brand-raised text-brand-muted dark:text-brand-accent-text'
     : status === 'expiring'
-    ? 'bg-amber-900/20 text-amber-300'
-    : 'bg-red-400/10 text-red-400';
+    ? 'bg-amber-100 text-amber-900 dark:bg-brand-warm/15 dark:text-brand-warm-text'
+    : 'bg-red-100 text-red-800 dark:bg-red-400/10 dark:text-red-400';
   const freshnessLabel = status === 'fresh' ? 'Fresh' : status === 'expiring' ? 'Expiring soon' : 'Expired';
-  const barCls = status === 'fresh' ? 'bg-emerald-500' : status === 'expiring' ? 'bg-amber-400' : 'bg-red-500';
+  const barCls = status === 'fresh' ? 'bg-brand-accent' : status === 'expiring' ? 'bg-amber-400' : 'bg-red-500';
   const expiryText = days > 0 ? `${days}d · ${formatDisplay(expDate)}` : `Expired ${formatDisplay(expDate)}`;
 
   return (
@@ -261,6 +264,16 @@ function MealCard({
       </div>
 
       {/* 5. Actions — border-top, Schedule (flex-1) + trash icon */}
+      {confirmRemoveId === meal.id ? (
+        <div className="pt-[10px] border-t border-brand-muted/[0.08]">
+          <p className="text-[11px] text-brand-muted/50 mb-1.5">Remove batch. What happened to the rest?</p>
+          <div className="flex items-center gap-1.5">
+            <button onClick={() => onRemove('ate')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-brand-accent/40 text-brand-accent-text hover:bg-brand-accent/10 transition-colors">Eaten</button>
+            <button onClick={() => onRemove('tossed')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-red-400/40 text-red-400 hover:bg-red-400/10 transition-colors">Tossed</button>
+            <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 hover:text-brand-muted/70 px-2 py-1">Cancel</button>
+          </div>
+        </div>
+      ) : (
       <div className="flex gap-[6px] pt-[10px] border-t border-brand-muted/[0.08]">
         <button
           onClick={onSchedule}
@@ -273,13 +286,7 @@ function MealCard({
         >
           {unassigned > 0 ? 'Schedule' : 'Fully scheduled'}
         </button>
-        {confirmRemoveId === meal.id ? (
-          <div className="flex items-center gap-1.5">
-            <button onClick={onRemove} className="text-xs text-red-400 px-2 py-1">Yes</button>
-            <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/40 px-2 py-1">Cancel</button>
-          </div>
-        ) : (
-          <button
+        <button
             onClick={() => setConfirmRemoveId(meal.id)}
             className="w-8 h-8 flex items-center justify-center text-brand-muted/30 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
             aria-label="Remove meal"
@@ -291,8 +298,8 @@ function MealCard({
               <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
             </svg>
           </button>
-        )}
       </div>
+      )}
     </div>
   );
 }
@@ -303,10 +310,23 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   const scheduledMeals     = useAppStore((s) => s.scheduledMeals);
   const removePreparedMeal = useAppStore((s) => s.removePreparedMeal);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
-  const userPrefs          = useAppStore((s) => s.userPrefs);
+  const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
   const [schedulingMeal, setSchedulingMeal] = useState<PreparedMeal | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
-  const [activeFilter, setActiveFilter] = useState<MealFilter>('all');
+  // Mobile filters: empty = show all; otherwise show meals matching any checked filter
+  const [activeFilters, setActiveFilters] = useState<MealFilter[]>([]);
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const filterMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!filterMenuOpen) return;
+    const close = (e: MouseEvent) => { if (!filterMenuRef.current?.contains(e.target as Node)) setFilterMenuOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [filterMenuOpen]);
+  function toggleFilter(id: MealFilter) {
+    if (id === 'all') { setActiveFilters([]); return; }
+    setActiveFilters((cur) => cur.includes(id) ? cur.filter((f) => f !== id) : [...cur, id]);
+  }
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
   const [sortMode, setSortMode] = useState<'urgency' | 'recent'>('urgency');
 
@@ -322,14 +342,6 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     return s === 'expiring' || s === 'expired';
   });
 
-  // Coverage estimate
-  const mealsPerDay    = userPrefs ? userPrefs.mealsPerWeek / 7 : 1;
-  const coverageDays   = available.length > 0 ? Math.round(available.length / mealsPerDay) : 0;
-  const setForWeek     = coverageDays >= 7;
-  const coverageDay    = !setForWeek && coverageDays > 0
-    ? addDays(new Date(), coverageDays - 1).toLocaleDateString('en-US', { weekday: 'long' })
-    : null;
-
   function assignedCount(mealId: string) {
     return scheduledMeals.filter((s) => s.preparedMealId === mealId).length;
   }
@@ -337,7 +349,8 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   const sortedAll = [...available].sort((a, b) => {
     if (sortMode === 'urgency') {
       const order = { expired: 0, expiring: 1, fresh: 2 };
-      return order[getFreshnessStatus(a)] - order[getFreshnessStatus(b)];
+      return (order[getFreshnessStatus(a)] - order[getFreshnessStatus(b)])
+        || (getDaysRemaining(a) - getDaysRemaining(b));
     }
     return new Date(b.prepDate).getTime() - new Date(a.prepDate).getTime();
   });
@@ -359,15 +372,20 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     { id: 'unscheduled', label: 'Unscheduled', count: unscheduledCount },
   ];
 
-  // Apply mobile filter chips
-  const mobileFiltered = sortedAll.filter((m) => {
-    if (activeFilter === 'all')         return true;
-    if (activeFilter === 'fridge')      return m.storage === 'refrigerated';
-    if (activeFilter === 'frozen')      return m.storage === 'frozen';
-    if (activeFilter === 'expiring')    return expiringSoon.includes(m);
-    if (activeFilter === 'unscheduled') return m.servingsRemaining - assignedCount(m.id) > 0;
+  // Apply mobile filters: a meal shows if it matches any checked filter
+  const matchesFilter = (m: PreparedMeal, f: MealFilter) => {
+    if (f === 'fridge')      return m.storage === 'refrigerated';
+    if (f === 'frozen')      return m.storage === 'frozen';
+    if (f === 'expiring')    return expiringSoon.includes(m);
+    if (f === 'unscheduled') return m.servingsRemaining - assignedCount(m.id) > 0;
     return true;
-  });
+  };
+  const mobileFiltered = activeFilters.length === 0
+    ? sortedAll
+    : sortedAll.filter((m) => activeFilters.some((f) => matchesFilter(m, f)));
+  const filterSummary = activeFilters.length === 0
+    ? 'All'
+    : filterChips.filter((c) => activeFilters.includes(c.id)).map((c) => c.label).join(', ');
 
   // Apply desktop sidebar filters
   const desktopFiltered = sortedAll.filter((m) => {
@@ -385,18 +403,34 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   return (
     <div>
       <div className="flex items-start justify-between gap-4 mb-5">
-        <div>
-          <p className="text-[11px] font-bold text-brand-accent uppercase tracking-widest mb-1">Meals Ready</p>
-          <h2 className="text-2xl font-semibold text-brand-muted tracking-tight">
-            {available.length > 0
-              ? `${available.length} prepared meal${available.length !== 1 ? 's' : ''} in inventory`
-              : 'No prepared meals in inventory'}
-          </h2>
-          {available.length > 0 && (setForWeek || coverageDay) && (
-            <p className="text-sm text-brand-accent mt-1 font-medium">
-              {setForWeek ? "You're set for the week." : `Covered through ${coverageDay}.`}
-            </p>
-          )}
+        {/* Inventory at a glance: three stat tiles. Unscheduled jumps to that filter. */}
+        <h2 className="sr-only">Meals ready</h2>
+        <div className="grid grid-cols-3 gap-2.5 flex-1 lg:max-w-xl">
+          {([
+            { label: 'Meals',       value: available.length },
+            { label: 'Servings',    value: available.reduce((n, m) => n + m.servingsRemaining, 0) },
+            { label: 'Unscheduled', value: available.reduce((n, m) => n + Math.max(0, m.servingsRemaining - assignedCount(m.id)), 0), filter: 'unscheduled' as MealFilter },
+          ]).map((stat) => {
+            const highlight = stat.filter && stat.value > 0;
+            const body = (
+              <>
+                <span className={`block text-[28px] leading-none font-bold tracking-tight tabular-nums ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted'}`}>
+                  {stat.value}
+                </span>
+                <span className={`block mt-1.5 text-[11px] font-semibold uppercase tracking-wider ${highlight ? 'text-white/90 dark:text-brand-muted/70' : 'text-brand-muted/60'}`}>
+                  {stat.label}
+                </span>
+              </>
+            );
+            const tile = `rounded-xl px-3.5 py-3 text-left ${highlight ? 'bg-brand-accent dark:bg-brand-raised' : 'bg-brand-raised dark:bg-brand-surface'}`;
+            return highlight ? (
+              <button key={stat.label} onClick={() => setActiveFilters([stat.filter!])} className={`${tile} hover:opacity-90 transition-opacity`}>
+                {body}
+              </button>
+            ) : (
+              <div key={stat.label} className={tile}>{body}</div>
+            );
+          })}
         </div>
         <button
           onClick={() => onNavigate?.('prep')}
@@ -432,16 +466,16 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             </button>
           </div>
           {/* Sort control */}
-          <div className="flex bg-brand-surface rounded-lg border border-brand-muted/15 p-0.5">
+          <div className="flex flex-1 lg:flex-none bg-brand-surface rounded-lg border border-brand-muted/15 p-0.5">
             <button
               onClick={() => setSortMode('urgency')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'urgency' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'urgency' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
             >
               By urgency
             </button>
             <button
               onClick={() => setSortMode('recent')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'recent' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'recent' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
             >
               By recent
             </button>
@@ -449,25 +483,41 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
         </div>
       )}
 
-      {/* Filter chips toolbar — mobile only */}
+      {/* Filter dropdown with checkboxes — mobile only */}
       {available.length > 0 && (
-        <div className="flex lg:hidden gap-2 mb-4 overflow-x-auto pb-1 -mx-1 px-1">
-          {filterChips.map((chip) => (
-            <button
-              key={chip.id}
-              onClick={() => setActiveFilter(chip.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium shrink-0 transition-colors border ${
-                activeFilter === chip.id
-                  ? 'bg-brand-accent text-white border-brand-accent'
-                  : 'bg-brand-surface border-brand-muted/20 text-brand-muted/60 hover:border-brand-accent/40 hover:text-brand-muted'
-              }`}
-            >
-              {chip.label}
-              <span className={`text-[10px] font-semibold ${activeFilter === chip.id ? 'text-white/80' : 'text-brand-muted/40'}`}>
-                {chip.count}
-              </span>
-            </button>
-          ))}
+        <div ref={filterMenuRef} className="relative lg:hidden mb-4">
+          <button
+            type="button"
+            onClick={() => setFilterMenuOpen((o) => !o)}
+            aria-expanded={filterMenuOpen}
+            aria-haspopup="true"
+            className={`w-full flex items-center gap-2 rounded-lg border bg-brand-surface px-3 py-2 text-left transition-colors ${filterMenuOpen ? 'border-brand-accent' : 'border-brand-muted/15'}`}
+          >
+            <span className="text-xs font-medium text-brand-muted/60 shrink-0">Show</span>
+            <span className="flex-1 truncate text-xs font-semibold text-brand-muted">{filterSummary}</span>
+            <svg className={`shrink-0 text-brand-muted/60 transition-transform ${filterMenuOpen ? 'rotate-180' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          {filterMenuOpen && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-lg border border-brand-muted/15 bg-brand-surface shadow-lg py-1">
+              {filterChips.map((chip) => {
+                const checked = chip.id === 'all' ? activeFilters.length === 0 : activeFilters.includes(chip.id);
+                return (
+                  <label key={chip.id} className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-brand-raised/40">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleFilter(chip.id)}
+                      className="w-4 h-4 rounded accent-[rgb(var(--brand-accent))] cursor-pointer"
+                    />
+                    <span className="flex-1 text-sm text-brand-muted">{chip.label}</span>
+                    <span className="text-xs font-semibold text-brand-muted/50 tabular-nums">{chip.count}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -495,7 +545,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
               </p>
               <button
                 onClick={() => onNavigate?.('prep')}
-                className="mt-4 text-sm font-medium text-brand-accent hover:text-brand-accent/80 transition-colors"
+                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text/80 transition-colors"
               >
                 Log a prep session →
               </button>
@@ -517,7 +567,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 viewMode={viewMode}
                 assignedCount={assignedCount(meal.id)}
                 onSchedule={() => assignedCount(meal.id) < meal.servingsRemaining && setSchedulingMeal(meal)}
-                onRemove={() => { removePreparedMeal(meal.id); setConfirmRemoveId(null); }}
+                onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
                 confirmRemoveId={confirmRemoveId}
                 setConfirmRemoveId={setConfirmRemoveId}
               />
@@ -539,7 +589,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                   viewMode="card"
                   assignedCount={assignedCount(meal.id)}
                   onSchedule={() => assignedCount(meal.id) < meal.servingsRemaining && setSchedulingMeal(meal)}
-                  onRemove={() => { removePreparedMeal(meal.id); setConfirmRemoveId(null); }}
+                  onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
                   confirmRemoveId={confirmRemoveId}
                   setConfirmRemoveId={setConfirmRemoveId}
                 />
@@ -580,7 +630,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
               </select>
               <button onClick={() => setStorageFilter('any')} className="text-brand-muted/30 hover:text-brand-muted/60 text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
             </div>
-            <button className="text-xs text-brand-muted/40 hover:text-brand-accent/70 transition-colors text-left">+ Add storage</button>
+            <button className="text-xs text-brand-muted/40 hover:text-brand-accent-text/70 transition-colors text-left">+ Add storage</button>
           </div>
 
           <div className="h-px bg-brand-muted/8" />
@@ -601,7 +651,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
               </select>
               <button onClick={() => setFreshnessFilter('any')} className="text-brand-muted/30 hover:text-brand-muted/60 text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
             </div>
-            <button className="text-xs text-brand-muted/40 hover:text-brand-accent/70 transition-colors text-left">+ Add freshness</button>
+            <button className="text-xs text-brand-muted/40 hover:text-brand-accent-text/70 transition-colors text-left">+ Add freshness</button>
           </div>
 
           <div className="h-px bg-brand-muted/8" />
@@ -621,7 +671,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
               </select>
               <button onClick={() => setScheduleFilter('any')} className="text-brand-muted/30 hover:text-brand-muted/60 text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
             </div>
-            <button className="text-xs text-brand-muted/40 hover:text-brand-accent/70 transition-colors text-left">+ Add status</button>
+            <button className="text-xs text-brand-muted/40 hover:text-brand-accent-text/70 transition-colors text-left">+ Add status</button>
           </div>
 
         </div>

@@ -4,6 +4,7 @@ import { Recipe, RecipeVariant, Ingredient, ComponentSlot, SlotOption, PreparedM
 import { SEED_RECIPES, SHELF_LIFE_DAYS } from '../data/seed';
 import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
 import { computeRecipeNutrientsPerServing } from '../utils/nutrition';
+import { track, trackDaily, BatchOutcome, EatSource } from '../analytics/activity';
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -91,7 +92,7 @@ interface AppState {
   calendarSubTab: 'daily' | 'weekly';
   setCalendarSubTab: (tab: 'daily' | 'weekly') => void;
   eatenScheduledIds: string[];
-  markScheduledEaten: (scheduledId: string) => void;
+  markScheduledEaten: (scheduledId: string, source?: EatSource) => void;
 
   // ── Recipes navigation ─────────────────────────────────────
   recipesSelectedId: string | null;
@@ -117,7 +118,8 @@ interface AppState {
   preparedMeals: PreparedMeal[];
   logPrepEvent: (event: PrepEvent) => void;
   consumeServing: (mealId: string) => void;
-  removePreparedMeal: (mealId: string) => void;
+  // outcome: how a batch with servings left ended. Ignored when it is used up.
+  removePreparedMeal: (mealId: string, outcome?: 'ate' | 'tossed') => void;
 
   // ── Schedule ───────────────────────────────────────────────
   scheduledMeals: ScheduledMeal[];
@@ -192,6 +194,7 @@ export const useAppStore = create<AppState>()(
     const id = uid();
     const defaultServes = serves ?? (type === 'composed' ? 1 : 4);
     set((s) => ({ recipes: [...s.recipes, { id, name, description, type, serves: defaultServes, coreIngredients: [], variants: [], slots: type === 'composed' ? [] : undefined }] }));
+    trackDaily({ k: 'feature_used', feature: 'recipe_created' });
     return id;
   },
 
@@ -497,7 +500,19 @@ export const useAppStore = create<AppState>()(
   calendarSubTab: 'daily',
   setCalendarSubTab: (tab) => set({ calendarSubTab: tab }),
   eatenScheduledIds: [],
-  markScheduledEaten: (id) => {
+  markScheduledEaten: (id, source = 'app') => {
+    const st = get();
+    const slot = st.scheduledMeals.find((m) => m.id === id);
+    const batch = slot ? st.preparedMeals.find((m) => m.id === slot.preparedMealId) : undefined;
+    track({
+      k: 'meal_eaten',
+      batchId: slot?.preparedMealId,
+      recipeId: batch?.recipeId,
+      date: slot?.date,
+      mealTime: slot?.mealTime,
+      source,
+    });
+    if (source === 'widget') trackDaily({ k: 'feature_used', feature: 'widget' });
     set((s) => ({
       eatenScheduledIds: [...s.eatenScheduledIds, id],
       mealsEatenAllTime: s.mealsEatenAllTime + 1,
@@ -512,7 +527,10 @@ export const useAppStore = create<AppState>()(
   shoppingGrabbed: [],
   shoppingChosen: {},
   shoppingCollapsed: {},
-  setShoppingGrabbed: (keys) => set({ shoppingGrabbed: keys }),
+  setShoppingGrabbed: (keys) => {
+    if (keys.length > get().shoppingGrabbed.length) trackDaily({ k: 'feature_used', feature: 'shopping_list' });
+    set({ shoppingGrabbed: keys });
+  },
   setShoppingChosen: (chosen) => set({ shoppingChosen: chosen }),
   setShoppingCollapsed: (collapsed) => set({ shoppingCollapsed: collapsed }),
   resetShoppingState: () => set({ shoppingGrabbed: [], shoppingChosen: {}, shoppingCollapsed: {} }),
@@ -556,6 +574,7 @@ export const useAppStore = create<AppState>()(
     }
 
     if (queued.length === 0) return;
+    track({ k: 'plan_queued', entries: queued.length, servings: queued.reduce((n, q) => n + q.servings, 0) });
     set((s) => ({ pendingPreps: [...s.pendingPreps, ...queued] }));
   },
 
@@ -604,10 +623,16 @@ export const useAppStore = create<AppState>()(
       nutrientsPerServing: computeRecipeNutrientsPerServing(recipe, pending.servings, variantId, resolvedSlotPicks) ?? undefined,
     };
 
+    track({
+      k: 'prep_logged', batchId: meal.id, recipeId: meal.recipeId, recipeName: meal.recipeName,
+      servings: meal.servingsTotal, storage, planned: true,
+    });
+    const today = meal.prepDate;
     set((s) => ({
       preparedMeals: [meal, ...s.preparedMeals],
       pendingPreps: s.pendingPreps.filter((p) => p.id !== pendingId),
       prepSessionsLogged: s.prepSessionsLogged + 1,
+      prepEventDates: s.prepEventDates.includes(today) ? s.prepEventDates : [...s.prepEventDates, today],
     }));
   },
 
@@ -647,6 +672,10 @@ export const useAppStore = create<AppState>()(
       storage: event.storage,
       nutrientsPerServing: computeRecipeNutrientsPerServing(recipe, event.servings, event.variantId, event.slotPicks) ?? undefined,
     };
+    track({
+      k: 'prep_logged', batchId: meal.id, recipeId: meal.recipeId, recipeName: meal.recipeName,
+      servings: meal.servingsTotal, storage: meal.storage, planned: false,
+    });
     const today = format(new Date());
     set((s) => ({
       preparedMeals: [meal, ...s.preparedMeals],
@@ -664,7 +693,30 @@ export const useAppStore = create<AppState>()(
     }));
   },
 
-  removePreparedMeal: (mealId) => {
+  removePreparedMeal: (mealId, outcome) => {
+    const st = get();
+    const meal = st.preparedMeals.find((m) => m.id === mealId);
+    if (meal) {
+      const expired = st.getDaysRemaining(meal) <= 0;
+      const result: BatchOutcome =
+        meal.servingsRemaining === 0 ? 'finished'
+        : outcome === 'ate' ? 'ate'
+        : expired ? 'expired'
+        : 'tossed';
+      track({
+        k: 'batch_closed', batchId: meal.id, recipeId: meal.recipeId, recipeName: meal.recipeName,
+        outcome: result, servingsLeft: meal.servingsRemaining,
+        ageDays: Math.max(0, differenceInDays(new Date(), parseISO(meal.prepDate))),
+        storage: meal.storage,
+      });
+      // Future slots for this batch are cancelled, not missed.
+      const today = format(new Date());
+      for (const slot of st.scheduledMeals) {
+        if (slot.preparedMealId === mealId && slot.date >= today && !st.eatenScheduledIds.includes(slot.id)) {
+          track({ k: 'meal_unscheduled', batchId: mealId, date: slot.date, mealTime: slot.mealTime });
+        }
+      }
+    }
     set((s) => ({
       preparedMeals: s.preparedMeals.filter((m) => m.id !== mealId),
       scheduledMeals: s.scheduledMeals.filter((s) => s.preparedMealId !== mealId),
@@ -676,6 +728,8 @@ export const useAppStore = create<AppState>()(
 
   scheduleMeal: (date, mealTime, preparedMealId) => {
     const existing = get().scheduledMeals.find((s) => s.date === date && s.mealTime === mealTime);
+    if (existing) track({ k: 'meal_unscheduled', batchId: existing.preparedMealId, date, mealTime });
+    track({ k: 'meal_scheduled', batchId: preparedMealId, date, mealTime });
     if (existing) {
       set((s) => ({
         scheduledMeals: s.scheduledMeals.map((s) => s.id === existing.id ? { ...s, preparedMealId } : s),
@@ -688,6 +742,8 @@ export const useAppStore = create<AppState>()(
   },
 
   unscheduleMeal: (scheduledMealId) => {
+    const slot = get().scheduledMeals.find((m) => m.id === scheduledMealId);
+    if (slot) track({ k: 'meal_unscheduled', batchId: slot.preparedMealId, date: slot.date, mealTime: slot.mealTime });
     set((s) => ({
       scheduledMeals: s.scheduledMeals.filter((m) => m.id !== scheduledMealId),
       eatenScheduledIds: s.eatenScheduledIds.filter((id) => id !== scheduledMealId),
@@ -695,6 +751,11 @@ export const useAppStore = create<AppState>()(
   },
 
   swapScheduledMeal: (scheduledMealId, newPreparedMealId) => {
+    const slot = get().scheduledMeals.find((m) => m.id === scheduledMealId);
+    if (slot) {
+      track({ k: 'meal_unscheduled', batchId: slot.preparedMealId, date: slot.date, mealTime: slot.mealTime });
+      track({ k: 'meal_scheduled', batchId: newPreparedMealId, date: slot.date, mealTime: slot.mealTime });
+    }
     set((s) => ({
       scheduledMeals: s.scheduledMeals.map((s) =>
         s.id === scheduledMealId ? { ...s, preparedMealId: newPreparedMealId } : s

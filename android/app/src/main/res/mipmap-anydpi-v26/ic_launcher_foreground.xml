@@ -8,7 +8,7 @@
 
     <!-- Stem -->
     <path
-        android:strokeColor="#2E7050"
+        android:strokeColor="#2F7C57"
         android:strokeWidth="4.5"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
@@ -16,25 +16,25 @@
 
     <!-- Left leaf -->
     <path
-        android:strokeColor="#2E7050"
+        android:strokeColor="#2F7C57"
         android:strokeWidth="4.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:fillColor="#2E7050"
+        android:fillColor="#2F7C57"
         android:pathData="M54,66 C48,60 39,60 33,63 C36,72 45,72 54,66Z" />
 
     <!-- Right leaf -->
     <path
-        android:strokeColor="#2E7050"
+        android:strokeColor="#2F7C57"
         android:strokeWidth="4.5"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:fillColor="#2E7050"
+        android:fillColor="#2F7C57"
         android:pathData="M54,57 C60,51 69,51 75,54 C72,63 63,63 54,57Z" />
 
     <!-- Top shoot -->
     <path
-        android:strokeColor="#2E7050"
+        android:strokeColor="#2F7C57"
         android:strokeWidth="4.5"
         android:strokeLineCap="round"
         android:fillColor="#00000000"

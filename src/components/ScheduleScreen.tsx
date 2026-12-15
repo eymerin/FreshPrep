@@ -153,6 +153,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const hour = now.getHours();
 
   const available = preparedMeals.filter((m) => m.servingsRemaining > 0);
+  const servingsLeft = available.reduce((n, m) => n + m.servingsRemaining, 0);
   const expiringSoon = available.filter((m) => {
     const st = getFreshnessStatus(m);
     return st === 'expiring' || st === 'expired';
@@ -174,7 +175,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   if (todayAllEaten) {
     if (available.length === 0)
       action = { message: 'All done today. Inventory empty — plan your next batch.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
-    else if (available.length <= 2)
+    else if (servingsLeft <= 2)
       action = { message: 'On track today. Running low on inventory.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
     else
       action = { message: 'All meals eaten today. You\'re on track.', urgency: 'success' };
@@ -195,16 +196,16 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
     action = { message: `${available.length} meal${available.length !== 1 ? 's' : ''} ready — none scheduled for today.`, urgency: 'normal' };
   } else if (planEntries.length > 0) {
     action = { message: 'Shopping list in progress.', cta: 'Continue →', tab: 'plan', urgency: 'normal' };
-  } else if (available.length <= 2) {
+  } else if (servingsLeft <= 2) {
     action = { message: 'Running low — plan your next prep soon.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
   }
 
   if (!action) return null;
 
   const st = {
-    success: { wrap: 'bg-emerald-100 border-emerald-300 dark:bg-emerald-900/20 dark:border-emerald-700/25', text: 'text-emerald-700 dark:text-emerald-300/80', cta: 'text-emerald-700 dark:text-emerald-400' },
+    success: { wrap: 'bg-brand-raised border-brand-raised', text: 'text-brand-muted/80 dark:text-brand-muted', cta: 'text-brand-muted dark:text-brand-accent-text' },
     warn:    { wrap: 'bg-amber-100 border-amber-300 dark:bg-amber-900/20 dark:border-amber-700/25',       text: 'text-amber-800 dark:text-amber-300/80',   cta: 'text-amber-800 font-semibold dark:text-amber-400' },
-    normal:  { wrap: 'bg-brand-raised/20 border-brand-warm/30', text: 'text-brand-muted/60', cta: 'text-brand-warm' },
+    normal:  { wrap: 'bg-brand-raised border-brand-raised dark:bg-brand-raised/20 dark:border-brand-warm/30', text: 'text-brand-muted/60', cta: 'text-brand-muted dark:text-brand-warm-text' },
   }[action.urgency];
 
   return (
@@ -257,7 +258,7 @@ function ThisWeekZone() {
           <p className="text-[11px] text-brand-muted/35 mt-1.5">{gap} more to hit your weekly target</p>
         )}
         {gap === 0 && target !== null && (
-          <p className="text-[11px] text-brand-accent/60 mt-1.5">Weekly target hit</p>
+          <p className="text-[11px] text-brand-accent-text/60 mt-1.5">Weekly target hit</p>
         )}
       </div>
 
@@ -400,12 +401,12 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
               { step: '3', label: 'Schedule', desc: 'Assign your prepped meals to days — then mark them eaten as you go.', tab: null },
             ].map(({ step, label, desc, tab }) => (
               <div key={step} className="flex gap-3 items-start">
-                <span className="w-5 h-5 rounded-full bg-brand-accent/20 text-brand-accent text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{step}</span>
+                <span className="w-5 h-5 rounded-full bg-brand-accent/20 text-brand-accent-text text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{step}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-brand-muted leading-tight">{label}</p>
                   <p className="text-xs text-brand-muted/45 mt-0.5 leading-relaxed">{desc}</p>
                   {tab && (
-                    <button onClick={() => onNavigate(tab)} className="text-xs text-brand-accent font-medium mt-1 hover:text-brand-accent/80 transition-colors">
+                    <button onClick={() => onNavigate(tab)} className="text-xs text-brand-accent-text font-medium mt-1 hover:text-brand-accent-text/80 transition-colors">
                       Go to {label} →
                     </button>
                   )}
@@ -439,7 +440,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                   )}
                   {meal.nutrientsPerServing && (
                     <div className="mt-2">
-                      <p className={`text-sm font-bold ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-accent'}`}>
+                      <p className={`text-sm font-bold ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-accent-text'}`}>
                         {Math.round(meal.nutrientsPerServing.calories)} cal
                       </p>
                       <div className={`flex gap-3 mt-0.5 text-sm transition-colors ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-muted/50'}`}>
@@ -450,7 +451,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                     </div>
                   )}
                   {eatenScheduledIds.includes(scheduled.id) ? (
-                    <p className="text-xs text-brand-accent/70 font-medium mt-2">✓ Eaten</p>
+                    <p className="text-xs text-brand-accent-text/70 font-medium mt-2">✓ Eaten</p>
                   ) : (
                     <div className="flex gap-2 mt-3">
                       <button
@@ -477,7 +478,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
               ) : (
                 <button
                   onClick={() => setAssignTarget(mealTime)}
-                  className="w-full px-4 py-3 text-left text-xs text-brand-muted/30 hover:text-brand-accent transition-colors"
+                  className="w-full px-4 py-3 text-left text-xs text-brand-muted/30 hover:text-brand-accent-text transition-colors"
                 >
                   + Assign meal
                 </button>
@@ -536,7 +537,7 @@ function WeeklyView() {
               <span className="text-sm font-semibold text-brand-muted">{getDayLabel(date)}</span>
               <div className="flex items-center gap-2">
                 {dayCalories > 0 && (
-                  <span className="text-xs font-medium text-brand-accent/80">{Math.round(dayCalories)} cal</span>
+                  <span className="text-xs font-medium text-brand-accent-text/80">{Math.round(dayCalories)} cal</span>
                 )}
                 <span className="text-xs text-brand-muted/50">{formatDisplay(date)}</span>
               </div>
@@ -559,7 +560,7 @@ function WeeklyView() {
                           {mealSubtitle(meal) && <p className="text-xs text-brand-muted/50 truncate">{mealSubtitle(meal)}</p>}
                           {meal.nutrientsPerServing && (
                             <div className="mt-1">
-                              <p className="text-sm font-bold text-brand-accent">
+                              <p className="text-sm font-bold text-brand-accent-text">
                                 {Math.round(meal.nutrientsPerServing.calories)} cal
                               </p>
                               <div className="flex gap-2 mt-0.5 text-sm text-brand-muted/50">
@@ -572,7 +573,7 @@ function WeeklyView() {
                         </div>
                         <div className="flex gap-1.5 shrink-0 items-center">
                           {eatenScheduledIds.includes(scheduled.id) ? (
-                            <span className="text-xs text-brand-accent/70 font-medium">✓ Eaten</span>
+                            <span className="text-xs text-brand-accent-text/70 font-medium">✓ Eaten</span>
                           ) : (
                             <button
                               onClick={() => setSwapTarget(scheduled.id)}
@@ -592,7 +593,7 @@ function WeeklyView() {
                     ) : (
                       <button
                         onClick={() => setAssignTarget({ date, mealTime })}
-                        className="flex-1 text-left text-xs text-brand-muted/30 hover:text-brand-accent transition-colors py-1"
+                        className="flex-1 text-left text-xs text-brand-muted/30 hover:text-brand-accent-text transition-colors py-1"
                       >
                         + Assign meal
                       </button>
@@ -652,7 +653,7 @@ function InventorySidebar({
         <div>
           <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide">Inventory</p>
           {target && (
-            <p className="text-[11px] text-brand-accent mt-0.5">
+            <p className="text-[11px] text-brand-accent-text mt-0.5">
               Assigning → {getDayLabel(target.date)} {MEAL_TIME_LABELS[target.mealTime]}
             </p>
           )}
@@ -670,14 +671,14 @@ function InventorySidebar({
         {available.length === 0 && (
           <div className="px-4 py-8 text-center">
             <p className="text-sm text-brand-muted/40">No meals in inventory</p>
-            <button onClick={() => onNavigate('prep')} className="mt-2 text-xs text-brand-accent font-medium">+ Log prep</button>
+            <button onClick={() => onNavigate('prep')} className="mt-2 text-xs text-brand-accent-text font-medium">+ Log prep</button>
           </div>
         )}
         {available.map((meal) => {
           const days    = getDaysRemaining(meal);
           const status  = getFreshnessStatus(meal);
           const isExpiring = status === 'expiring' || status === 'expired';
-          const barColor   = status === 'fresh' ? 'bg-emerald-500' : status === 'expiring' ? 'bg-amber-400' : 'bg-red-500';
+          const barColor   = status === 'fresh' ? 'bg-brand-accent' : status === 'expiring' ? 'bg-amber-400' : 'bg-red-500';
           const shelfLife  = meal.storage === 'refrigerated' ? 4 : 90;
           const pct        = Math.max(0, Math.min(100, (days / shelfLife) * 100));
           const n          = meal.nutrientsPerServing;
@@ -701,7 +702,7 @@ function InventorySidebar({
                   )}
                 </div>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
-                  meal.storage === 'refrigerated' ? 'bg-brand-accent/15 text-emerald-300/80' : 'bg-brand-slate/20 text-brand-slate'
+                  meal.storage === 'refrigerated' ? 'bg-brand-raised text-brand-muted dark:text-brand-accent-text' : 'bg-brand-slate/20 text-brand-slate'
                 }`}>
                   {meal.storage === 'refrigerated' ? 'Fridge' : 'Frozen'}
                 </span>
@@ -778,12 +779,12 @@ function DesktopWeeklyGrid({
           >
             {/* Day header — name + date on one line */}
             <div className={`px-3 pt-3 pb-2.5 shrink-0 ${isToday ? 'bg-brand-accent/10' : 'bg-brand-raised/40'}`}>
-              <p className={`text-sm font-semibold ${isToday ? 'text-brand-accent' : 'text-brand-muted/80'}`}>
+              <p className={`text-sm font-semibold ${isToday ? 'text-brand-accent-text' : 'text-brand-muted/80'}`}>
                 {getDayLabel(date)} {parseISO(date).getDate()}
               </p>
               {hasDayMacros ? (
                 <div className="flex flex-wrap gap-x-2 mt-1.5">
-                  <span className="text-[11px] text-brand-accent/80 font-medium">{Math.round(dayMacros.cal)} cal</span>
+                  <span className="text-[11px] text-brand-accent-text/80 font-medium">{Math.round(dayMacros.cal)} cal</span>
                   <span className="text-[11px] text-brand-muted/45">{Math.round(dayMacros.pro)}g pro</span>
                   <span className="text-[11px] text-brand-muted/45">{Math.round(dayMacros.carb)}g carb</span>
                   <span className="text-[11px] text-brand-muted/45">{Math.round(dayMacros.fat)}g fat</span>
@@ -827,7 +828,7 @@ function DesktopWeeklyGrid({
                       )}
                       {n && (
                         <div className="mt-2">
-                          <p className="text-sm font-bold text-brand-accent">
+                          <p className="text-sm font-bold text-brand-accent-text">
                             {Math.round(n.calories)} cal
                           </p>
                           <div className="flex flex-wrap gap-x-2 mt-0.5 text-xs text-brand-muted/50">
@@ -839,7 +840,7 @@ function DesktopWeeklyGrid({
                       )}
                       {(isEaten || isExpiring) && (
                         <div className="flex items-center gap-1.5 mt-1.5">
-                          {isEaten    && <span className="text-[11px] text-brand-accent/80 font-medium">✓ Eaten</span>}
+                          {isEaten    && <span className="text-[11px] text-brand-accent-text/80 font-medium">✓ Eaten</span>}
                           {isExpiring && <span className="text-[11px] text-amber-400 font-medium">! Expiring</span>}
                         </div>
                       )}
@@ -860,7 +861,7 @@ function DesktopWeeklyGrid({
                     <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide leading-none mb-1.5">
                       {MEAL_TIME_LABELS[mealTime]}
                     </p>
-                    <p className={`text-xs transition-colors ${isTarget ? 'text-brand-accent font-medium' : 'text-brand-muted/25'}`}>
+                    <p className={`text-xs transition-colors ${isTarget ? 'text-brand-accent-text font-medium' : 'text-brand-muted/25'}`}>
                       {isTarget ? 'Select from inventory →' : '+ Add meal'}
                     </p>
                   </button>
@@ -994,7 +995,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
       <div className="hidden lg:block">
         {/* Desktop header */}
         <div className="mb-5">
-          <p className="text-[11px] font-semibold text-brand-accent/80 uppercase tracking-widest mb-1">Schedule</p>
+          <p className="text-[11px] font-semibold text-brand-accent-text/80 uppercase tracking-widest mb-1">Schedule</p>
           <div className="flex items-center justify-between gap-4 mb-1.5">
             {/* Week title + nav */}
             <div className="flex items-center gap-2">
@@ -1004,7 +1005,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
               <div className="flex items-center gap-1 ml-2">
                 <button onClick={() => setWeekOffset(w => w - 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/50 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">‹</button>
                 {weekOffset !== 0 && (
-                  <button onClick={() => setWeekOffset(0)} className="px-2 py-0.5 rounded text-xs text-brand-accent border border-brand-accent/30 hover:bg-brand-accent/10 transition-colors">Today</button>
+                  <button onClick={() => setWeekOffset(0)} className="px-2 py-0.5 rounded text-xs text-brand-accent-text border border-brand-accent/30 hover:bg-brand-accent/10 transition-colors">Today</button>
                 )}
                 <button onClick={() => setWeekOffset(w => w + 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/50 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">›</button>
               </div>
@@ -1029,7 +1030,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
           </div>
           {available > 0 && (
             <p className="text-xs text-brand-muted/50">
-              <span className="text-brand-accent font-medium">{available} meal{available !== 1 ? 's' : ''} ready</span>
+              <span className="text-brand-accent-text font-medium">{available} meal{available !== 1 ? 's' : ''} ready</span>
               {covThrough && <span> · {covThrough}</span>}
             </p>
           )}
