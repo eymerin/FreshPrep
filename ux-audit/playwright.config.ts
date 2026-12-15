@@ -11,7 +11,7 @@ export default defineConfig({
   testDir: '.',
   outputDir: 'results/artifacts',
   fullyParallel: false,
-  workers: 2,
+  workers: 1,
   retries: 0,
   timeout: 90_000,
   reporter: [['list']],

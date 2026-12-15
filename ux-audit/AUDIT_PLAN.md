@@ -1,8 +1,8 @@
 # FreshPrep UX audit plan
 
-Status: **draft, awaiting approval**. Nothing below has been run yet.
-Audited build: `origin/master` (5ded9bd). This is the code before PR #1, so the new Insights section in Profile is not part of this audit.
-Prepared 2026-12-15.
+Status: **approved 2026-12-15, running**.
+Audited build: `origin/master` at 3310f22, merged into `ux/playwright-audit`. It includes PR #1 (the Insights section in Profile and the Eaten/Tossed prompt on remove) and the green restyle.
+Prepared 2026-12-15; revised the same day after PR #1 merged.
 
 ## Scope and stance
 
@@ -25,6 +25,7 @@ Prepared 2026-12-15.
 | Recipe editor | Create/edit object (application-like form) | "Enter or correct ingredients, quantities, variants and nutrition with little typing." | Delete recipe; link saved foods | New, existing, with variants |
 | Nutrition modal | Detail/edit sub-task | "Give an ingredient calories and macros." | USDA search (network; blocked in the audit), manual entry | No match, matched, manual |
 | Profile | Settings | "Set goals and preferences once." | Notifications; units; prep frequency | Defaults, edited |
+| Insights (in Profile, new in PR #1) | Dashboard | "See how my prep is going and what to change next week." | Act on a tip; snooze a tip; backfill past preps | No data, 1 week, several weeks |
 | Notification center | Overlay list | "See alerts and jump to the right place." | Dismiss | Empty, several |
 
 Doc drift: `PRODUCT_SUMMARY.md` still describes Calendar and Meals tabs and an Insights header icon. The nav now has Plan, Prep, Schedule, Ready and Recipes, plus Profile.
@@ -45,6 +46,8 @@ The minimum path counts only steps that carry user decisions or required input. 
 | W8 | Log an unplanned batch | Prep → Log → recipe → servings → Save | 5–6 |
 | W9 | Find a recipe among 30+ | Recipes → search (2–3 chars) → open | 3 |
 | W10 | First run to first plan | Onboarding (3 questions) → Plan → add a recipe | ~6 |
+| W11 | Remove a finished batch and record what happened | Ready → batch → Remove → Eaten/Tossed | 3–4 |
+| W12 | Check Insights and act on one tip | Profile → Insights → tip action | 3 |
 
 ## 3. Guidelines applied
 
@@ -90,6 +93,11 @@ Sources were re-checked on 2026-12-15. The full set lives in the skill's `refere
 - The current day is obvious.
 - Conflicts and empty slots are visible at a glance.
 
+### Dashboard (Insights)
+
+- Lead with the few numbers that drive a decision, and pair each with what to do next.
+- Empty and low-data states should say what unlocks each insight, not show zeros ([NN/g, empty states](https://www.nngroup.com/articles/empty-state-interface-design/)).
+
 ### Wizard (Onboarding)
 
 - A short wizard is fine for a linear, first-time task ([NN/g, wizards](https://www.nngroup.com/articles/wizards/)).
@@ -115,7 +123,7 @@ Seeding writes `localStorage['freshprep-store']` (`{state, version: 4}`) before 
 | `new` | Empty storage (onboarding shows) | W10, empty-state scans |
 | `onboarded` | Onboarded, prefs set, sample recipes, no inventory | W1–W6, W8 |
 | `stocked` | `onboarded` plus 2 prepared batches (4 and 6 servings) | W7, Ready and Schedule scans |
-| `heavy` | `stocked` plus 30 generated recipes (with variants and nutrition), a full week scheduled, an expiring and an expired batch, 25 shopping items | W9, heavy-state scans, list performance and overflow |
+| `heavy` | `stocked` plus 30 generated recipes (with variants and nutrition), a full week scheduled, an expiring and an expired batch, 25 shopping items, and 4 weeks of activity in `freshprep-activity` so Insights has data | W9, heavy-state scans, list performance and overflow |
 
 ## 5. Journeys
 
@@ -133,10 +141,12 @@ Each journey is scripted along the shortest path the *current* UI offers, so the
 | schedule-and-eat | W7 | stocked | Protected; first full run |
 | log-prep-manually | W8 | onboarded | First full run |
 | first-run | W10 | new | **New.** Onboarding to first planned recipe |
+| remove-batch | W11 | stocked | **New.** Remove a batch through the Eaten/Tossed prompt |
+| insights-tip | W12 | heavy | **New.** Reach Insights and act on the top tip |
 
 ## 6. Screen scans
 
-Every nav page (Plan, Prep, Schedule, Ready, Recipes, Profile), the recipe editor (new and existing), the nutrition modal, the shopping list and onboarding. Each is scanned for each relevant persona (`new`, `onboarded`, `stocked`, `heavy`) on mobile and desktop, about 40 scans in all.
+Every nav page (Plan, Prep, Schedule, Ready, Recipes, Profile, including Insights), the recipe editor (new and existing), the nutrition modal, the shopping list and onboarding. Each is scanned for each relevant persona (`new`, `onboarded`, `stocked`, `heavy`) on mobile and desktop, about 44 scans in all.
 
 ## 7. Measurements
 
@@ -161,6 +171,6 @@ All results go to `ux-audit/results/REPORT.md`. Network requests that leave loca
 
 ## 8. After approval
 
-1. Fix the two broken selectors and add the 3 new journeys, `screens.spec.ts`, the `heavy` seed and `report.mjs` (from the skill template).
+1. Fix the two broken selectors and add the 5 new journeys, `screens.spec.ts`, the `heavy` seed and `report.mjs` (from the skill template).
 2. Smoke-run one journey, then run the full suite in the background (estimate: 5–10 minutes).
 3. Write `FINDINGS.md` with ranked recommendations, before/after effort and wireframes, then stop for you to choose what to implement.

@@ -1,159 +1,273 @@
-import { test, expect, Journey, visible, nav } from './harness';
+import { test, expect, Journey, visible, nav, profileEntry } from './harness';
 
-// Each journey performs one real user goal the way the current UI requires,
-// and records what it cost. The scripts deliberately follow the shortest path
-// the app offers today, so the numbers are a floor, not a worst case.
+// Each journey performs one user goal along the shortest path the current UI
+// offers, so the numbers are a floor. Minimum steps come from AUDIT_PLAN.md §2.
+// When the UI blocks a path, Journey.run records it as not completed.
+
+const DUP = 'already exists in your ingredients';
 
 test.describe('Recipes', () => {
-  test('create-recipe: new recipe with 3 ingredients', async ({ page, open }, info) => {
+  test('create-recipe', async ({ page, open }, info) => {
     await open('onboarded');
     const j = new Journey(page, info, 'create-recipe', 'onboarded',
-      'Create a new batch recipe with name, servings and three ingredients with quantities.');
-    await j.tap(nav(page, 'Recipes'), 'Recipes tab');
-    await j.tap(visible(page.getByRole('button', { name: /^\+ New/ })), '+ New');
-    await j.type(page.getByPlaceholder('Recipe name'), 'Turkey Chili', 'Recipe name');
-    await j.tap(page.getByRole('button', { name: '+' }).first(), 'Servings +1');
-    await j.tap(page.getByRole('button', { name: 'Create & Edit' }), 'Create & Edit');
-    const where = await page.evaluate(() => window.scrollY);
-    if (where > 50) j.note(`Editor opened scrolled ${where}px down; recipe name not in view.`);
+      'Create a recipe with a name, servings and three ingredients with quantities and units.', 12);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Recipes'), 'Recipes tab');
+      await j.tap(visible(page.getByRole('button', { name: /^\+ New/ })), '+ New');
+      await j.type(page.getByPlaceholder('Recipe name'), 'Turkey Chili', 'Recipe name');
+      await j.tap(page.getByRole('button', { name: '+', exact: true }).first(), 'Meals per batch +1');
+      await j.tap(page.getByRole('button', { name: 'Create & Edit' }), 'Create & Edit');
+      await page.waitForTimeout(300);
+      const where = await page.evaluate(() => window.scrollY || document.querySelector('main')?.scrollTop || 0);
+      if (where > 50) j.note(`Editor opened scrolled ${where}px down; the recipe name is out of view.`);
 
-    const ingredients: [string, string, string][] = [
-      ['Ground turkey', '2', 'lb'], ['Kidney beans', '2', 'can'], ['Diced tomatoes', '28', 'oz'],
-    ];
-    for (const [name, qty, unit] of ingredients) {
-      await j.tap(page.getByRole('button', { name: '+ Add ingredient' }), `+ Add ingredient (${name})`);
-      await j.type(page.getByPlaceholder('Ingredient name'), name, `Name: ${name}`);
-      await page.keyboard.press('Escape');
-      await j.type(page.getByPlaceholder('Qty'), qty, `Qty: ${qty}`);
-      const unitSelect = page.locator('select').filter({ has: page.locator(`option[value="${unit}"]`) }).first();
-      if (await unitSelect.count()) await j.select(unitSelect, unit, `Unit: ${unit}`);
-      else j.note(`Unit "${unit}" is not offered; left the default.`);
-      await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), `Add ${name}`);
-      const dup = page.getByText('already exists in your ingredients');
-      if (await dup.isVisible()) {
-        j.note(`"${name}" triggered the duplicate-name warning and needed an extra choice.`);
-        await j.tap(page.getByRole('button', { name: 'Use existing' }), 'Use existing');
-        await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), `Add ${name} (again)`);
+      const ingredients: [string, string, string][] = [
+        ['Ground turkey', '2', 'lb'], ['Kidney beans', '2', 'can'], ['Diced tomatoes', '28', 'oz'],
+      ];
+      for (const [name, qty, unit] of ingredients) {
+        await j.tap(page.getByRole('button', { name: '+ Add ingredient' }).first(), `+ Add ingredient (${name})`);
+        await j.type(page.getByPlaceholder('Ingredient name'), name, `Name: ${name}`);
+        await page.keyboard.press('Escape');
+        await j.type(page.getByPlaceholder('Qty'), qty, `Qty: ${qty}`);
+        const unitSelect = page.locator('select').filter({ has: page.locator(`option[value="${unit}"]`) }).first();
+        if (await unitSelect.count()) await j.select(unitSelect, unit, `Unit: ${unit}`);
+        else j.note(`Unit "${unit}" is not offered; left the default.`);
+        await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), `Add ${name}`);
+        if (await page.getByText(DUP).isVisible()) {
+          j.note(`"${name}" triggered the duplicate-name warning and needed an extra decision.`);
+          await j.tap(page.getByRole('button', { name: 'Use existing' }), 'Use existing');
+          const again = page.getByRole('button', { name: 'Add', exact: true }).first();
+          if (await again.isVisible()) await j.tap(again, `Add ${name} (again)`);
+        }
       }
-    }
-    await expect(page.getByText('Diced tomatoes')).toBeVisible();
-    j.note('No Save/Done control: changes autosave on blur with no saved confirmation.');
-    await j.tap(page.getByRole('button', { name: /Recipes/ }).filter({ hasText: 'Recipes' }).first(), 'Back to Recipes');
-    await j.finish();
+      await expect(page.getByText('Diced tomatoes').first()).toBeVisible();
+      const save = page.getByRole('button', { name: /^(Save|Done)/ }).filter({ visible: true });
+      if (!(await save.count())) j.note('No Save or Done control; changes autosave with no "Saved" confirmation.');
+      await j.tap(visible(page.locator('main').getByRole('button', { name: 'Recipes', exact: true })), 'Back to Recipes');
+    });
   });
 
-  test('edit-ingredient-quantity: change one quantity in an existing recipe', async ({ page, open }, info) => {
+  test('edit-ingredient-quantity', async ({ page, open }, info) => {
     await open('onboarded');
     const j = new Journey(page, info, 'edit-ingredient-quantity', 'onboarded',
-      'In Lemon Chicken Orzo, change the quantity of the first ingredient.');
-    await j.tap(nav(page, 'Recipes'), 'Recipes tab');
-    await j.tap(visible(page.getByRole('button').filter({ hasText: 'Lemon Chicken Orzo' })), 'Open Lemon Chicken Orzo');
-    // There is no edit control for name/quantity: the only path is delete and re-add.
-    const firstRow = page.locator('div.divide-y').first().locator('> div').first();
-    const name = (await firstRow.locator('span.text-sm').first().textContent())?.trim() ?? '';
-    j.note(`No inline edit for ingredient name or quantity. Tapping "${name}" opens nutrition, so the only way is delete and re-add.`);
-    await j.tap(firstRow.getByRole('button', { name: '×' }), `Delete ${name} (no confirm)`);
-    await j.tap(page.getByRole('button', { name: '+ Add ingredient' }).first(), '+ Add ingredient');
-    await j.type(page.getByPlaceholder('Ingredient name'), name, `Retype name: ${name}`);
-    await page.keyboard.press('Escape');
-    await j.type(page.getByPlaceholder('Qty'), '1.5', 'New qty');
-    await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), 'Add');
-    if (await page.getByText('already exists in your ingredients').isVisible()) {
-      j.note('Re-adding the same ingredient triggers the duplicate warning.');
-      await j.tap(page.getByRole('button', { name: 'Use existing' }), 'Use existing (overwrites qty with old value)');
-      await j.type(page.getByPlaceholder('Qty'), '1.5', 'Re-enter qty');
-      await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), 'Add again');
-    }
-    j.note('The ingredient moves to the bottom of the list and loses its nutrition link unless picked from suggestions.');
-    await j.finish();
+      'In Ground Turkey Bolognese, change the first ingredient from 1 lb to 1.5 lb.', 4);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Recipes'), 'Recipes tab');
+      await j.tap(visible(page.getByRole('button').filter({ hasText: 'Ground Turkey Bolognese' })), 'Open Bolognese');
+      await j.tap(page.getByRole('button', { name: /^Ground turkey 1 lb/ }), 'Tap "Ground turkey 1 lb" row');
+      const qty = page.getByPlaceholder('Qty').filter({ visible: true });
+      if (await qty.count()) {
+        await j.type(qty.first(), '1.5 lb', 'Edit quantity');
+        return;
+      }
+      j.note('Tapping the ingredient row opens the nutrition sheet, not an editor: name and quantity cannot be edited in place.');
+      await page.mouse.click(5, 5); // close the sheet via its backdrop
+      await page.waitForTimeout(200);
+      await j.tap(page.getByRole('button', { name: /^Ground turkey 1 lb/ }).locator('xpath=following-sibling::button[1]'),
+        'Delete Ground turkey (workaround)');
+      if (await page.getByText(/undo/i).isVisible()) j.note('Undo was offered after delete.');
+      else j.note('Delete happened immediately with no confirm or undo.');
+      await j.tap(page.getByRole('button', { name: '+ Add ingredient' }).first(), '+ Add ingredient');
+      await j.type(page.getByPlaceholder('Ingredient name'), 'Ground turkey', 'Retype name');
+      await page.keyboard.press('Escape');
+      await j.type(page.getByPlaceholder('Qty'), '1.5', 'New qty');
+      await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), 'Add');
+      if (await page.getByText(DUP).isVisible()) {
+        j.note('Re-adding the same ingredient triggers the duplicate-name warning.');
+        await j.tap(page.getByRole('button', { name: 'Use existing' }), 'Use existing');
+        const again = page.getByRole('button', { name: 'Add', exact: true }).first();
+        if (await again.isVisible()) await j.tap(again, 'Add again');
+      }
+      const rows = await page.getByRole('button', { name: /^Ground turkey/ }).allTextContents();
+      j.note(`After the workaround the row reads "${rows[0]?.replace(/\s+/g, ' ').slice(0, 60)}" and sits at the bottom of the list (order lost).`);
+    });
   });
 
-  test('add-variant: add a flavor variant with one extra ingredient', async ({ page, open }, info) => {
+  test('add-variant', async ({ page, open }, info) => {
     await open('onboarded');
     const j = new Journey(page, info, 'add-variant', 'onboarded',
-      'Add a "Spicy" variant with one extra ingredient to Ground Turkey Bolognese.');
-    await j.tap(nav(page, 'Recipes'), 'Recipes tab');
-    await j.tap(visible(page.getByRole('button').filter({ hasText: 'Ground Turkey Bolognese' })), 'Open Bolognese');
-    await j.type(page.getByPlaceholder('New variant name'), 'Spicy', 'Variant name');
-    await j.tap(page.getByRole('button', { name: 'Add', exact: true }).last(), 'Add variant');
-    const addIng = page.getByRole('button', { name: '+ Add ingredient' });
-    await j.tap(addIng.nth((await addIng.count()) - 1), '+ Add ingredient (variant)');
-    await j.type(page.getByPlaceholder('Ingredient name'), 'Red pepper flakes', 'Ingredient name');
-    await page.keyboard.press('Escape');
-    await j.type(page.getByPlaceholder('Qty'), '1', 'Qty');
-    await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), 'Add ingredient');
-    await expect(page.getByText('Red pepper flakes')).toBeVisible();
-    await j.finish();
+      'Add a "Spicy" variant with one extra ingredient (1 tsp red pepper flakes) to Ground Turkey Bolognese.', 7);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Recipes'), 'Recipes tab');
+      await j.tap(visible(page.getByRole('button').filter({ hasText: 'Ground Turkey Bolognese' })), 'Open Bolognese');
+      const vname = page.getByRole('textbox', { name: 'New variant name' });
+      await j.type(vname, 'Spicy', 'Variant name');
+      await j.tap(vname.locator('xpath=following-sibling::button[1] | ../button').filter({ hasText: 'Add' }).first(), 'Add variant');
+      await j.tap(page.getByRole('button', { name: '+ Add ingredient' }).last(), '+ Add ingredient (variant)');
+      await j.type(page.getByPlaceholder('Ingredient name'), 'Red pepper flakes', 'Ingredient name');
+      await page.keyboard.press('Escape');
+      await j.type(page.getByPlaceholder('Qty'), '1', 'Qty');
+      const unitSelect = page.locator('select').filter({ has: page.locator('option[value="tsp"]') }).filter({ visible: true });
+      if (await unitSelect.count()) await j.select(unitSelect.first(), 'tsp', 'Unit: tsp');
+      await j.tap(page.getByRole('button', { name: 'Add', exact: true }).first(), 'Add ingredient');
+      await expect(page.getByText('Red pepper flakes').first()).toBeVisible();
+    });
   });
 
-  test('manual-nutrition: enter nutrition by hand for one ingredient', async ({ page, open }, info) => {
+  test('manual-nutrition', async ({ page, open }, info) => {
     await open('onboarded');
     const j = new Journey(page, info, 'manual-nutrition', 'onboarded',
-      'Give one ingredient calories and macros by hand (USDA search is blocked in the audit).');
-    await j.tap(nav(page, 'Recipes'), 'Recipes tab');
-    await j.tap(visible(page.getByRole('button').filter({ hasText: 'Breakfast Burrito' })), 'Open Breakfast Burrito');
-    const unlinked = page.getByRole('button').filter({ hasText: '+ Nutrition' }).first();
-    await j.tap(unlinked, 'Tap ingredient without nutrition');
-    await j.tap(page.getByRole('button', { name: /manual/i }).first(), 'Switch to Manual');
-    const nums = page.locator('input[type="number"]').filter({ visible: true });
-    const count = await nums.count();
-    const vals = ['100', '150', '10', '12', '6'];
-    for (let i = 0; i < Math.min(count, vals.length); i++) await j.type(nums.nth(i), vals[i], `Field ${i + 1}`);
-    await j.tap(visible(page.getByRole('button', { name: /^Save/ })), 'Save nutrition');
-    await j.finish();
+      'Give "Italian seasoning" in Bolognese calories and macros from its label (serving 2 g; 5 kcal, 0 P, 1 C, 0 F).', 8);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Recipes'), 'Recipes tab');
+      await j.tap(visible(page.getByRole('button').filter({ hasText: 'Ground Turkey Bolognese' })), 'Open Bolognese');
+      await j.tap(page.getByRole('button', { name: /Italian seasoning.*Nutrition/ }), 'Italian seasoning (+ Nutrition)');
+      const manualTab = page.getByRole('button', { name: 'Enter manually' });
+      if (await manualTab.isVisible()) await j.tap(manualTab, 'Enter manually tab');
+      const nums = page.locator('input[type="number"]').filter({ visible: true });
+      const vals = ['2', '5', '0', '1', '0'];
+      const labels = ['Serving size', 'Calories', 'Protein', 'Carbs', 'Fat'];
+      const n = await nums.count();
+      for (let i = 0; i < Math.min(n, vals.length); i++) await j.type(nums.nth(i), vals[i], labels[i]);
+      await j.tap(visible(page.getByRole('button', { name: 'Use this nutrition' })), 'Use this nutrition');
+      await expect(page.getByRole('button', { name: /Italian seasoning.*cal/ })).toBeVisible();
+    });
+  });
+
+  test('delete-and-recover', async ({ page, open }, info) => {
+    await open('onboarded');
+    const j = new Journey(page, info, 'delete-and-recover', 'onboarded',
+      'Delete an ingredient by mistake and get it back; then delete a whole recipe (should ask or offer undo).', 4);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Recipes'), 'Recipes tab');
+      await j.tap(visible(page.getByRole('button').filter({ hasText: 'Lemon Chicken Orzo' })), 'Open Lemon Chicken Orzo');
+      const firstDel = page.getByRole('button', { name: '×' }).first();
+      const box = await firstDel.boundingBox();
+      if (box) j.note(`Ingredient delete "×" target is ${Math.round(box.width)}×${Math.round(box.height)} px.`);
+      await j.tap(firstDel, 'Delete first ingredient');
+      const undo = page.getByRole('button', { name: /undo/i });
+      if (await undo.isVisible()) await j.tap(undo, 'Undo');
+      else j.note('Ingredient deleted instantly: no confirm, no undo. Recovery means retyping it and re-linking nutrition.');
+      await j.tap(page.getByRole('button', { name: 'Delete recipe' }), 'Delete recipe');
+      const confirm = page.getByText('Delete recipe?');
+      if (await confirm.isVisible()) {
+        j.note('Whole-recipe delete asks for confirmation (appropriate for an irreversible action).');
+        await j.tap(visible(page.getByRole('button', { name: 'Cancel' })), 'Cancel delete');
+      } else j.note('Whole-recipe delete happened with no confirmation.');
+    });
+  });
+
+  test('find-recipe', async ({ page, open }, info) => {
+    await open('heavy');
+    const j = new Journey(page, info, 'find-recipe', 'heavy',
+      'With 39 recipes, find and open "Korean Beef Bowls".', 4);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Recipes'), 'Recipes tab');
+      const box = page.getByRole('textbox', { name: /Search recipes/ }).or(page.getByPlaceholder(/Search recipes/)).filter({ visible: true });
+      if (!(await box.count())) await j.tap(page.getByRole('button', { name: 'Search recipes' }), 'Open search');
+      await j.type(visible(page.getByPlaceholder(/Search recipes/)), 'kor', 'Type "kor"');
+      await j.tap(visible(page.getByRole('button').filter({ hasText: 'Korean Beef Bowls' })), 'Open Korean Beef Bowls');
+    });
   });
 });
 
-test.describe('Weekly loop', () => {
-  test('plan-shop-prep: plan two meals, shop, and mark prepped', async ({ page, open }, info) => {
+test.describe('Weekly loop (protected areas)', () => {
+  test('plan-shop-prep', async ({ page, open }, info) => {
     await open('onboarded');
     const j = new Journey(page, info, 'plan-shop-prep', 'onboarded',
-      'Plan two recipes for the week, check off the shopping list, and mark both prepped.');
-    await j.tap(nav(page, 'Plan'), 'Plan tab');
-    for (const recipe of ['Ground Turkey Bolognese', 'Lemon Chicken Orzo']) {
-      await j.tap(visible(page.getByRole('button', { name: /Add a meal/ })), `+ Add a meal (${recipe})`);
-      await j.tap(visible(page.getByRole('button').filter({ hasText: recipe })), `Pick ${recipe}`);
-    }
-    await j.tap(visible(page.getByRole('button', { name: 'Shopping List' })), 'Shopping List tab');
-    // Check every item on the list.
-    const unchecked = page.locator('button:has(> div.w-5.h-5:not(.bg-brand-accent))').filter({ visible: true });
-    for (let guard = 0; guard < 80 && (await unchecked.count()) > 0; guard++) {
-      await j.check(unchecked.first(), `Check item ${guard + 1}`);
-    }
-    if (await page.locator('button:has(> div.w-5.h-5)').count()) {
-      j.note('Checkboxes expose no checked state to assistive tech (no role="checkbox"/aria-checked).');
-    }
-    const finish = visible(page.getByRole('button', { name: /Finish Shopping|Send to/ }));
-    if (await finish.isEnabled()) await j.tap(finish, 'Finish Shopping');
-    else j.note('Finish Shopping stays disabled until every item is checked.');
-    await j.finish();
+      'Plan two recipes for the week, check off the shopping list, finish shopping, and mark both prepped.', null);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Plan'), 'Plan tab');
+      for (const recipe of ['Ground Turkey Bolognese', 'Lemon Chicken Orzo']) {
+        await j.tap(visible(page.getByRole('button', { name: /Add a meal/ })), `+ Add a meal (${recipe})`);
+        await j.tap(visible(page.getByRole('button').filter({ hasText: recipe })), `Pick ${recipe}`);
+      }
+      const shopTab = page.getByRole('button', { name: 'Shopping List' }).filter({ visible: true });
+      if (await shopTab.count()) await j.tap(shopTab.first(), 'Shopping List tab');
+      const unchecked = page.locator('button:has(> div.w-5.h-5:not(.bg-brand-accent))').filter({ visible: true });
+      let items = 0;
+      for (; items < 80 && (await unchecked.count()) > 0; items++) await j.check(unchecked.first(), `Check item ${items + 1}`);
+      j.note(`Shopping list had ${items} items; checking each is one tap (minimum path = 2 + 2 picks + 1 + ${items} + finish + 2 prepped = ${items + 8}).`);
+      if (await page.locator('button:has(> div.w-5.h-5)').count())
+        j.note('Shopping checkboxes are plain buttons: no role="checkbox" or aria-checked, so screen readers cannot tell what is checked.');
+      await j.tap(visible(page.getByRole('button', { name: 'Finish Shopping' })), 'Finish Shopping');
+      await j.tap(nav(page, 'Prep'), 'Prep tab');
+      const mark = page.getByRole('button', { name: /Mark all as prepped/ }).filter({ visible: true });
+      if (await mark.count()) await j.tap(mark.first(), 'Mark all as prepped');
+      else for (let k = 0; k < 2; k++) await j.tap(visible(page.getByRole('button', { name: /Mark as Prepped/ })), `Mark prepped ${k + 1}`);
+      await expect(page.getByRole('button', { name: /Mark (all )?as prepped/i })).toHaveCount(0);
+    });
   });
 
-  test('schedule-and-eat: put a meal on today and mark it eaten', async ({ page, open }, info) => {
+  test('schedule-and-eat', async ({ page, open }, info) => {
     await open('stocked');
     const j = new Journey(page, info, 'schedule-and-eat', 'stocked',
-      'With food in inventory, schedule one serving for a meal today and mark it eaten.');
-    await j.tap(nav(page, 'Schedule'), 'Schedule tab');
-    const daily = visible(page.getByRole('button', { name: 'Daily' }));
-    if (await daily.count()) await j.tap(daily, 'Daily view');
-    await j.tap(visible(page.getByRole('button', { name: /Assign meal|Add meal/ })), '+ Assign meal');
-    await j.tap(visible(page.getByRole('button').filter({ hasText: 'Rice Bowl' })), 'Pick Rice Bowl');
-    const eat = visible(page.getByRole('button', { name: /Mark as Eaten/ }));
-    if (await eat.count()) await j.tap(eat, 'Mark as Eaten');
-    else j.note('Mark as Eaten is only in the Daily view.');
-    await j.finish();
+      'With food in inventory, put Rice Bowl on today\'s lunch and mark it eaten.', 4);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Schedule'), 'Schedule tab');
+      const daily = page.getByRole('button', { name: '+ Assign meal' }).filter({ visible: true });
+      if (await daily.count()) await j.tap(daily.nth(1), '+ Assign meal (Lunch)');
+      else {
+        // Weekly grid (desktop default): Mon..Sun columns x 4 slots; lunch is slot 2.
+        const dow = (new Date().getDay() + 6) % 7;
+        await j.tap(page.getByRole('button', { name: /Add meal/ }).nth(dow * 4 + 1), '+ Add meal (today, Lunch)');
+      }
+      await j.tap(visible(page.getByRole('button').filter({ hasText: 'Rice Bowl' })), 'Pick Rice Bowl');
+      const eat = page.getByRole('button', { name: 'Mark as Eaten' }).filter({ visible: true });
+      if (!(await eat.count())) {
+        j.note('Mark as Eaten is not available in the Weekly view; switched to Daily.');
+        await j.tap(visible(page.getByRole('button', { name: 'Daily', exact: true })), 'Daily view');
+      }
+      await j.tap(visible(page.getByRole('button', { name: 'Mark as Eaten' })), 'Mark as Eaten');
+    });
   });
 
-  test('log-prep-manually: record a batch cooked outside a plan', async ({ page, open }, info) => {
+  test('log-prep-manually', async ({ page, open }, info) => {
     await open('onboarded');
     const j = new Journey(page, info, 'log-prep-manually', 'onboarded',
-      'Record a batch of Lemon Chicken Orzo that was cooked without a plan.');
-    await j.tap(nav(page, 'Prep'), 'Prep tab');
-    const toggle = visible(page.getByRole('button').filter({ hasText: 'Log a different meal' }));
-    if (await toggle.count()) await j.tap(toggle, 'Log a different meal');
-    await j.select(visible(page.locator('select')), 'lemon-chicken-orzo', 'Recipe');
-    await j.tap(visible(page.getByRole('button', { name: 'Log Prep Session' })), 'Log Prep Session');
-    await expect(page.getByText(/meals? ready/).first()).toBeVisible();
-    await j.finish();
+      'Record a batch of Lemon Chicken Orzo cooked without a plan.', 4);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Prep'), 'Prep tab');
+      const toggle = page.getByRole('button').filter({ hasText: 'Log a different meal' }).filter({ visible: true });
+      if (await toggle.count()) await j.tap(toggle.first(), 'Log a different meal');
+      await j.select(visible(page.locator('select')), 'lemon-chicken-orzo', 'Recipe');
+      await j.tap(visible(page.getByRole('button', { name: 'Log Prep Session' })), 'Log Prep Session');
+    });
+  });
+
+  test('remove-batch', async ({ page, open }, info) => {
+    await open('stocked');
+    const j = new Journey(page, info, 'remove-batch', 'stocked',
+      'Remove the Rice Bowl batch and record that the rest was eaten.', 3);
+    await j.run(async () => {
+      await j.tap(nav(page, 'Ready'), 'Ready tab');
+      await j.tap(visible(page.getByRole('button', { name: 'Remove meal' })), 'Remove meal');
+      await j.tap(visible(page.getByRole('button', { name: 'Eaten', exact: true })), 'Eaten');
+    });
+  });
+});
+
+test.describe('Onboarding and Insights', () => {
+  test('first-run', async ({ page, open }, info) => {
+    await open('new');
+    const j = new Journey(page, info, 'first-run', 'new',
+      'From first launch, answer setup (defaults are fine) and put one recipe on this week\'s plan.', 6);
+    await j.run(async () => {
+      await j.tap(page.getByRole('button', { name: 'Get Started' }), 'Get Started');
+      await j.tap(page.getByRole('button', { name: '7', exact: true }), '7 meals a week');
+      await j.tap(page.getByRole('button', { name: /^Once a week/ }), 'Once a week');
+      for (let k = 0; k < 5; k++) {
+        if (await nav(page, 'Plan').isVisible().catch(() => false)) break;
+        const next = page.getByRole('button', { name: /^(Continue|Next|Let's go|Get started|Start|Done|Go to Plan)/i }).filter({ visible: true });
+        if (!(await next.count())) break;
+        await j.tap(next.first(), `Onboarding: ${(await next.first().textContent())?.trim().slice(0, 30)}`);
+      }
+      await j.tap(nav(page, 'Plan'), 'Plan tab');
+      await j.tap(visible(page.getByRole('button', { name: /Add a meal/ })), '+ Add a meal');
+      await j.tap(visible(page.getByRole('button').filter({ hasText: 'Lemon Chicken Orzo' })), 'Pick Lemon Chicken Orzo');
+    });
+  });
+
+  test('insights-tip', async ({ page, open }, info) => {
+    await open('heavy');
+    const j = new Journey(page, info, 'insights-tip', 'heavy',
+      'Open Insights and act on the top coaching tip.', 3);
+    await j.run(async () => {
+      await j.tap(profileEntry(page), 'Profile');
+      const tab = page.getByRole('button', { name: /^insights$/i }).filter({ visible: true });
+      if (await tab.count()) await j.tap(tab.first(), 'Insights tab');
+      await j.tap(visible(page.getByRole('button', { name: /→$/ })), 'Top tip action');
+      j.note(`Tip action landed on: ${(await page.locator('main h2, main [class*="font-semibold"]').first().textContent())?.trim().slice(0, 40)}`);
+    });
   });
 });
