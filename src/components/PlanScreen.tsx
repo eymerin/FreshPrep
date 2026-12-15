@@ -38,7 +38,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
       <div className="bg-brand-surface border border-brand-muted/15 rounded-xl w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 py-4 border-b border-brand-muted/10 flex items-center justify-between">
           <h3 className="font-semibold text-brand-muted">Add to Plan</h3>
-          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
+          <button onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
         </div>
         <div className="p-4 space-y-2 max-h-80 overflow-y-auto">
           {recipes.length === 0 ? (
@@ -121,7 +121,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
           <span className="text-xs text-brand-muted/75 ml-0.5">meals</span>
         </div>
 
-        <button onClick={() => removeEntry(entry.id)} className="text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
+        <button onClick={() => removeEntry(entry.id)} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
       </div>
 
       {/* Body — only shown when there is content and not collapsed */}
