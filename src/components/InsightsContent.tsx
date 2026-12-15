@@ -87,11 +87,11 @@ function TipCard({ tip, onAction, onDismiss }: {
           <p className="text-[11px] text-brand-muted/75 mt-1.5 leading-snug">{tip.evidence}</p>
           <div className="flex items-center gap-4 mt-2.5">
             {tip.action && onAction && (
-              <button onClick={() => onAction(tip.action!.tab)} className="text-xs font-semibold text-brand-accent-text hover:text-brand-accent-text transition-colors">
+              <button onClick={() => onAction(tip.action!.tab)} className="min-h-[44px] -my-3 text-xs font-semibold text-brand-accent-text hover:text-brand-accent-text transition-colors">
                 {tip.action.label} →
               </button>
             )}
-            <button onClick={onDismiss} className="text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
+            <button onClick={onDismiss} className="min-h-[44px] -my-3 text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
               Not now
             </button>
           </div>
@@ -420,6 +420,10 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
               FreshPrep records what you do in the app (preps, schedule changes, meals eaten, batches that expire) and
               calculates these insights on your phone or computer. There's no account, no server and no analytics service.
               Nothing is uploaded or shared.
+            </p>
+            <p>
+              The one exception is nutrition search: when you tap Search USDA, the food name you typed is sent to the
+              USDA nutrition database. Nothing else goes with it.
             </p>
             <p className="text-[11px] text-brand-muted/75">
               {eventCount} activity record{eventCount !== 1 ? 's' : ''}{since ? ` since ${since}` : ''}. Kept for up to 13 months.
