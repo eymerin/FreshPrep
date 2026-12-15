@@ -45,7 +45,7 @@ test('recipe screens', async ({ page, open, consoleErrors }, info) => {
 
   await openRecipe(page, 'Ground Turkey Bolognese');
   await scanScreen(page, info, 'Recipe editor (Bolognese)', 'onboarded', 'create/edit', consoleErrors);
-  await page.getByRole('button', { name: /Italian seasoning.*Nutrition/ }).click();
+  await page.getByRole('button', { name: /Italian seasoning.*Nutrition|nutrition for Italian seasoning/i }).first().click();
   await scanScreen(page, info, 'Nutrition sheet (manual)', 'onboarded', 'edit sub-task (sheet)', consoleErrors);
   await page.mouse.click(5, 5);
 

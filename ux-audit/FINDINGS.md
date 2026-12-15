@@ -167,3 +167,19 @@ The Ground turkey panel shows **"1 oz"** next to **671 cal**, which is the value
 6. #10 only if you want it.
 
 After each change, `npm run ux:audit` re-measures the same journeys, so the before/after numbers above are verified, not estimated.
+
+## Results after fixes 1–5 (PR eymerin/FreshPrep#2, measured 2026-12-15)
+
+Same scripted journeys, run against `fix/recipe-editor` with `UX_BASE_URL`. Mobile and desktop match.
+
+| Journey | Before | After |
+|---|---|---|
+| create-recipe | 26 taps, 2 selects, 8 small targets | **19 taps**, 0 selects, 0 small |
+| edit-ingredient-quantity | 10 taps, saved the wrong quantity | **5 taps**, row keeps its place |
+| add-variant | 10 taps | **8 taps** (still 421 px scroll to the variant field: item 6) |
+| delete-and-recover | no way back | **Undo restores in place**, 44×44 target |
+| manual-nutrition | 10 | 10 |
+
+- **Editor targets.** Visible targets under 24 px on the editor screens went from 28–31 to 16, all of them tag chips (item 6).
+- **New accessibility issues.** None beyond the app's existing white-on-green primary buttons (item 7).
+- **Found during re-measuring.** The row's "Done" and the editor's "Done" shared a label, so the script tapped the wrong one and left the recipe. The row button is now "Save".
