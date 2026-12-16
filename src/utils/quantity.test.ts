@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { formatAmount, normalizeFractions, parseQuantity, quantityNumber, scaleQuantity } from './quantity';
+import { quantityToGrams } from './nutrition';
+
+describe('normalizeFractions', () => {
+  it('expands unicode fractions, attached or alone', () => {
+    expect(normalizeFractions('1½ cups')).toBe('1 1/2 cups');
+    expect(normalizeFractions('½ tsp')).toBe('1/2 tsp');
+    expect(normalizeFractions('2 ¾ cups')).toBe('2 3/4 cups');
+    expect(normalizeFractions('1⁄3 cup')).toBe('1/3 cup');
+  });
+});
+
+describe('quantityNumber', () => {
+  it.each([
+    ['1 1/2 cups', 1.5],
+    ['1/4 cup', 0.25],
+    ['½ tsp', 0.5],
+    ['1¾ cups', 1.75],
+    ['2.5 lbs', 2.5],
+    ['.5 tsp', 0.5],
+    ['200g', 200],
+    ['3', 3],
+    ['2-3 cloves', 2],
+    ['1 2-inch piece', 1],
+  ])('%s → %d', (q, n) => expect(quantityNumber(q)).toBeCloseTo(n));
+
+  it.each(['to taste', 'Pinch', 'as needed', '', 'a handful'])('%s has no amount', (q) => {
+    expect(quantityNumber(q)).toBeNull();
+  });
+});
+
+describe('parseQuantity', () => {
+  it('keeps ranges and the rest of the text', () => {
+    expect(parseQuantity('2-3 cloves')).toEqual({ value: 2, valueMax: 3, rest: 'cloves', gap: ' ' });
+    expect(parseQuantity('2 to 3 cloves')).toMatchObject({ value: 2, valueMax: 3, rest: 'cloves' });
+    expect(parseQuantity('200g')).toEqual({ value: 200, rest: 'g', gap: '' });
+  });
+});
+
+describe('formatAmount', () => {
+  it.each([
+    [3, '3'], [1.5, '1 1/2'], [0.25, '1/4'], [2 / 3, '2/3'], [1 / 3 * 2, '2/3'],
+    [0.999999, '1'], [2.37, '2.37'], [4.5, '4 1/2'],
+  ])('%d → %s', (n, s) => expect(formatAmount(n)).toBe(s));
+});
+
+describe('scaleQuantity (shopping list)', () => {
+  it.each([
+    // The old bug: only the whole-number part was multiplied ("2 1/2 cups").
+    ['1 1/2 cups', 2, '3 cups'],
+    ['1 1/2 cups', 3, '4 1/2 cups'],
+    // Unicode fractions used to stay unscaled.
+    ['½ tsp', 2, '1 tsp'],
+    ['¾ cup', 3, '2 1/4 cup'],
+    ['1/3 cup', 2, '2/3 cup'],
+    ['200g', 2, '400g'],
+    ['6 oz', 1.5, '9 oz'],
+    ['2-3 cloves', 2, '4-6 cloves'],
+    ['1 2-inch piece ginger', 2, '2 2-inch piece ginger'],
+    ['2 medium onions', 3, '6 medium onions'],
+    ['3', 2, '6'],
+  ])('%s × %d = %s', (q, f, out) => expect(scaleQuantity(q, f)).toBe(out));
+
+  it('leaves amounts without a number alone', () => {
+    expect(scaleQuantity('to taste', 3)).toBe('to taste');
+    expect(scaleQuantity('Pinch', 2)).toBe('Pinch');
+  });
+
+  it('returns the original text at 1×', () => {
+    expect(scaleQuantity('1½ cups', 1)).toBe('1½ cups');
+  });
+});
+
+describe('quantityToGrams', () => {
+  it('uses weight units directly', () => {
+    expect(quantityToGrams('6 oz', 999)).toBeCloseTo(170.1, 1);
+    expect(quantityToGrams('200g', 999)).toBe(200);
+    expect(quantityToGrams('½ lb', 999)).toBeCloseTo(226.8, 1);
+  });
+
+  it('multiplies counts by grams per unit, including fractions', () => {
+    expect(quantityToGrams('1 1/2 cups', 100)).toBe(150);
+    expect(quantityToGrams('¼ cup', 100)).toBe(25);
+    expect(quantityToGrams('to taste', 5)).toBe(5);
+  });
+});

@@ -59,6 +59,14 @@ export interface RecipeVariant {
   additionalIngredients: Ingredient[];
 }
 
+export interface RecipeOrigin {
+  app: string; // e.g. 'recipe-swipe'
+  id: string;  // the recipe's id in that app
+  url?: string;
+}
+
+export type RecipeDetails = Partial<Pick<Recipe, 'steps' | 'image' | 'minutes'>>;
+
 export interface Recipe {
   id: string;
   name: string;
@@ -66,6 +74,12 @@ export interface Recipe {
   type: 'standard' | 'composed';
   serves: number; // meals produced per prep. Composed recipes are always 1; standard recipes reflect batch size.
   tags?: string[];
+  // Cooking details. Optional so recipes saved before they existed load unchanged.
+  steps?: string[];
+  image?: string;   // URL only; image data would overflow localStorage
+  minutes?: number; // total cook time
+  /** Where an imported recipe came from, for duplicate checks. */
+  origin?: RecipeOrigin;
   // standard recipes
   coreIngredients: Ingredient[];
   variants: RecipeVariant[];

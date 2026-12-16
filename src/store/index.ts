@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Recipe, RecipeVariant, Ingredient, ComponentSlot, SlotOption, PreparedMeal, PrepEvent, ScheduledMeal, MealTime, PlanEntry, PendingPrep, StorageType, UserPrefs, IngredientNutrition, FoodRecord, NotificationSettings, AppNotification, UserProfile, NutritionGoals, PendingCelebration } from '../types';
+import { Recipe, RecipeVariant, Ingredient, ComponentSlot, SlotOption, PreparedMeal, PrepEvent, ScheduledMeal, MealTime, PlanEntry, PendingPrep, StorageType, UserPrefs, IngredientNutrition, FoodRecord, NotificationSettings, AppNotification, UserProfile, NutritionGoals, PendingCelebration, RecipeDetails } from '../types';
 import { SEED_RECIPES, SHELF_LIFE_DAYS } from '../data/seed';
 import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
 import { computeRecipeNutrientsPerServing } from '../utils/nutrition';
+import { cleanRecipeDetails } from '../utils/recipeDetails';
 import { track, trackDaily, BatchOutcome, EatSource } from '../analytics/activity';
 
 function uid() {
@@ -46,6 +47,8 @@ interface AppState {
   updateRecipe: (id: string, name: string, description: string) => void;
   updateRecipeServings: (id: string, serves: number) => void;
   updateRecipeTags: (id: string, tags: string[]) => void;
+  /** Steps, photo URL and cook time. Empty values are removed rather than stored. */
+  updateRecipeDetails: (id: string, details: RecipeDetails) => void;
   deleteRecipe: (id: string) => void;
 
   addCoreIngredient: (recipeId: string, name: string, quantity: string, category?: string, nutrition?: IngredientNutrition) => void;
@@ -211,6 +214,10 @@ export const useAppStore = create<AppState>()(
 
   updateRecipeTags: (id, tags) => {
     set((s) => ({ recipes: s.recipes.map((r) => r.id === id ? { ...r, tags } : r) }));
+  },
+
+  updateRecipeDetails: (id, details) => {
+    set((s) => ({ recipes: s.recipes.map((r) => r.id === id ? cleanRecipeDetails({ ...r, ...details }) : r) }));
   },
 
   deleteRecipe: (id) => {
