@@ -5,9 +5,12 @@ import type { CoachTab } from '../analytics/coach';
 
 // ── Reusable sub-components ───────────────────────────────────
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
       onClick={() => onChange(!checked)}
       className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${checked ? 'bg-brand-accent' : 'bg-brand-muted/40'}`}
     >
@@ -26,7 +29,7 @@ function Chips<T extends string | number>({ options, value, onChange }: {
       {options.map(o => (
         <button key={String(o.v)} onClick={() => onChange(o.v)}
           className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-            value === o.v ? 'bg-brand-accent text-white' : 'bg-brand-raised text-brand-muted/60 hover:text-brand-muted'
+            value === o.v ? 'bg-brand-accent text-white' : 'bg-brand-raised text-brand-muted/80 hover:text-brand-muted'
           }`}>
           {o.label}
         </button>
@@ -40,7 +43,7 @@ function GoalInput({ label, value, unit, onChange }: {
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-[11px] text-brand-muted/50 uppercase tracking-wide">{label}</p>
+      <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide">{label}</p>
       <div className="flex items-center gap-1.5">
         <input
           type="number" min="0" step="1"
@@ -49,7 +52,7 @@ function GoalInput({ label, value, unit, onChange }: {
           placeholder="—"
           className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 text-center"
         />
-        <span className="text-xs text-brand-muted/40 shrink-0">{unit}</span>
+        <span className="text-xs text-brand-muted/75 shrink-0">{unit}</span>
       </div>
     </div>
   );
@@ -102,7 +105,7 @@ function SettingsTab() {
             className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors ${
               activeSection === s.id
                 ? 'bg-brand-surface text-brand-muted shadow-sm'
-                : 'text-brand-muted/50 hover:text-brand-muted/70'
+                : 'text-brand-muted/75 hover:text-brand-muted'
             }`}
           >
             {s.label}
@@ -112,8 +115,8 @@ function SettingsTab() {
 
       {/* Daily nutrition goals — shown always on mobile; on desktop only when activeSection === 'nutrition' */}
       <div className={`space-y-3 ${activeSection !== 'nutrition' ? 'lg:hidden' : ''}`}>
-        <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide">Daily Nutrition Goals</p>
-        <p className="text-xs text-brand-muted/40 -mt-2">Leave blank to skip goal tracking for that macro.</p>
+        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Daily Nutrition Goals</p>
+        <p className="text-xs text-brand-muted/75 -mt-2">Leave blank to skip goal tracking for that macro.</p>
         <div className="grid grid-cols-2 gap-3">
           <GoalInput label="Calories" value={goals.calories} unit="kcal" onChange={v => updateGoals({ calories: v })} />
           <GoalInput label="Protein"  value={goals.protein}  unit="g"    onChange={v => updateGoals({ protein: v })} />
@@ -125,7 +128,7 @@ function SettingsTab() {
       {/* Prep preferences */}
       {userPrefs && (
         <div className={`space-y-4 pt-4 border-t border-brand-muted/10 ${activeSection !== 'prep' ? 'lg:hidden' : ''}`}>
-          <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide">Prep Preferences</p>
+          <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Prep Preferences</p>
 
           <div className="space-y-1.5">
             <p className="text-sm font-medium text-brand-muted">Meals per week</p>
@@ -149,7 +152,7 @@ function SettingsTab() {
                     if (updated.length > 0) updatePrefs({ mealTypes: updated as any });
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors ${
-                    active ? 'bg-brand-accent text-white' : 'bg-brand-raised text-brand-muted/60'
+                    active ? 'bg-brand-accent text-white' : 'bg-brand-raised text-brand-muted/80'
                   }`}>
                     {mt}
                   </button>
@@ -175,17 +178,17 @@ function SettingsTab() {
 
       {/* App preferences */}
       <div className={`space-y-3 pt-4 border-t border-brand-muted/10 ${activeSection !== 'app' ? 'lg:hidden' : ''}`}>
-        <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide">App Preferences</p>
+        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">App Preferences</p>
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-brand-muted">Measurement units</p>
-            <p className="text-xs text-brand-muted/40 mt-0.5">Used for ingredient weights</p>
+            <p className="text-xs text-brand-muted/75 mt-0.5">Used for ingredient weights</p>
           </div>
           <div className="flex gap-1 bg-brand-bg rounded-lg p-0.5">
             {(['imperial', 'metric'] as const).map(u => (
               <button key={u} onClick={() => setMeasure(u)}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  measureUnit === u ? 'bg-brand-surface text-brand-muted' : 'text-brand-muted/40'
+                  measureUnit === u ? 'bg-brand-surface text-brand-muted' : 'text-brand-muted/75'
                 }`}>
                 {u === 'imperial' ? 'oz' : 'g'}
               </button>
@@ -196,17 +199,17 @@ function SettingsTab() {
 
       {/* Notification settings */}
       <div className={`space-y-4 pt-4 border-t border-brand-muted/10 ${activeSection !== 'notifications' ? 'lg:hidden' : ''}`}>
-        <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide">Notifications</p>
+        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Notifications</p>
 
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-brand-muted">Enable notifications</p>
-          <Toggle checked={notifSettings.enabled} onChange={v => updateNotif({ enabled: v })} />
+          <Toggle label="Enable notifications" checked={notifSettings.enabled} onChange={v => updateNotif({ enabled: v })} />
         </div>
 
         {notifSettings.enabled && (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <p className="text-xs text-brand-muted/50">Delivery</p>
+              <p className="text-xs text-brand-muted/75">Delivery</p>
               <Chips
                 options={[
                   { v: 'inapp' as const, label: 'In-app only' },
@@ -221,13 +224,13 @@ function SettingsTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-brand-muted">Expiry alerts</p>
-                <p className="text-xs text-brand-muted/40 mt-0.5">Warn when meals are expiring soon</p>
+                <p className="text-xs text-brand-muted/75 mt-0.5">Warn when meals are expiring soon</p>
               </div>
-              <Toggle checked={notifSettings.expiryEnabled} onChange={v => updateNotif({ expiryEnabled: v })} />
+              <Toggle label="Expiry alerts" checked={notifSettings.expiryEnabled} onChange={v => updateNotif({ expiryEnabled: v })} />
             </div>
             {notifSettings.expiryEnabled && (
               <div className="space-y-1.5 pl-1">
-                <p className="text-xs text-brand-muted/40">Alert when meals have this many days left</p>
+                <p className="text-xs text-brand-muted/75">Alert when meals have this many days left</p>
                 <Chips
                   options={[{ v: 1 as const, label: '1 day' }, { v: 2 as const, label: '2 days' }, { v: 3 as const, label: '3 days' }]}
                   value={notifSettings.expiryThresholdDays}
@@ -239,13 +242,13 @@ function SettingsTab() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-brand-muted">Low inventory alerts</p>
-                <p className="text-xs text-brand-muted/40 mt-0.5">Warn when you're running low</p>
+                <p className="text-xs text-brand-muted/75 mt-0.5">Warn when you're running low</p>
               </div>
-              <Toggle checked={notifSettings.inventoryEnabled} onChange={v => updateNotif({ inventoryEnabled: v })} />
+              <Toggle label="Low inventory alerts" checked={notifSettings.inventoryEnabled} onChange={v => updateNotif({ inventoryEnabled: v })} />
             </div>
             {notifSettings.inventoryEnabled && (
               <div className="space-y-1.5 pl-1">
-                <p className="text-xs text-brand-muted/40">Alert when fewer than this many meals remain</p>
+                <p className="text-xs text-brand-muted/75">Alert when fewer than this many meals remain</p>
                 <Chips
                   options={[{ v: 2 as const, label: '2 meals' }, { v: 3 as const, label: '3 meals' }, { v: 5 as const, label: '5 meals' }]}
                   value={notifSettings.inventoryThreshold}
@@ -257,7 +260,7 @@ function SettingsTab() {
             {(notifSettings.expiryEnabled || notifSettings.inventoryEnabled) && (
               <>
                 <div className="space-y-1.5">
-                  <p className="text-xs text-brand-muted/50">Earliest hour for push alerts</p>
+                  <p className="text-xs text-brand-muted/75">Earliest hour for push alerts</p>
                   <Chips
                     options={[{ v: 7, label: '7am' }, { v: 8, label: '8am' }, { v: 10, label: '10am' }, { v: 12, label: 'Noon' }, { v: 18, label: '6pm' }, { v: 20, label: '8pm' }]}
                     value={notifSettings.preferredHour}
@@ -266,7 +269,7 @@ function SettingsTab() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-xs text-brand-muted/50">Repeat interval</p>
+                  <p className="text-xs text-brand-muted/75">Repeat interval</p>
                   <Chips
                     options={[{ v: 4 as const, label: 'Every 4h' }, { v: 8 as const, label: 'Every 8h' }, { v: 24 as const, label: 'Once daily' }]}
                     value={notifSettings.minIntervalHours}
@@ -320,9 +323,9 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
             placeholder="Add your name"
             className="w-full bg-transparent text-lg font-semibold text-brand-muted focus:outline-none border-b border-transparent focus:border-brand-muted/30 pb-0.5 truncate"
           />
-          <p className="text-xs text-brand-muted/40 mt-1">Member since {joinedDate}</p>
+          <p className="text-xs text-brand-muted/75 mt-1">Member since {joinedDate}</p>
           <div className="flex gap-3 mt-2">
-            <span className="text-xs text-brand-muted/50"><span className="font-semibold text-brand-muted">{mealsEatenAllTime}</span> meals eaten</span>
+            <span className="text-xs text-brand-muted/75"><span className="font-semibold text-brand-muted">{mealsEatenAllTime}</span> meals eaten</span>
           </div>
         </div>
       </div>
@@ -336,7 +339,7 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
         {(['insights', 'settings'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
-              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
+              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/75 hover:text-brand-muted'
             }`}>
             {t}
           </button>
@@ -382,9 +385,9 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
             placeholder="Add your name"
             className="w-full bg-transparent text-lg font-semibold text-brand-muted focus:outline-none border-b border-transparent focus:border-brand-muted/30 pb-0.5 truncate"
           />
-          <p className="text-xs text-brand-muted/40 mt-1">Member since {joinedDate}</p>
+          <p className="text-xs text-brand-muted/75 mt-1">Member since {joinedDate}</p>
           <div className="flex gap-3 mt-2">
-            <span className="text-xs text-brand-muted/50"><span className="font-semibold text-brand-muted">{mealsEatenAllTime}</span> meals eaten</span>
+            <span className="text-xs text-brand-muted/75"><span className="font-semibold text-brand-muted">{mealsEatenAllTime}</span> meals eaten</span>
           </div>
         </div>
       </div>
@@ -394,7 +397,7 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
         {(['insights', 'settings'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
-              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/50 hover:text-brand-muted'
+              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/75 hover:text-brand-muted'
             }`}>
             {t}
           </button>

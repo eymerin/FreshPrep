@@ -177,7 +177,26 @@ export async function searchFoods(query: string, signal?: AbortSignal): Promise<
   return foods.slice(0, 15);
 }
 
+// Portion data for a food never changes, so keep it on this device once fetched.
+// Re-opening "Edit serving" on a linked food then needs no network request.
+const PORTION_CACHE_KEY = 'freshprep-usda-portions';
+function readPortionCache(): Record<string, UsdaPortion[]> {
+  try { return JSON.parse(localStorage.getItem(PORTION_CACHE_KEY) ?? '{}'); } catch { return {}; }
+}
+
 export async function getFoodPortions(fdcId: number, signal?: AbortSignal): Promise<UsdaPortion[]> {
+  const cached = readPortionCache()[fdcId];
+  if (cached) return cached;
+  const portions = await fetchFoodPortions(fdcId, signal);
+  try {
+    const all = readPortionCache();
+    all[fdcId] = portions;
+    localStorage.setItem(PORTION_CACHE_KEY, JSON.stringify(all));
+  } catch { /* storage full or unavailable: the result is still returned */ }
+  return portions;
+}
+
+async function fetchFoodPortions(fdcId: number, signal?: AbortSignal): Promise<UsdaPortion[]> {
   const params = new URLSearchParams({ api_key: API_KEY });
   const res = await fetch(`${BASE}/food/${fdcId}?${params}`, { signal });
   if (!res.ok) throw new Error(`USDA food error ${res.status}`);

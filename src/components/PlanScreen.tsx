@@ -38,13 +38,13 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
       <div className="bg-brand-surface border border-brand-muted/15 rounded-xl w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 py-4 border-b border-brand-muted/10 flex items-center justify-between">
           <h3 className="font-semibold text-brand-muted">Add to Plan</h3>
-          <button onClick={onClose} className="text-brand-muted/40 hover:text-brand-muted text-lg leading-none">×</button>
+          <button onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
         </div>
         <div className="p-4 space-y-2 max-h-80 overflow-y-auto">
           {recipes.length === 0 ? (
             <div className="py-6 text-center space-y-3">
-              <p className="text-sm text-brand-muted/60">No recipes yet.</p>
-              <p className="text-xs text-brand-muted/40">Build your first recipe, then come back to plan your week.</p>
+              <p className="text-sm text-brand-muted/80">No recipes yet.</p>
+              <p className="text-xs text-brand-muted/75">Build your first recipe, then come back to plan your week.</p>
               <button
                 onClick={() => { onClose(); onNavigate('recipes'); }}
                 className="mt-1 text-sm text-brand-accent-text font-medium"
@@ -60,7 +60,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
                 className="w-full text-left px-3 py-3 rounded-lg border border-brand-muted/15 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors"
               >
                 <p className="text-sm font-medium text-brand-muted">{r.name}</p>
-                <p className="text-xs text-brand-muted/50 mt-0.5">
+                <p className="text-xs text-brand-muted/75 mt-0.5">
                   {r.type === 'composed'
                     ? '1 meal per build'
                     : `Makes ${r.serves ?? 4} meals`}
@@ -99,11 +99,11 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
               {recipe.name}{sameRecipeCount > 1 ? ` — Meal ${entryNumber}` : ''}
             </p>
             {hasContent && (
-              <span className="text-brand-muted/30 text-xs">{collapsed ? '▼' : '▲'}</span>
+              <span className="text-brand-muted/75 text-xs">{collapsed ? '▼' : '▲'}</span>
             )}
           </div>
           {hasContent && collapsed && summary && (
-            <p className="text-xs text-brand-muted/50 mt-0.5 truncate">{summary}</p>
+            <p className="text-xs text-brand-muted/75 mt-0.5 truncate">{summary}</p>
           )}
         </button>
 
@@ -111,17 +111,17 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => updateServings(entry.id, Math.max(1, entry.servings - 1))}
-            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm leading-none transition-colors"
+            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm leading-none transition-colors"
           >−</button>
           <span className="text-sm font-medium text-brand-muted w-5 text-center">{entry.servings}</span>
           <button
             onClick={() => updateServings(entry.id, entry.servings + 1)}
-            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm leading-none transition-colors"
+            className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm leading-none transition-colors"
           >+</button>
-          <span className="text-xs text-brand-muted/30 ml-0.5">meals</span>
+          <span className="text-xs text-brand-muted/75 ml-0.5">meals</span>
         </div>
 
-        <button onClick={() => removeEntry(entry.id)} className="text-brand-muted/25 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
+        <button onClick={() => removeEntry(entry.id)} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
       </div>
 
       {/* Body — only shown when there is content and not collapsed */}
@@ -133,7 +133,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
                 const picked = entry.slotPicks[slot.id] || [];
                 return (
                   <div key={slot.id}>
-                    <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide mb-2">{slot.label}</p>
+                    <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-2">{slot.label}</p>
                     <div className="flex flex-wrap gap-2">
                       {slot.options.map((opt) => (
                         <button
@@ -142,7 +142,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
                           className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
                             picked.includes(opt.name)
                               ? 'bg-brand-accent text-white border-brand-accent'
-                              : 'bg-brand-bg text-brand-muted/60 border-brand-muted/20 hover:border-brand-accent/50'
+                              : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                           }`}
                         >
                           {opt.name}
@@ -155,7 +155,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
             </>
           ) : recipe.variants.length > 0 ? (
             <div>
-              <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide mb-2">Choose a variant</p>
+              <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide mb-2">Choose a variant</p>
               <div className="flex flex-wrap gap-2">
                 {recipe.variants.map((variant) => {
                   const isSelected = entry.selectedVariantIds.includes(variant.id);
@@ -166,7 +166,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
                       className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors text-left ${
                         isSelected
                           ? 'border-brand-accent bg-brand-accent text-white'
-                          : 'border-brand-muted/20 bg-brand-bg text-brand-muted/70 hover:border-brand-accent/50 hover:text-brand-muted'
+                          : 'border-brand-muted/20 bg-brand-bg text-brand-muted/80 hover:border-brand-accent/50 hover:text-brand-muted'
                       }`}
                     >
                       {variant.name}
@@ -175,7 +175,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
                 })}
               </div>
               {entry.selectedVariantIds.length === 0 && (
-                <p className="text-xs text-brand-muted/35 mt-2">Pick one to include its ingredients in the shopping list.</p>
+                <p className="text-xs text-brand-muted/75 mt-2">Pick one to include its ingredients in the shopping list.</p>
               )}
             </div>
           ) : null}
@@ -485,8 +485,8 @@ function ShoppingTab() {
           <line x1="3" y1="6" x2="21" y2="6" />
           <path d="M16 10a4 4 0 0 1-8 0" />
         </svg>
-        <p className="font-medium text-brand-muted/60">No items yet</p>
-        <p className="text-sm mt-1.5 text-brand-muted/40">Add meals in the Plan tab first.</p>
+        <p className="font-medium text-brand-muted/80">No items yet</p>
+        <p className="text-sm mt-1.5 text-brand-muted/75">Add meals in the Plan tab first.</p>
       </div>
     );
   }
@@ -497,15 +497,15 @@ function ShoppingTab() {
     <div className="pb-20">
       {/* Sort toggle + status */}
       <div className="flex items-center justify-between mb-4">
-        <p className="text-xs text-brand-muted/50">{grabCount} of {totalItems} checked</p>
+        <p className="text-xs text-brand-muted/75">{grabCount} of {totalItems} checked</p>
         <div className="flex items-center gap-3">
           <div className="flex bg-brand-surface rounded-md border border-brand-muted/15 p-0.5">
             <button onClick={() => setSortMode('category')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'category' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}>
+              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'category' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
               By Category
             </button>
             <button onClick={() => setSortMode('recipe')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'recipe' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}>
+              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'recipe' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
               By Recipe
             </button>
           </div>
@@ -527,10 +527,10 @@ function ShoppingTab() {
               onClick={() => toggleSection(section.title)}
               className="w-full flex items-center justify-between mb-2 group"
             >
-              <p className={`text-xs font-semibold uppercase tracking-wide transition-colors ${sectionDone ? 'text-brand-accent-text/60' : 'text-brand-muted/50'}`}>
+              <p className={`text-xs font-semibold uppercase tracking-wide transition-colors ${sectionDone ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>
                 {section.title}{sectionDone ? ' ✓' : ''}
               </p>
-              <span className="text-brand-muted/25 text-xs group-hover:text-brand-muted/50 transition-colors">
+              <span className="text-brand-muted/75 text-xs group-hover:text-brand-muted transition-colors">
                 {isCollapsed ? '▼' : '▲'}
               </span>
             </button>
@@ -543,7 +543,7 @@ function ShoppingTab() {
                 if (item.kind === 'header') {
                   return (
                     <div key={item.key} className="px-4 pt-3 pb-1 bg-brand-raised/30">
-                      <p className="text-[11px] font-semibold text-brand-muted/50 uppercase tracking-wide">{item.label}</p>
+                      <p className="text-[11px] font-semibold text-brand-muted/75 uppercase tracking-wide">{item.label}</p>
                     </div>
                   );
                 }
@@ -553,24 +553,26 @@ function ShoppingTab() {
                   return (
                     <button
                       key={item.key}
+                      role="checkbox"
+                      aria-checked={isGrabbed}
                       onClick={() => toggleGrabbed(item.key)}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-brand-muted/5 transition-colors"
                     >
                       <div className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                        isGrabbed ? 'bg-brand-accent border-brand-accent' : 'border-brand-muted/30'
+                        isGrabbed ? 'bg-brand-accent border-brand-accent' : 'border-brand-muted/60'
                       }`}>
-                        {isGrabbed && <span className="text-white text-xs font-bold">✓</span>}
+                        {isGrabbed && <span aria-hidden="true" className="text-white text-xs font-bold">✓</span>}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <span className={`text-sm transition-colors ${isGrabbed ? 'text-brand-muted/30 line-through' : 'text-brand-muted'}`}>
+                        <span className={`text-sm transition-colors ${isGrabbed ? 'text-brand-muted/75 line-through' : 'text-brand-muted'}`}>
                           {item.name}
                         </span>
                         {recipeLabel && (
-                          <span className="ml-2 text-xs text-brand-muted/35">{recipeLabel}</span>
+                          <span className="ml-2 text-xs text-brand-muted/75">{recipeLabel}</span>
                         )}
                       </div>
                       {item.quantity && (
-                        <span className={`text-xs shrink-0 ${isGrabbed ? 'text-brand-muted/20' : 'text-brand-muted/50'}`}>
+                        <span className={`text-xs shrink-0 text-brand-muted/75`}>
                           {item.quantity}
                         </span>
                       )}
@@ -584,21 +586,23 @@ function ShoppingTab() {
                   return (
                     <button
                       key={mItem.mergedKeys.join('::')}
+                      role="checkbox"
+                      aria-checked={allGrabbed}
                       onClick={() => toggleMergedGrabbed(mItem.mergedKeys)}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-brand-muted/5 transition-colors"
                     >
                       <div className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                        allGrabbed ? 'bg-brand-accent border-brand-accent' : 'border-brand-muted/30'
+                        allGrabbed ? 'bg-brand-accent border-brand-accent' : 'border-brand-muted/60'
                       }`}>
-                        {allGrabbed && <span className="text-white text-xs font-bold">✓</span>}
+                        {allGrabbed && <span aria-hidden="true" className="text-white text-xs font-bold">✓</span>}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <span className={`text-sm transition-colors ${allGrabbed ? 'text-brand-muted/30 line-through' : 'text-brand-muted'}`}>
+                        <span className={`text-sm transition-colors ${allGrabbed ? 'text-brand-muted/75 line-through' : 'text-brand-muted'}`}>
                           {mItem.name}
                         </span>
                       </div>
                       {mItem.quantity && (
-                        <span className={`text-xs shrink-0 ${allGrabbed ? 'text-brand-muted/20' : 'text-brand-muted/50'}`}>
+                        <span className={`text-xs shrink-0 text-brand-muted/75`}>
                           {mItem.quantity}
                         </span>
                       )}
@@ -628,7 +632,7 @@ function ShoppingTab() {
                 // Expanded: no selection yet — show all options with indent
                 return (
                   <div key={item.groupKey} className="px-4 py-3">
-                    <p className="text-xs text-brand-muted/40 mb-2">Select a {item.label}</p>
+                    <p className="text-xs text-brand-muted/75 mb-2">Select a {item.label}</p>
                     <div className="space-y-1.5 pl-3 border-l border-brand-muted/15">
                       {item.options.map((opt) => (
                         <button
@@ -636,7 +640,7 @@ function ShoppingTab() {
                           onClick={() => chooseOption(item.groupKey, opt)}
                           className="w-full flex items-center gap-3 py-2 text-left hover:bg-brand-muted/5 transition-colors rounded-md px-2"
                         >
-                          <div className="w-5 h-5 rounded border border-brand-muted/30 flex items-center justify-center shrink-0" />
+                          <div className="w-5 h-5 rounded border border-brand-muted/60 flex items-center justify-center shrink-0" />
                           <span className="text-sm text-brand-muted">{opt}</span>
                         </button>
                       ))}
@@ -663,7 +667,7 @@ function ShoppingTab() {
             className={`w-full py-3 rounded-xl text-sm font-semibold shadow-lg transition-all ${
               canSend
                 ? 'bg-brand-accent text-white shadow-brand-accent/20'
-                : 'bg-brand-surface/80 text-brand-muted/25 border border-brand-muted/10 cursor-not-allowed'
+                : 'bg-brand-surface/80 text-brand-muted/75 border border-brand-muted/10 cursor-not-allowed'
             }`}
           >
             Finish Shopping
@@ -709,14 +713,14 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
         return (
           <div className="flex items-center justify-between mb-4 px-3 py-2.5 bg-brand-surface rounded-lg border border-brand-muted/15">
             <p className="text-sm font-medium text-brand-muted">{totalMeals} meals planned</p>
-            <p className="text-xs text-brand-muted/40">{planEntries.length} recipe{planEntries.length !== 1 ? 's' : ''}</p>
+            <p className="text-xs text-brand-muted/75">{planEntries.length} recipe{planEntries.length !== 1 ? 's' : ''}</p>
           </div>
         );
       })()}
 
       <button
         onClick={() => setShowPicker(true)}
-        className="w-full mb-4 py-2.5 rounded-lg border border-dashed border-brand-muted/25 text-sm text-brand-muted/50 hover:border-brand-accent/50 hover:text-brand-accent-text transition-colors"
+        className="w-full mb-4 py-2.5 rounded-lg border border-dashed border-brand-muted/25 text-sm text-brand-muted/75 hover:border-brand-accent/50 hover:text-brand-accent-text transition-colors"
       >
         + Add a meal to this week's plan
       </button>
@@ -731,21 +735,21 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           </svg>
           {recipes.length === 0 ? (
             <>
-              <p className="font-medium text-brand-muted/60">No recipes yet</p>
-              <p className="text-sm mt-1.5 text-brand-muted/40 max-w-xs mx-auto">
+              <p className="font-medium text-brand-muted/80">No recipes yet</p>
+              <p className="text-sm mt-1.5 text-brand-muted/75 max-w-xs mx-auto">
                 Build your first recipe before planning your week.
               </p>
               <button
                 onClick={() => onNavigate('recipes')}
-                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text/80 transition-colors"
+                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text transition-colors"
               >
                 Go to Recipes →
               </button>
             </>
           ) : (
             <>
-              <p className="font-medium text-brand-muted/60">Nothing planned yet</p>
-              <p className="text-sm mt-1.5 text-brand-muted/40">
+              <p className="font-medium text-brand-muted/80">Nothing planned yet</p>
+              <p className="text-sm mt-1.5 text-brand-muted/75">
                 Tap "+ Add a meal" above to build this week's prep list.
               </p>
             </>
@@ -779,7 +783,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           <button
             onClick={() => setSubTab('picks')}
             className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
-              subTab === 'picks' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/50 hover:text-brand-muted/70'
+              subTab === 'picks' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'
             }`}
           >
             What to Prep
@@ -787,7 +791,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           <button
             onClick={() => setSubTab('shopping')}
             className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
-              subTab === 'shopping' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/50 hover:text-brand-muted/70'
+              subTab === 'shopping' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'
             }`}
           >
             Shopping List

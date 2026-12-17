@@ -13,6 +13,7 @@ export default {
           'warm-text': 'rgb(var(--brand-warm-text) / <alpha-value>)',
           'accent-text': 'rgb(var(--brand-accent-text) / <alpha-value>)',
           slate:   'rgb(var(--brand-slate) / <alpha-value>)',
+          'slate-text': 'rgb(var(--brand-slate-text) / <alpha-value>)',
           muted:   'rgb(var(--brand-muted) / <alpha-value>)',
         },
       },

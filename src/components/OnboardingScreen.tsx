@@ -96,7 +96,7 @@ export default function OnboardingScreen() {
           <h1 className="text-2xl font-semibold text-brand-muted leading-snug mb-4">
             Meal prep, every week.
           </h1>
-          <p className="text-brand-muted/55 text-sm leading-relaxed">
+          <p className="text-brand-muted/80 text-sm leading-relaxed">
             Stay consistent with meal prep after cooking, not just before.
           </p>
         </div>
@@ -110,7 +110,7 @@ export default function OnboardingScreen() {
           </button>
           <button
             onClick={handleFinish}
-            className="w-full text-sm text-brand-muted/35 hover:text-brand-muted/55 transition-colors py-1"
+            className="w-full text-sm text-brand-muted/75 hover:text-brand-muted transition-colors py-1"
           >
             Skip setup
           </button>
@@ -126,7 +126,7 @@ export default function OnboardingScreen() {
         <ProgressDots step={2} />
 
         <h2 className="text-xl font-semibold text-brand-muted mb-1.5">Tell us about your prep style</h2>
-        <p className="text-sm text-brand-muted/50 mb-8">Helps FreshPrep give you better guidance each week.</p>
+        <p className="text-sm text-brand-muted/75 mb-8">Helps FreshPrep give you better guidance each week.</p>
 
         {/* Meals per week */}
         <div className="mb-7">
@@ -139,7 +139,7 @@ export default function OnboardingScreen() {
                 className={`flex-1 py-3 rounded-lg border text-sm font-medium transition-colors ${
                   !useCustom && mealsPerWeek === n
                     ? 'bg-brand-accent text-white border-brand-accent'
-                    : 'bg-brand-surface text-brand-muted/60 border-brand-muted/20 hover:border-brand-accent/50'
+                    : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                 }`}
               >
                 {n}
@@ -150,7 +150,7 @@ export default function OnboardingScreen() {
               className={`flex-1 py-3 rounded-lg border text-sm font-medium transition-colors ${
                 useCustom
                   ? 'bg-brand-accent text-white border-brand-accent'
-                  : 'bg-brand-surface text-brand-muted/60 border-brand-muted/20 hover:border-brand-accent/50'
+                  : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
               }`}
             >
               Other
@@ -165,7 +165,7 @@ export default function OnboardingScreen() {
               value={customMeals}
               onChange={(e) => setCustomMeals(e.target.value)}
               placeholder="How many?"
-              className="mt-2.5 w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:ring-2 focus:ring-brand-accent/40"
+              className="mt-2.5 w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:ring-2 focus:ring-brand-accent/40"
             />
           )}
         </div>
@@ -173,7 +173,7 @@ export default function OnboardingScreen() {
         {/* Meal types */}
         <div className="mb-7">
           <p className="text-sm font-medium text-brand-muted mb-1">What meals are these mostly for?</p>
-          <p className="text-xs text-brand-muted/40 mb-3">Select all that apply</p>
+          <p className="text-xs text-brand-muted/75 mb-3">Select all that apply</p>
           <div className="flex gap-2">
             {MEAL_TYPE_OPTIONS.map((opt) => {
               const selected = mealTypes.includes(opt.id);
@@ -184,7 +184,7 @@ export default function OnboardingScreen() {
                   className={`flex-1 py-3 rounded-lg border text-sm font-medium transition-colors flex items-center justify-center gap-1.5 ${
                     selected
                       ? 'bg-brand-accent text-white border-brand-accent'
-                      : 'bg-brand-surface text-brand-muted/60 border-brand-muted/20 hover:border-brand-accent/50'
+                      : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                   }`}
                 >
                   {selected && <span className="text-xs">✓</span>}
@@ -206,11 +206,11 @@ export default function OnboardingScreen() {
                 className={`py-3 px-4 rounded-lg border text-left transition-colors ${
                   prepFrequency === opt.id
                     ? 'bg-brand-accent/15 border-brand-accent text-brand-muted'
-                    : 'bg-brand-surface text-brand-muted/60 border-brand-muted/20 hover:border-brand-accent/50'
+                    : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                 }`}
               >
                 <p className="text-sm font-medium">{opt.label}</p>
-                <p className={`text-xs mt-0.5 ${prepFrequency === opt.id ? 'text-brand-muted/60' : 'text-brand-muted/35'}`}>
+                <p className={`text-xs mt-0.5 ${prepFrequency === opt.id ? 'text-brand-muted/80' : 'text-brand-muted/75'}`}>
                   {opt.sub}
                 </p>
               </button>
@@ -242,7 +242,7 @@ export default function OnboardingScreen() {
       </div>
 
       <h2 className="text-xl font-semibold text-brand-muted mb-1.5">You're all set.</h2>
-      <p className="text-sm text-brand-muted/50 mb-7">Here's your prep profile.</p>
+      <p className="text-sm text-brand-muted/75 mb-7">Here's your prep profile.</p>
 
       {/* Summary */}
       <div className="bg-brand-surface rounded-xl border border-brand-muted/15 p-5 mb-7 space-y-3">
@@ -268,7 +268,7 @@ export default function OnboardingScreen() {
 
       {/* First steps */}
       <div className="mb-8">
-        <p className="text-xs font-semibold text-brand-muted/40 uppercase tracking-wide mb-3">Your first steps</p>
+        <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-3">Your first steps</p>
         <div className="space-y-2">
           {[
             { n: '1', text: 'Add meals to this week\'s plan', where: 'Plan' },
@@ -280,7 +280,7 @@ export default function OnboardingScreen() {
                 {item.n}
               </span>
               <span className="text-sm text-brand-muted flex-1">{item.text}</span>
-              <span className="text-xs text-brand-muted/35 shrink-0">{item.where}</span>
+              <span className="text-xs text-brand-muted/75 shrink-0">{item.where}</span>
             </div>
           ))}
         </div>

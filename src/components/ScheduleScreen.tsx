@@ -45,18 +45,18 @@ function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: Meal
         <div className="px-5 py-4 border-b border-brand-raised/30 flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-brand-muted">Schedule Meal</h3>
-            <p className="text-xs text-brand-muted/50 mt-0.5">{MEAL_TIME_LABELS[mealTime]} · {formatDisplay(date)}</p>
+            <p className="text-xs text-brand-muted/75 mt-0.5">{MEAL_TIME_LABELS[mealTime]} · {formatDisplay(date)}</p>
           </div>
-          <button onClick={onClose} className="text-brand-muted/40 hover:text-brand-muted text-lg leading-none">×</button>
+          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
         </div>
         <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
-          {available.length === 0 && <p className="text-sm text-brand-muted/50 text-center py-4">No meals available.</p>}
+          {available.length === 0 && <p className="text-sm text-brand-muted/75 text-center py-4">No meals available.</p>}
           {available.map((meal) => (
             <button key={meal.id} onClick={() => { scheduleMeal(date, mealTime, meal.id); onClose(); }}
               className="w-full text-left px-3 py-3 rounded-lg border border-brand-raised/30 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors">
               <p className="text-sm font-medium text-brand-muted">{meal.recipeName}</p>
-              {mealSubtitle(meal) && <p className="text-xs text-brand-muted/50">{mealSubtitle(meal)}</p>}
-              <p className="text-xs text-brand-muted/50 mt-0.5">
+              {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75">{mealSubtitle(meal)}</p>}
+              <p className="text-xs text-brand-muted/75 mt-0.5">
                 {meal.servingsRemaining - scheduledMeals.filter((s) => s.preparedMealId === meal.id).length} unscheduled
               </p>
             </button>
@@ -87,12 +87,12 @@ function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onCl
         <div className="px-5 py-4 border-b border-brand-raised/30 flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-brand-muted">Swap Meal</h3>
-            <p className="text-xs text-brand-muted/40 mt-0.5">Sorted by urgency — eat expiring meals first</p>
+            <p className="text-xs text-brand-muted/75 mt-0.5">Sorted by urgency — eat expiring meals first</p>
           </div>
-          <button onClick={onClose} className="text-brand-muted/40 hover:text-brand-muted text-lg leading-none ml-3">×</button>
+          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none ml-3">×</button>
         </div>
         <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
-          {available.length === 0 && <p className="text-sm text-brand-muted/50 text-center py-4">No available meals.</p>}
+          {available.length === 0 && <p className="text-sm text-brand-muted/75 text-center py-4">No available meals.</p>}
           {available.map((meal) => {
             const status = getFreshnessStatus(meal);
             const days   = getDaysRemaining(meal);
@@ -105,13 +105,13 @@ function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onCl
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-brand-muted">{meal.recipeName}</p>
-                    {mealSubtitle(meal) && <p className="text-xs text-brand-muted/50 truncate">{mealSubtitle(meal)}</p>}
+                    {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75 truncate">{mealSubtitle(meal)}</p>}
                   </div>
-                  <span className={`text-[11px] font-semibold shrink-0 ${isExpiring ? 'text-amber-400' : 'text-brand-muted/40'}`}>
+                  <span className={`text-[11px] font-semibold shrink-0 ${isExpiring ? 'text-amber-400' : 'text-brand-muted/75'}`}>
                     {days > 0 ? `${days}d left` : 'Expires today'}
                   </span>
                 </div>
-                <p className="text-xs text-brand-muted/40 mt-1">
+                <p className="text-xs text-brand-muted/75 mt-1">
                   {meal.storage === 'refrigerated' ? 'Fridge' : 'Frozen'} · {meal.servingsRemaining} serving{meal.servingsRemaining !== 1 ? 's' : ''}
                 </p>
               </button>
@@ -132,8 +132,8 @@ function getLastWeekDates(): string[] {
 function SectionLabel({ label, right }: { label: string; right?: string }) {
   return (
     <div className="flex items-baseline justify-between mb-3">
-      <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-widest">{label}</p>
-      {right && <p className="text-xs text-brand-muted/40">{right}</p>}
+      <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-widest">{label}</p>
+      {right && <p className="text-xs text-brand-muted/75">{right}</p>}
     </div>
   );
 }
@@ -205,7 +205,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const st = {
     success: { wrap: 'bg-brand-raised border-brand-raised', text: 'text-brand-muted/80 dark:text-brand-muted', cta: 'text-brand-muted dark:text-brand-accent-text' },
     warn:    { wrap: 'bg-amber-100 border-amber-300 dark:bg-amber-900/20 dark:border-amber-700/25',       text: 'text-amber-800 dark:text-amber-300/80',   cta: 'text-amber-800 font-semibold dark:text-amber-400' },
-    normal:  { wrap: 'bg-brand-raised border-brand-raised dark:bg-brand-raised/20 dark:border-brand-warm/30', text: 'text-brand-muted/60', cta: 'text-brand-muted dark:text-brand-warm-text' },
+    normal:  { wrap: 'bg-brand-raised border-brand-raised dark:bg-brand-raised/20 dark:border-brand-warm/30', text: 'text-brand-muted/80', cta: 'text-brand-muted dark:text-brand-warm-text' },
   }[action.urgency];
 
   return (
@@ -240,10 +240,10 @@ function ThisWeekZone() {
       {/* Scheduled vs target */}
       <div className="bg-brand-surface rounded-lg border border-brand-muted/15 px-4 py-3">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-brand-muted/50">Meals scheduled</p>
+          <p className="text-xs text-brand-muted/75">Meals scheduled</p>
           <p className="text-sm font-semibold text-brand-muted">
             {weekScheduled.length}
-            {target !== null && <span className="font-normal text-brand-muted/40"> / {target}</span>}
+            {target !== null && <span className="font-normal text-brand-muted/75"> / {target}</span>}
           </p>
         </div>
         {pct !== null && (
@@ -255,21 +255,21 @@ function ThisWeekZone() {
           </div>
         )}
         {gap !== null && gap > 0 && (
-          <p className="text-[11px] text-brand-muted/35 mt-1.5">{gap} more to hit your weekly target</p>
+          <p className="text-[11px] text-brand-muted/75 mt-1.5">{gap} more to hit your weekly target</p>
         )}
         {gap === 0 && target !== null && (
-          <p className="text-[11px] text-brand-accent-text/60 mt-1.5">Weekly target hit</p>
+          <p className="text-[11px] text-brand-accent-text mt-1.5">Weekly target hit</p>
         )}
       </div>
 
       {/* Inventory + eaten chips */}
       <div className="flex gap-2">
         <div className="flex-1 bg-brand-surface rounded-lg border border-brand-muted/15 px-3 py-3">
-          <p className="text-[11px] text-brand-muted/40 mb-1.5">In inventory</p>
+          <p className="text-[11px] text-brand-muted/75 mb-1.5">In inventory</p>
           <p className="text-base font-semibold text-brand-muted leading-none">{available.length}</p>
         </div>
         <div className="flex-1 bg-brand-surface rounded-lg border border-brand-muted/15 px-3 py-3">
-          <p className="text-[11px] text-brand-muted/40 mb-1.5">Eaten this week</p>
+          <p className="text-[11px] text-brand-muted/75 mb-1.5">Eaten this week</p>
           <p className="text-base font-semibold text-brand-muted leading-none">{weekEaten}</p>
         </div>
       </div>
@@ -299,7 +299,7 @@ function MomentumZone() {
         {stats.map((stat) => (
           <div key={stat.label} className="flex-1 bg-brand-surface rounded-lg border border-brand-muted/15 px-3 py-3 text-center">
             <p className="text-base font-semibold text-brand-muted leading-none mb-1.5">{stat.value}</p>
-            <p className="text-[11px] text-brand-muted/45 leading-tight">{stat.label}</p>
+            <p className="text-[11px] text-brand-muted/75 leading-tight">{stat.label}</p>
           </div>
         ))}
       </div>
@@ -348,8 +348,8 @@ function TodayMacros() {
           return (
             <div key={key} className="flex-1 bg-brand-raised rounded-lg px-2 py-3 text-center">
               <p className="text-base font-semibold text-brand-muted leading-none">{val}</p>
-              {goal && <p className="text-[10px] text-brand-muted/35 mt-0.5 leading-none">/ {goal}</p>}
-              <p className="text-[11px] text-brand-muted/45 mt-1.5 leading-tight">{label}</p>
+              {goal && <p className="text-[10px] text-brand-muted/75 mt-0.5 leading-none">/ {goal}</p>}
+              <p className="text-[11px] text-brand-muted/75 mt-1.5 leading-tight">{label}</p>
               {pct !== null && (
                 <div className="mt-2 h-1 bg-brand-bg rounded-full overflow-hidden">
                   <div
@@ -404,9 +404,9 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                 <span className="w-5 h-5 rounded-full bg-brand-accent/20 text-brand-accent-text text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{step}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-brand-muted leading-tight">{label}</p>
-                  <p className="text-xs text-brand-muted/45 mt-0.5 leading-relaxed">{desc}</p>
+                  <p className="text-xs text-brand-muted/75 mt-0.5 leading-relaxed">{desc}</p>
                   {tab && (
-                    <button onClick={() => onNavigate(tab)} className="text-xs text-brand-accent-text font-medium mt-1 hover:text-brand-accent-text/80 transition-colors">
+                    <button onClick={() => onNavigate(tab)} className="text-xs text-brand-accent-text font-medium mt-1 hover:text-brand-accent-text transition-colors">
                       Go to {label} →
                     </button>
                   )}
@@ -432,18 +432,18 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
               </div>
               {meal && scheduled ? (
                 <div className="px-4 py-3">
-                  <p className={`text-sm font-medium transition-colors ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/40 line-through' : 'text-brand-muted'}`}>
+                  <p className={`text-sm font-medium transition-colors ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/75 line-through' : 'text-brand-muted'}`}>
                     {meal.recipeName}
                   </p>
                   {mealSubtitle(meal) && (
-                    <p className={`text-xs mt-0.5 ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/30' : 'text-brand-muted/50'}`}>{mealSubtitle(meal)}</p>
+                    <p className={`text-xs mt-0.5 ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/75' : 'text-brand-muted/75'}`}>{mealSubtitle(meal)}</p>
                   )}
                   {meal.nutrientsPerServing && (
                     <div className="mt-2">
-                      <p className={`text-sm font-bold ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-accent-text'}`}>
+                      <p className={`text-sm font-bold ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/75' : 'text-brand-accent-text'}`}>
                         {Math.round(meal.nutrientsPerServing.calories)} cal
                       </p>
-                      <div className={`flex gap-3 mt-0.5 text-sm transition-colors ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/25' : 'text-brand-muted/50'}`}>
+                      <div className={`flex gap-3 mt-0.5 text-sm transition-colors ${eatenScheduledIds.includes(scheduled.id) ? 'text-brand-muted/75' : 'text-brand-muted/75'}`}>
                         <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.protein)}g</span> protein</span>
                         <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.carbs)}g</span> carbs</span>
                         <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.fat)}g</span> fat</span>
@@ -451,7 +451,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                     </div>
                   )}
                   {eatenScheduledIds.includes(scheduled.id) ? (
-                    <p className="text-xs text-brand-accent-text/70 font-medium mt-2">✓ Eaten</p>
+                    <p className="text-xs text-brand-accent-text font-medium mt-2">✓ Eaten</p>
                   ) : (
                     <div className="flex gap-2 mt-3">
                       <button
@@ -462,13 +462,13 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                       </button>
                       <button
                         onClick={() => setSwapTarget(scheduled.id)}
-                        className="px-3 text-xs py-1.5 bg-brand-slate/20 text-brand-slate border border-brand-slate/30 rounded-lg hover:bg-brand-slate/30 transition-colors font-medium"
+                        className="px-3 text-xs py-1.5 bg-brand-slate/20 text-brand-slate-text border border-brand-slate/30 rounded-lg hover:bg-brand-slate/30 transition-colors font-medium"
                       >
                         Swap
                       </button>
                       <button
                         onClick={() => unscheduleMeal(scheduled.id)}
-                        className="px-3 text-xs py-1.5 border border-brand-raised/40 text-brand-muted/40 rounded-lg hover:border-red-700 hover:text-red-400 transition-colors"
+                        className="px-3 text-xs py-1.5 border border-brand-raised/40 text-brand-muted/75 rounded-lg hover:border-red-700 hover:text-red-400 transition-colors"
                       >
                         ×
                       </button>
@@ -478,7 +478,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
               ) : (
                 <button
                   onClick={() => setAssignTarget(mealTime)}
-                  className="w-full px-4 py-3 text-left text-xs text-brand-muted/30 hover:text-brand-accent-text transition-colors"
+                  className="w-full px-4 py-3 text-left text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors"
                 >
                   + Assign meal
                 </button>
@@ -521,8 +521,8 @@ function WeeklyView() {
   return (
     <div>
       <div className="mb-5">
-        <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-widest mb-1">Weekly Plan</p>
-        <p className="text-sm text-brand-muted/45">Assign and adjust meals across the week</p>
+        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-widest mb-1">Weekly Plan</p>
+        <p className="text-sm text-brand-muted/75">Assign and adjust meals across the week</p>
       </div>
       <div className="space-y-4">
         {weekDates.map((date) => {
@@ -537,9 +537,9 @@ function WeeklyView() {
               <span className="text-sm font-semibold text-brand-muted">{getDayLabel(date)}</span>
               <div className="flex items-center gap-2">
                 {dayCalories > 0 && (
-                  <span className="text-xs font-medium text-brand-accent-text/80">{Math.round(dayCalories)} cal</span>
+                  <span className="text-xs font-medium text-brand-accent-text">{Math.round(dayCalories)} cal</span>
                 )}
-                <span className="text-xs text-brand-muted/50">{formatDisplay(date)}</span>
+                <span className="text-xs text-brand-muted/75">{formatDisplay(date)}</span>
               </div>
             </div>
             <div className="divide-y divide-brand-raised/20">
@@ -550,20 +550,20 @@ function WeeklyView() {
                   : undefined;
                 return (
                   <div key={mealTime} className="px-4 py-3 flex items-center justify-between gap-3 bg-brand-bg/40">
-                    <span className="text-xs font-medium text-brand-muted/50 w-16 shrink-0">
+                    <span className="text-xs font-medium text-brand-muted/75 w-16 shrink-0">
                       {MEAL_TIME_LABELS[mealTime]}
                     </span>
                     {meal && scheduled ? (
                       <div className="flex-1 flex items-center justify-between gap-2 min-w-0">
                         <div className="min-w-0">
                           <p className="text-sm text-brand-muted truncate">{meal.recipeName}</p>
-                          {mealSubtitle(meal) && <p className="text-xs text-brand-muted/50 truncate">{mealSubtitle(meal)}</p>}
+                          {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75 truncate">{mealSubtitle(meal)}</p>}
                           {meal.nutrientsPerServing && (
                             <div className="mt-1">
                               <p className="text-sm font-bold text-brand-accent-text">
                                 {Math.round(meal.nutrientsPerServing.calories)} cal
                               </p>
-                              <div className="flex gap-2 mt-0.5 text-sm text-brand-muted/50">
+                              <div className="flex gap-2 mt-0.5 text-sm text-brand-muted/75">
                                 <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.protein)}g</span> protein</span>
                                 <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.carbs)}g</span> carbs</span>
                                 <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.fat)}g</span> fat</span>
@@ -573,18 +573,18 @@ function WeeklyView() {
                         </div>
                         <div className="flex gap-1.5 shrink-0 items-center">
                           {eatenScheduledIds.includes(scheduled.id) ? (
-                            <span className="text-xs text-brand-accent-text/70 font-medium">✓ Eaten</span>
+                            <span className="text-xs text-brand-accent-text font-medium">✓ Eaten</span>
                           ) : (
                             <button
                               onClick={() => setSwapTarget(scheduled.id)}
-                              className="text-xs px-2.5 py-1 bg-brand-slate/20 text-brand-slate border border-brand-slate/30 rounded-full hover:bg-brand-slate/30 transition-colors font-medium"
+                              className="text-xs px-2.5 py-1 bg-brand-slate/20 text-brand-slate-text border border-brand-slate/30 rounded-full hover:bg-brand-slate/30 transition-colors font-medium"
                             >
                               Swap
                             </button>
                           )}
                           <button
                             onClick={() => unscheduleMeal(scheduled.id)}
-                            className="text-xs px-2 py-1 text-brand-muted/40 hover:text-red-400 transition-colors"
+                            className="text-xs px-2 py-1 text-brand-muted/75 hover:text-red-400 transition-colors"
                           >
                             ×
                           </button>
@@ -593,7 +593,7 @@ function WeeklyView() {
                     ) : (
                       <button
                         onClick={() => setAssignTarget({ date, mealTime })}
-                        className="flex-1 text-left text-xs text-brand-muted/30 hover:text-brand-accent-text transition-colors py-1"
+                        className="flex-1 text-left text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors py-1"
                       >
                         + Assign meal
                       </button>
@@ -651,18 +651,18 @@ function InventorySidebar({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-brand-muted/10 shrink-0">
         <div>
-          <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide">Inventory</p>
+          <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Inventory</p>
           {target && (
             <p className="text-[11px] text-brand-accent-text mt-0.5">
               Assigning → {getDayLabel(target.date)} {MEAL_TIME_LABELS[target.mealTime]}
             </p>
           )}
           {!target && (
-            <p className="text-[11px] text-brand-muted/35 mt-0.5">Tap a slot to assign</p>
+            <p className="text-[11px] text-brand-muted/75 mt-0.5">Tap a slot to assign</p>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={onClose} className="text-brand-muted/40 hover:text-brand-muted transition-colors text-lg leading-none ml-1">×</button>
+          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted transition-colors text-lg leading-none ml-1">×</button>
         </div>
       </div>
 
@@ -670,7 +670,7 @@ function InventorySidebar({
       <div className="flex-1 overflow-y-auto divide-y divide-brand-muted/8">
         {available.length === 0 && (
           <div className="px-4 py-8 text-center">
-            <p className="text-sm text-brand-muted/40">No meals in inventory</p>
+            <p className="text-sm text-brand-muted/75">No meals in inventory</p>
             <button onClick={() => onNavigate('prep')} className="mt-2 text-xs text-brand-accent-text font-medium">+ Log prep</button>
           </div>
         )}
@@ -698,19 +698,19 @@ function InventorySidebar({
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-brand-muted leading-tight">{meal.recipeName}</p>
                   {meal.variantName && meal.variantName !== meal.recipeName && (
-                    <p className="text-[11px] text-brand-muted/50">{meal.variantName}</p>
+                    <p className="text-[11px] text-brand-muted/75">{meal.variantName}</p>
                   )}
                 </div>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
-                  meal.storage === 'refrigerated' ? 'bg-brand-raised text-brand-muted dark:text-brand-accent-text' : 'bg-brand-slate/20 text-brand-slate'
+                  meal.storage === 'refrigerated' ? 'bg-brand-raised text-brand-muted dark:text-brand-accent-text' : 'bg-brand-slate/20 text-brand-slate-text'
                 }`}>
                   {meal.storage === 'refrigerated' ? 'Fridge' : 'Frozen'}
                 </span>
               </div>
               {/* Servings + freshness */}
               <div className="flex items-center justify-between mb-1.5">
-                <p className="text-[11px] text-brand-muted/50">{meal.servingsRemaining} serving{meal.servingsRemaining !== 1 ? 's' : ''}</p>
-                <p className={`text-[11px] font-medium ${isExpiring ? 'text-amber-400' : 'text-brand-muted/40'}`}>
+                <p className="text-[11px] text-brand-muted/75">{meal.servingsRemaining} serving{meal.servingsRemaining !== 1 ? 's' : ''}</p>
+                <p className={`text-[11px] font-medium ${isExpiring ? 'text-amber-400' : 'text-brand-muted/75'}`}>
                   {days > 0 ? `${days}d left` : 'Expired'}
                 </p>
               </div>
@@ -719,7 +719,7 @@ function InventorySidebar({
               </div>
               {/* Macros */}
               {n && (
-                <div className="flex gap-3 text-[11px] text-brand-muted/50">
+                <div className="flex gap-3 text-[11px] text-brand-muted/75">
                   <span><span className="font-semibold text-brand-muted">{Math.round(n.calories)}</span> cal</span>
                   <span><span className="font-semibold text-brand-muted">{Math.round(n.protein)}g</span> pro</span>
                   <span><span className="font-semibold text-brand-muted">{Math.round(n.carbs)}g</span> carb</span>
@@ -733,7 +733,7 @@ function InventorySidebar({
 
       {/* Footer */}
       <div className="px-4 py-3 border-t border-brand-muted/10 shrink-0">
-        <button onClick={() => onNavigate('meals')} className="text-xs text-brand-muted/50 hover:text-brand-muted transition-colors">View all in Ready →</button>
+        <button onClick={() => onNavigate('meals')} className="text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">View all in Ready →</button>
       </div>
     </div>
   );
@@ -784,13 +784,13 @@ function DesktopWeeklyGrid({
               </p>
               {hasDayMacros ? (
                 <div className="flex flex-wrap gap-x-2 mt-1.5">
-                  <span className="text-[11px] text-brand-accent-text/80 font-medium">{Math.round(dayMacros.cal)} cal</span>
-                  <span className="text-[11px] text-brand-muted/45">{Math.round(dayMacros.pro)}g pro</span>
-                  <span className="text-[11px] text-brand-muted/45">{Math.round(dayMacros.carb)}g carb</span>
-                  <span className="text-[11px] text-brand-muted/45">{Math.round(dayMacros.fat)}g fat</span>
+                  <span className="text-[11px] text-brand-accent-text font-medium">{Math.round(dayMacros.cal)} cal</span>
+                  <span className="text-[11px] text-brand-muted/75">{Math.round(dayMacros.pro)}g pro</span>
+                  <span className="text-[11px] text-brand-muted/75">{Math.round(dayMacros.carb)}g carb</span>
+                  <span className="text-[11px] text-brand-muted/75">{Math.round(dayMacros.fat)}g fat</span>
                 </div>
               ) : (
-                <p className="text-[11px] text-brand-muted/25 mt-1">No meals</p>
+                <p className="text-[11px] text-brand-muted/75 mt-1">No meals</p>
               )}
             </div>
 
@@ -817,21 +817,21 @@ function DesktopWeeklyGrid({
                           : 'border-brand-muted/10 bg-brand-bg/60'
                       }`}
                     >
-                      <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide leading-none mb-1.5">
+                      <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide leading-none mb-1.5">
                         {MEAL_TIME_LABELS[mealTime]}
                       </p>
                       <p className="text-sm font-semibold text-brand-muted leading-tight">
                         {meal.recipeName}
                       </p>
                       {meal.variantName && meal.variantName !== meal.recipeName && (
-                        <p className="text-xs text-brand-muted/50 mt-0.5">{meal.variantName}</p>
+                        <p className="text-xs text-brand-muted/75 mt-0.5">{meal.variantName}</p>
                       )}
                       {n && (
                         <div className="mt-2">
                           <p className="text-sm font-bold text-brand-accent-text">
                             {Math.round(n.calories)} cal
                           </p>
-                          <div className="flex flex-wrap gap-x-2 mt-0.5 text-xs text-brand-muted/50">
+                          <div className="flex flex-wrap gap-x-2 mt-0.5 text-xs text-brand-muted/75">
                             <span><span className="font-bold">{Math.round(n.protein)}g</span> pro</span>
                             <span><span className="font-bold">{Math.round(n.carbs)}g</span> carb</span>
                             <span><span className="font-bold">{Math.round(n.fat)}g</span> fat</span>
@@ -840,7 +840,7 @@ function DesktopWeeklyGrid({
                       )}
                       {(isEaten || isExpiring) && (
                         <div className="flex items-center gap-1.5 mt-1.5">
-                          {isEaten    && <span className="text-[11px] text-brand-accent-text/80 font-medium">✓ Eaten</span>}
+                          {isEaten    && <span className="text-[11px] text-brand-accent-text font-medium">✓ Eaten</span>}
                           {isExpiring && <span className="text-[11px] text-amber-400 font-medium">! Expiring</span>}
                         </div>
                       )}
@@ -858,10 +858,10 @@ function DesktopWeeklyGrid({
                         : 'border-brand-muted/15 hover:border-brand-accent/40 hover:bg-brand-accent/5'
                     }`}
                   >
-                    <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide leading-none mb-1.5">
+                    <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide leading-none mb-1.5">
                       {MEAL_TIME_LABELS[mealTime]}
                     </p>
-                    <p className={`text-xs transition-colors ${isTarget ? 'text-brand-accent-text font-medium' : 'text-brand-muted/25'}`}>
+                    <p className={`text-xs transition-colors ${isTarget ? 'text-brand-accent-text font-medium' : 'text-brand-muted/75'}`}>
                       {isTarget ? 'Select from inventory →' : '+ Add meal'}
                     </p>
                   </button>
@@ -896,9 +896,9 @@ function DesktopWeekStrip() {
     <div className="hidden lg:flex gap-4 mt-4 bg-brand-surface rounded-xl border border-brand-muted/10 px-5 py-3">
       {/* Meals scheduled */}
       <div className="flex-1 flex flex-col gap-0.5">
-        <p className="text-[10px] text-brand-muted/40 uppercase tracking-wide">Meals scheduled</p>
+        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Meals scheduled</p>
         <p className="text-sm font-semibold text-brand-muted">
-          {weekScheduled.length}{target !== null && <span className="text-brand-muted/40 font-normal"> / {target}</span>}
+          {weekScheduled.length}{target !== null && <span className="text-brand-muted/75 font-normal"> / {target}</span>}
         </p>
         {pct !== null && (
           <div className="h-1 bg-brand-bg rounded-full overflow-hidden mt-0.5">
@@ -906,36 +906,36 @@ function DesktopWeekStrip() {
           </div>
         )}
         {gap !== null && gap > 0 && (
-          <p className="text-[10px] text-brand-muted/30">{gap} to target</p>
+          <p className="text-[10px] text-brand-muted/75">{gap} to target</p>
         )}
       </div>
 
       {/* Eaten this week */}
       <div className="flex-1 flex flex-col gap-0.5">
-        <p className="text-[10px] text-brand-muted/40 uppercase tracking-wide">Eaten</p>
+        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Eaten</p>
         <p className="text-sm font-semibold text-brand-muted">{weekEaten}</p>
-        <p className="text-[10px] text-brand-muted/30">this week</p>
+        <p className="text-[10px] text-brand-muted/75">this week</p>
       </div>
 
       {/* In inventory */}
       <div className="flex-1 flex flex-col gap-0.5">
-        <p className="text-[10px] text-brand-muted/40 uppercase tracking-wide">In inventory</p>
+        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">In inventory</p>
         <p className="text-sm font-semibold text-brand-muted">{available.length}</p>
-        <p className="text-[10px] text-brand-muted/30">meals ready</p>
+        <p className="text-[10px] text-brand-muted/75">meals ready</p>
       </div>
 
       {/* Streak */}
       <div className="flex-1 flex flex-col gap-0.5">
-        <p className="text-[10px] text-brand-muted/40 uppercase tracking-wide">Streak</p>
+        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Streak</p>
         <p className="text-sm font-semibold text-brand-muted">{streak} wk{streak !== 1 ? 's' : ''}</p>
-        <p className="text-[10px] text-brand-muted/30">consecutive</p>
+        <p className="text-[10px] text-brand-muted/75">consecutive</p>
       </div>
 
       {/* Prep sessions */}
       <div className="flex-1 flex flex-col gap-0.5">
-        <p className="text-[10px] text-brand-muted/40 uppercase tracking-wide">Prep sessions</p>
+        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Prep sessions</p>
         <p className="text-sm font-semibold text-brand-muted">{prepSessionsLogged}</p>
-        <p className="text-[10px] text-brand-muted/30">total logged</p>
+        <p className="text-[10px] text-brand-muted/75">total logged</p>
       </div>
     </div>
   );
@@ -981,8 +981,8 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
     <div>
       {/* ── Mobile tab toggle ───────────────────────────────────── */}
       <div className="flex lg:hidden bg-brand-surface rounded-lg border border-brand-muted/15 p-1 mb-5">
-        <button onClick={() => setSubTab('daily')} className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'daily' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/50'}`}>Daily</button>
-        <button onClick={() => setSubTab('weekly')} className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'weekly' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/50'}`}>Weekly</button>
+        <button onClick={() => setSubTab('daily')} className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'daily' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75'}`}>Daily</button>
+        <button onClick={() => setSubTab('weekly')} className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'weekly' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75'}`}>Weekly</button>
       </div>
 
       {/* ── Mobile content ──────────────────────────────────────── */}
@@ -995,7 +995,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
       <div className="hidden lg:block">
         {/* Desktop header */}
         <div className="mb-5">
-          <p className="text-[11px] font-semibold text-brand-accent-text/80 uppercase tracking-widest mb-1">Schedule</p>
+          <p className="text-[11px] font-semibold text-brand-accent-text uppercase tracking-widest mb-1">Schedule</p>
           <div className="flex items-center justify-between gap-4 mb-1.5">
             {/* Week title + nav */}
             <div className="flex items-center gap-2">
@@ -1003,25 +1003,25 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
                 {formatDisplay(monday)} – {formatDisplay(sunday)}
               </h1>
               <div className="flex items-center gap-1 ml-2">
-                <button onClick={() => setWeekOffset(w => w - 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/50 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">‹</button>
+                <button onClick={() => setWeekOffset(w => w - 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">‹</button>
                 {weekOffset !== 0 && (
                   <button onClick={() => setWeekOffset(0)} className="px-2 py-0.5 rounded text-xs text-brand-accent-text border border-brand-accent/30 hover:bg-brand-accent/10 transition-colors">Today</button>
                 )}
-                <button onClick={() => setWeekOffset(w => w + 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/50 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">›</button>
+                <button onClick={() => setWeekOffset(w => w + 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">›</button>
               </div>
             </div>
             {/* Right controls: Weekly/Daily + inventory toggle */}
             <div className="flex items-center gap-2 shrink-0">
               <div className="flex bg-brand-surface rounded-lg border border-brand-muted/15 p-0.5">
-                <button onClick={() => setDesktopView('weekly')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${desktopView === 'weekly' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/50 hover:text-brand-muted/70'}`}>Weekly</button>
-                <button onClick={() => setDesktopView('daily')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${desktopView === 'daily' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/50 hover:text-brand-muted/70'}`}>Daily</button>
+                <button onClick={() => setDesktopView('weekly')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${desktopView === 'weekly' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>Weekly</button>
+                <button onClick={() => setDesktopView('daily')} className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${desktopView === 'daily' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>Daily</button>
               </div>
               <button
                 onClick={() => sidebarOpen ? handleSidebarClose() : setSidebarOpen(true)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                   sidebarOpen
                     ? 'bg-brand-accent text-white border-brand-accent'
-                    : 'bg-brand-surface border-brand-muted/15 text-brand-muted/60 hover:text-brand-muted hover:border-brand-muted/30'
+                    : 'bg-brand-surface border-brand-muted/15 text-brand-muted/80 hover:text-brand-muted hover:border-brand-muted/30'
                 }`}
               >
                 {sidebarOpen ? 'Hide inventory' : 'Show inventory'}
@@ -1029,7 +1029,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
             </div>
           </div>
           {available > 0 && (
-            <p className="text-xs text-brand-muted/50">
+            <p className="text-xs text-brand-muted/75">
               <span className="text-brand-accent-text font-medium">{available} meal{available !== 1 ? 's' : ''} ready</span>
               {covThrough && <span> · {covThrough}</span>}
             </p>

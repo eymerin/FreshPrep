@@ -45,11 +45,11 @@ function PendingCard({ pending }: { pending: PendingPrep }) {
         <div>
           <p className="text-sm font-medium text-brand-muted">{pending.recipeName}</p>
           {displayName && displayName !== pending.recipeName && (
-            <p className="text-xs text-brand-muted/50 mt-0.5">{displayName}</p>
+            <p className="text-xs text-brand-muted/75 mt-0.5">{displayName}</p>
           )}
-          <p className="text-xs text-brand-muted/40 mt-0.5">{pending.servings} serving{pending.servings !== 1 ? 's' : ''}</p>
+          <p className="text-xs text-brand-muted/75 mt-0.5">{pending.servings} serving{pending.servings !== 1 ? 's' : ''}</p>
         </div>
-        <button onClick={() => removePendingPrep(pending.id)} className="text-brand-muted/25 hover:text-red-400 transition-colors text-xl leading-none">×</button>
+        <button onClick={() => removePendingPrep(pending.id)} className="text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none">×</button>
       </div>
 
       {/* Resolve flexible slots (composed recipes only) */}
@@ -58,7 +58,7 @@ function PendingCard({ pending }: { pending: PendingPrep }) {
         if (picks.length <= 1) return null;
         return (
           <div key={slot.id} className="px-4 pb-3">
-            <p className="text-xs text-brand-muted/50 mb-2">Which {slot.label.toLowerCase()} did you use?</p>
+            <p className="text-xs text-brand-muted/75 mb-2">Which {slot.label.toLowerCase()} did you use?</p>
             <div className="flex flex-wrap gap-2">
               {picks.map((opt) => (
                 <button
@@ -67,7 +67,7 @@ function PendingCard({ pending }: { pending: PendingPrep }) {
                   className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
                     resolvedSlots[slot.id] === opt
                       ? 'bg-brand-accent text-white border-brand-accent'
-                      : 'bg-brand-bg text-brand-muted/60 border-brand-muted/20 hover:border-brand-accent/50'
+                      : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                   }`}
                 >
                   {opt}
@@ -88,7 +88,7 @@ function PendingCard({ pending }: { pending: PendingPrep }) {
               className={`flex-1 py-2 rounded-lg border text-xs font-medium transition-colors ${
                 storage === type
                   ? 'bg-brand-slate text-white border-brand-slate'
-                  : 'bg-brand-bg text-brand-muted/50 border-brand-muted/20 hover:border-brand-slate/50'
+                  : 'bg-brand-bg text-brand-muted/75 border-brand-muted/20 hover:border-brand-slate/50'
               }`}
             >
               {type === 'refrigerated' ? '❄️ Refrigerated' : '🧊 Frozen'}
@@ -137,7 +137,7 @@ function SuccessCard({ onDismiss, onNavigate }: { onDismiss: () => void; onNavig
             {available} meal{available !== 1 ? 's' : ''} ready.
           </p>
           {coverageLine && (
-            <p className="text-sm text-brand-muted/50 mt-0.5">{coverageLine}</p>
+            <p className="text-sm text-brand-muted/75 mt-0.5">{coverageLine}</p>
           )}
         </div>
         <div className="w-7 h-7 rounded-full bg-brand-accent/20 border border-brand-accent/30 flex items-center justify-center shrink-0 mt-0.5">
@@ -146,17 +146,17 @@ function SuccessCard({ onDismiss, onNavigate }: { onDismiss: () => void; onNavig
       </div>
       <div className="flex gap-2 mb-3">
         <div className="flex-1 bg-brand-bg rounded-lg px-3 py-2.5">
-          <p className="text-[11px] text-brand-muted/40 mb-1">In inventory</p>
+          <p className="text-[11px] text-brand-muted/75 mb-1">In inventory</p>
           <p className="text-sm font-semibold text-brand-muted leading-none">{available}</p>
         </div>
         {streak > 0 && (
           <div className="flex-1 bg-brand-bg rounded-lg px-3 py-2.5">
-            <p className="text-[11px] text-brand-muted/40 mb-1">Streak</p>
+            <p className="text-[11px] text-brand-muted/75 mb-1">Streak</p>
             <p className="text-sm font-semibold text-brand-muted leading-none">{streak} wk{streak !== 1 ? 's' : ''}</p>
           </div>
         )}
         <div className="flex-1 bg-brand-bg rounded-lg px-3 py-2.5">
-          <p className="text-[11px] text-brand-muted/40 mb-1">Session</p>
+          <p className="text-[11px] text-brand-muted/75 mb-1">Session</p>
           <p className="text-sm font-semibold text-brand-muted leading-none">#{prepSessionsLogged}</p>
         </div>
       </div>
@@ -167,10 +167,10 @@ function SuccessCard({ onDismiss, onNavigate }: { onDismiss: () => void; onNavig
       >
         Schedule these meals →
       </button>
-      <button onClick={onDismiss} className="w-full py-1.5 text-xs text-brand-muted/40 hover:text-brand-muted transition-colors">
+      <button onClick={onDismiss} className="w-full py-1.5 text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
         Dismiss
       </button>
-      {streak >= 2 && <p className="text-xs text-brand-accent-text/70 mt-1 text-center">{streak}-week consistency streak.</p>}
+      {streak >= 2 && <p className="text-xs text-brand-accent-text mt-1 text-center">{streak}-week consistency streak.</p>}
     </div>
   );
 }
@@ -188,12 +188,12 @@ function JustPreppedRail() {
     <div className="hidden lg:block sticky top-6">
       <div className="bg-brand-surface rounded-xl border border-brand-muted/15 overflow-hidden">
         <div className="px-4 py-3 border-b border-brand-muted/10">
-          <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide">Just Prepped</p>
+          <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Just Prepped</p>
         </div>
         {recent.length === 0 ? (
           <div className="px-4 py-6 text-center">
-            <p className="text-sm text-brand-muted/40">No sessions yet</p>
-            <p className="text-xs text-brand-muted/30 mt-1">Log your first prep session</p>
+            <p className="text-sm text-brand-muted/75">No sessions yet</p>
+            <p className="text-xs text-brand-muted/75 mt-1">Log your first prep session</p>
           </div>
         ) : (
           <div className="divide-y divide-brand-muted/10">
@@ -201,11 +201,11 @@ function JustPreppedRail() {
               <div key={meal.id} className="px-4 py-3">
                 <p className="text-sm font-medium text-brand-muted leading-tight truncate">{meal.recipeName}</p>
                 {meal.variantName && meal.variantName !== meal.recipeName && (
-                  <p className="text-xs text-brand-muted/50 truncate">{meal.variantName}</p>
+                  <p className="text-xs text-brand-muted/75 truncate">{meal.variantName}</p>
                 )}
                 <div className="flex items-center justify-between mt-1">
-                  <p className="text-xs text-brand-muted/40">{formatDisplay(meal.prepDate)}</p>
-                  <p className="text-xs text-brand-muted/50">{meal.servingsRemaining} left</p>
+                  <p className="text-xs text-brand-muted/75">{formatDisplay(meal.prepDate)}</p>
+                  <p className="text-xs text-brand-muted/75">{meal.servingsRemaining} left</p>
                 </div>
               </div>
             ))}
@@ -261,8 +261,8 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
   const manualForm = (
     <form onSubmit={handleSubmit} className="bg-brand-surface rounded-lg border border-brand-muted/15 p-6 space-y-5">
       <div>
-        <label className="block text-sm font-medium text-brand-muted/70 mb-1.5">Recipe</label>
-        <select value={recipeId} onChange={(e) => handleRecipeChange(e.target.value)} required className={inputClass}>
+        <label className="block text-sm font-medium text-brand-muted/80 mb-1.5">Recipe</label>
+        <select aria-label="Recipe" value={recipeId} onChange={(e) => handleRecipeChange(e.target.value)} required className={inputClass}>
           <option value="">Select a recipe...</option>
           {recipes.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
@@ -270,11 +270,11 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
 
       {recipe && isComposed && recipe.slots?.map((slot) => (
         <div key={slot.id}>
-          <label className="block text-sm font-medium text-brand-muted/70 mb-2">{slot.label}</label>
+          <label className="block text-sm font-medium text-brand-muted/80 mb-2">{slot.label}</label>
           <div className="flex flex-wrap gap-2">
             {slot.options.map((opt) => (
               <button key={opt.name} type="button" onClick={() => pickSlot(slot.id, opt.name)}
-                className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${slotPicks[slot.id] === opt.name ? 'bg-brand-accent text-white border-brand-accent' : 'bg-brand-bg text-brand-muted/60 border-brand-muted/20 hover:border-brand-accent/50'}`}>
+                className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${slotPicks[slot.id] === opt.name ? 'bg-brand-accent text-white border-brand-accent' : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'}`}>
                 {opt.name}
               </button>
             ))}
@@ -284,8 +284,8 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
 
       {recipe && !isComposed && recipe.variants.length > 0 && (
         <div>
-          <label className="block text-sm font-medium text-brand-muted/70 mb-1.5">Variant</label>
-          <select value={variantId} onChange={(e) => setVariantId(e.target.value)} required className={inputClass}>
+          <label className="block text-sm font-medium text-brand-muted/80 mb-1.5">Variant</label>
+          <select aria-label="Variant" value={variantId} onChange={(e) => setVariantId(e.target.value)} required className={inputClass}>
             <option value="">Select a variant...</option>
             {recipe.variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
@@ -294,36 +294,36 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
 
       {recipe && isComposed && allSlotsPicked && (
         <div className="px-3 py-2 bg-brand-bg rounded-lg border border-brand-muted/10">
-          <p className="text-xs text-brand-muted/40 mb-1">Your plate</p>
+          <p className="text-xs text-brand-muted/75 mb-1">Your plate</p>
           <p className="text-sm text-brand-muted/80">{(recipe.slots || []).map((s) => slotPicks[s.id]).filter(Boolean).join(' · ')}</p>
         </div>
       )}
 
       <div>
-        <label className="block text-sm font-medium text-brand-muted/70 mb-1.5">Servings</label>
+        <label className="block text-sm font-medium text-brand-muted/80 mb-1.5">Servings</label>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/60 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">−</button>
+          <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/80 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">−</button>
           <span className="text-lg font-semibold text-brand-muted w-8 text-center">{servings}</span>
-          <button type="button" onClick={() => setServings((s) => s + 1)} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/60 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">+</button>
+          <button type="button" onClick={() => setServings((s) => s + 1)} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/80 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">+</button>
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-brand-muted/70 mb-1.5">Prep Date</label>
-        <input type="date" value={prepDate} onChange={(e) => setPrepDate(e.target.value)} required className={inputClass} />
+        <label className="block text-sm font-medium text-brand-muted/80 mb-1.5">Prep Date</label>
+        <input type="date" aria-label="Prep date" value={prepDate} onChange={(e) => setPrepDate(e.target.value)} required className={inputClass} />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-brand-muted/70 mb-2">Storage</label>
+        <label className="block text-sm font-medium text-brand-muted/80 mb-2">Storage</label>
         <div className="flex gap-3">
           {(['refrigerated', 'frozen'] as StorageType[]).map((type) => (
             <button key={type} type="button" onClick={() => setStorage(type)}
-              className={`flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors ${storage === type ? 'bg-brand-slate text-white border-brand-slate' : 'bg-brand-bg text-brand-muted/60 border-brand-muted/20 hover:border-brand-slate/50'}`}>
+              className={`flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors ${storage === type ? 'bg-brand-slate text-white border-brand-slate' : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-slate/50'}`}>
               {type === 'refrigerated' ? 'Refrigerated' : 'Frozen'}
             </button>
           ))}
         </div>
-        <p className="text-xs text-brand-muted/30 mt-2">{storage === 'refrigerated' ? 'Fresh for 4 days' : 'Fresh for 90 days'}</p>
+        <p className="text-xs text-brand-muted/75 mt-2">{storage === 'refrigerated' ? 'Fresh for 4 days' : 'Fresh for 90 days'}</p>
       </div>
 
       <button type="submit" disabled={!canSubmit} className="w-full bg-brand-accent text-white py-2.5 rounded-lg text-sm font-medium hover:bg-brand-accent/80 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
@@ -337,7 +337,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
       {/* Screen heading (always visible) */}
       <div className="mb-5">
         <h2 className="text-xl font-semibold text-brand-muted">Log Prep</h2>
-        <p className="text-sm text-brand-muted/50 mt-1">
+        <p className="text-sm text-brand-muted/75 mt-1">
           {pendingPreps.length > 0
             ? `${pendingPreps.length} meal${pendingPreps.length !== 1 ? 's' : ''} from your plan ready to confirm.`
             : 'Record what you cooked to track it all week.'}
@@ -348,12 +348,12 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
       <div className="lg:hidden">
         {pendingPreps.length > 0 && (
           <div className="mb-6">
-            <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide mb-3">From Your Plan</p>
+            <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
             <div className="space-y-3">
               {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} />)}
             </div>
             <div className="border-t border-brand-muted/10 mt-6 pt-5">
-              <p className="text-xs text-brand-muted/40 mb-4">Or log a different meal manually:</p>
+              <p className="text-xs text-brand-muted/75 mb-4">Or log a different meal manually:</p>
             </div>
           </div>
         )}
@@ -364,8 +364,8 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
               <line x1="5" y1="10" x2="19" y2="10" />
               <path d="M9 10V8.5C9 7.7 10.3 7 12 7s3 .7 3 1.5V10" />
             </svg>
-            <p className="text-sm font-medium text-brand-muted/60 mb-1">Nothing in your prep queue</p>
-            <p className="text-xs text-brand-muted/35 leading-relaxed">
+            <p className="text-sm font-medium text-brand-muted/80 mb-1">Nothing in your prep queue</p>
+            <p className="text-xs text-brand-muted/75 leading-relaxed">
               Go to Plan, pick your meals for the week, check off your shopping list, then tap "Finish Shopping."
             </p>
           </div>
@@ -377,7 +377,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
           <div className="mt-2">
             <button
               onClick={() => setLogDrawerOpen(o => !o)}
-              className="w-full flex items-center justify-between px-4 py-3 bg-brand-surface border border-brand-muted/15 rounded-xl text-sm text-brand-muted/60 hover:text-brand-muted transition-colors"
+              className="w-full flex items-center justify-between px-4 py-3 bg-brand-surface border border-brand-muted/15 rounded-xl text-sm text-brand-muted/80 hover:text-brand-muted transition-colors"
             >
               <span>Log a different meal</span>
               <svg
@@ -407,7 +407,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
                 <p className="text-sm font-semibold text-brand-muted">
                   {pendingPreps.length} meal{pendingPreps.length !== 1 ? 's' : ''} ready to confirm
                 </p>
-                <p className="text-xs text-brand-muted/50 mt-0.5">{totalPendingServings} total servings</p>
+                <p className="text-xs text-brand-muted/75 mt-0.5">{totalPendingServings} total servings</p>
               </div>
               <button
                 onClick={() => {
@@ -425,7 +425,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
           {/* Pending queue */}
           {pendingPreps.length > 0 ? (
             <div>
-              <p className="text-xs font-semibold text-brand-muted/60 uppercase tracking-wide mb-3">From Your Plan</p>
+              <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
               <div className="lg:grid lg:grid-cols-2 lg:gap-3">
                 {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} />)}
               </div>
@@ -436,8 +436,8 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
                 <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
                 <rect x="9" y="3" width="6" height="4" rx="1" />
               </svg>
-              <p className="text-sm text-brand-muted/40">No pending prep</p>
-              <p className="text-xs text-brand-muted/30 mt-1">Add meals to your plan first</p>
+              <p className="text-sm text-brand-muted/75">No pending prep</p>
+              <p className="text-xs text-brand-muted/75 mt-1">Add meals to your plan first</p>
             </div>
           )}
 
@@ -445,10 +445,10 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
           <div className="mt-6">
             <button
               onClick={() => setLogDrawerOpen(o => !o)}
-              className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-brand-muted/15 text-sm text-brand-muted/60 hover:text-brand-muted hover:border-brand-muted/30 transition-colors"
+              className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-brand-muted/15 text-sm text-brand-muted/80 hover:text-brand-muted hover:border-brand-muted/30 transition-colors"
             >
               <span>Log a different meal</span>
-              <span className="text-brand-muted/30">{logDrawerOpen ? '▲' : '▼'}</span>
+              <span className="text-brand-muted/75">{logDrawerOpen ? '▲' : '▼'}</span>
             </button>
             {logDrawerOpen && (
               <div className="mt-3">

@@ -121,7 +121,7 @@ export default function MessageCollection({ onClose }: { onClose: () => void }) 
               className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 activeTab === tab.id
                   ? 'bg-brand-accent text-white'
-                  : 'bg-brand-bg text-brand-muted/50 hover:text-brand-muted'
+                  : 'bg-brand-bg text-brand-muted/75 hover:text-brand-muted'
               }`}
             >
               {tab.label} <span className="opacity-60">{count}/{tabTotal}</span>
@@ -135,8 +135,8 @@ export default function MessageCollection({ onClose }: { onClose: () => void }) 
         {unlocked === 0 && (
           <div className="text-center py-12">
             <p className="text-4xl mb-3">🔒</p>
-            <p className="text-sm font-medium text-brand-muted/60">No messages yet</p>
-            <p className="text-xs text-brand-muted/40 mt-1">Log a prep session to earn your first card</p>
+            <p className="text-sm font-medium text-brand-muted/80">No messages yet</p>
+            <p className="text-xs text-brand-muted/75 mt-1">Log a prep session to earn your first card</p>
           </div>
         )}
 
@@ -151,8 +151,8 @@ export default function MessageCollection({ onClose }: { onClose: () => void }) 
               {activeTab === 'all' && (
                 <div className="flex items-center gap-2 mb-3">
                   <span className="text-base">{cfg.emoji}</span>
-                  <p className="text-xs font-semibold text-brand-muted/70 uppercase tracking-wide">{cfg.label}</p>
-                  <span className="text-xs text-brand-muted/35">{setUnlocked}/{messages.length}</span>
+                  <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">{cfg.label}</p>
+                  <span className="text-xs text-brand-muted/75">{setUnlocked}/{messages.length}</span>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3">

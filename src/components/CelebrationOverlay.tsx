@@ -72,7 +72,7 @@ export default function CelebrationOverlay() {
 
         {/* Footer */}
         <div className="bg-brand-surface border-t border-brand-muted/10 px-6 pb-6 pt-4 text-center space-y-3">
-          <p className="text-xs text-brand-muted/40">
+          <p className="text-xs text-brand-muted/75">
             ⭐ {current.totalUnlocked} message{current.totalUnlocked !== 1 ? 's' : ''} collected
           </p>
           <button

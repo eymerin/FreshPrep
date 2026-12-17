@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useAppStore } from '../store';
 import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
 import { CATEGORY_ORDER } from '../utils/categorize';
@@ -58,21 +58,15 @@ function searchRecipes(recipes: Recipe[], query: string): Recipe[] {
 
 // ── Ingredient quantity units ─────────────────────────────────
 
-const QTY_UNITS = ['each', 'g', 'oz', 'lb', 'tsp', 'tbsp', 'cup', 'ml'] as const;
+// Shown as one-tap chips (a short list reads faster than a dropdown).
+const QTY_UNITS = ['oz', 'lb', 'cup', 'tbsp', 'tsp', 'g', 'ml', 'each', 'can', 'jar', 'pkg', 'clove'] as const;
 type QtyUnit = typeof QTY_UNITS[number];
-const QTY_UNIT_LABELS: Record<QtyUnit, string> = {
-  each: 'each', g: 'g', oz: 'oz', lb: 'lb', tsp: 'tsp', tbsp: 'tbsp', cup: 'cup', ml: 'ml',
-};
 function fmtQtyString(amount: string, unit: QtyUnit): string {
   const n = parseFloat(amount);
   if (!amount || isNaN(n) || n === 0) return '';
-  return unit === 'each' ? amount : `${amount} ${unit}`;
-}
-function parseQtyInput(qty: string): [string, QtyUnit] {
-  const m = qty.trim().match(/^([\d./\s]+)\s*([a-z]+)?$/i);
-  if (!m) return [qty, 'each'];
-  const raw = (m[2] ?? '').toLowerCase() as QtyUnit;
-  return [m[1].trim(), (QTY_UNITS as readonly string[]).includes(raw) ? raw : 'each'];
+  if (unit === 'each') return amount;
+  if (unit === 'clove') return `${amount} ${n === 1 ? 'clove' : 'cloves'}`;
+  return `${amount} ${unit}`;
 }
 
 // ── Shared sub-components ─────────────────────────────────────
@@ -82,6 +76,7 @@ function CategorySelect({ value, onChange }: { value: string; onChange: (v: stri
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      aria-label="Shopping list category"
       className="bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-xs text-brand-muted focus:outline-none focus:border-brand-accent/60 accent-brand-accent w-full"
     >
       <option value="">Auto</option>
@@ -95,7 +90,7 @@ function CategorySelect({ value, onChange }: { value: string; onChange: (v: stri
 function MacroChips({ n, label }: { n: NutrientInfo; label?: string }) {
   return (
     <div className="mt-3 pt-3 border-t border-brand-muted/10">
-      {label && <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide mb-2">{label}</p>}
+      {label && <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide mb-2">{label}</p>}
       <div className="flex gap-2">
         {[
           { val: Math.round(n.calories), unit: 'cal' },
@@ -105,7 +100,7 @@ function MacroChips({ n, label }: { n: NutrientInfo; label?: string }) {
         ].map(({ val, unit }) => (
           <div key={unit} className="flex-1 bg-brand-raised rounded-lg px-2 py-2 text-center">
             <p className="text-sm font-semibold text-brand-muted leading-none">{val}</p>
-            <p className="text-[10px] text-brand-muted/40 mt-1 leading-tight">{unit}</p>
+            <p className="text-[10px] text-brand-muted/75 mt-1 leading-tight">{unit}</p>
           </div>
         ))}
       </div>
@@ -164,35 +159,35 @@ function ManualNutritionForm({
     });
   }
 
-  const inputCls = 'w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-2 py-1.5 text-sm text-brand-muted text-center focus:outline-none focus:border-brand-accent/60 placeholder:text-brand-muted/30';
+  const inputCls = 'w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-2 py-1.5 text-sm text-brand-muted text-center focus:outline-none focus:border-brand-accent/60 placeholder:text-brand-muted/75';
 
   return (
     <div className="space-y-3.5">
       <div>
-        <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide mb-1">Brand or item name</p>
-        <input value={label} onChange={e => setLabel(e.target.value)} placeholder={ingredientName}
-          className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60" />
+        <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide mb-1">Brand or item name</p>
+        <input aria-label="Brand or item name" value={label} onChange={e => setLabel(e.target.value)} placeholder={ingredientName}
+          className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60" />
       </div>
 
       <div>
-        <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide mb-1">Serving size (from nutrition label)</p>
+        <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide mb-1">Serving size (from nutrition label)</p>
         <div className="flex gap-2">
-          <input value={servingAmt} onChange={e => setServingAmt(e.target.value)}
+          <input aria-label="Serving size" value={servingAmt} onChange={e => setServingAmt(e.target.value)}
             type="number" min="0.1" step="0.1" placeholder="100"
             className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60" />
-          <select value={servingUnit} onChange={e => setServingUnit(e.target.value as 'g' | 'oz')}
+          <select aria-label="Serving size unit" value={servingUnit} onChange={e => setServingUnit(e.target.value as 'g' | 'oz')}
             className="bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 accent-brand-accent">
             <option value="g">g</option>
             <option value="oz">oz</option>
           </select>
         </div>
         {servingGrams > 0 && (
-          <p className="text-[11px] text-brand-muted/30 mt-1">{Math.round(servingGrams)} g per serving</p>
+          <p className="text-[11px] text-brand-muted/75 mt-1">{Math.round(servingGrams)} g per serving</p>
         )}
       </div>
 
       <div>
-        <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide mb-1.5">Nutrition per serving</p>
+        <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide mb-1.5">Nutrition per serving</p>
         <div className="grid grid-cols-2 gap-2">
           {([
             { label: 'Calories (kcal)', v: calories, set: setCalories },
@@ -201,8 +196,8 @@ function ManualNutritionForm({
             { label: 'Fat (g)',         v: fat,      set: setFat      },
           ] as { label: string; v: string; set: (x: string) => void }[]).map(({ label, v, set }) => (
             <div key={label}>
-              <p className="text-[10px] text-brand-muted/40 mb-0.5">{label}</p>
-              <input value={v} onChange={e => set(e.target.value)}
+              <p className="text-[10px] text-brand-muted/75 mb-0.5">{label}</p>
+              <input aria-label={label} value={v} onChange={e => set(e.target.value)}
                 type="number" min="0" step="0.1" placeholder="0" className={inputCls} />
             </div>
           ))}
@@ -298,13 +293,13 @@ function UnitToggle() {
     <div className="flex items-center gap-0.5 bg-brand-bg rounded-lg p-0.5 shrink-0">
       <button
         onClick={() => setMeasurementUnit('imperial')}
-        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${measurementUnit === 'imperial' ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/40 hover:text-brand-muted/60'}`}
+        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${measurementUnit === 'imperial' ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/75 hover:text-brand-muted'}`}
       >
         oz
       </button>
       <button
         onClick={() => setMeasurementUnit('metric')}
-        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${measurementUnit === 'metric' ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/40 hover:text-brand-muted/60'}`}
+        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${measurementUnit === 'metric' ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/75 hover:text-brand-muted'}`}
       >
         g
       </button>
@@ -347,6 +342,8 @@ function NutritionModal({
   const [customUnit, setCustomUnit]     = useState<CustomUnit>(measurementUnit === 'metric' ? 'g' : 'oz');
   const [customAmount, setCustomAmount] = useState('');
   const abortRef = useRef<AbortController | null>(null);
+  // USDA is contacted only after the user asks: tapping Search, pressing Enter or typing a query.
+  const [searchArmed, setSearchArmed]   = useState(false);
 
   // If opened with a pre-selected food, load its portions immediately (skip search step)
   useEffect(() => {
@@ -402,11 +399,15 @@ function NutritionModal({
     }
   }, []);
 
-  useEffect(() => { runSearch(ingredientName); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    if (!searchArmed) return;
     const t = setTimeout(() => runSearch(query), 450);
     return () => clearTimeout(t);
-  }, [query, runSearch]);
+  }, [query, runSearch, searchArmed]);
+
+  function searchNow() {
+    if (searchArmed) runSearch(query); else setSearchArmed(true);
+  }
 
   async function selectFood(food: UsdaFood) {
     setSelectedFood(food);
@@ -466,13 +467,13 @@ function NutritionModal({
               <h3 className="font-semibold text-brand-muted">
                 {selectedFood ? 'Pick a serving size' : 'Add nutrition data'}
               </h3>
-              <p className="text-xs text-brand-muted/50 mt-0.5 truncate">
+              <p className="text-xs text-brand-muted/75 mt-0.5 truncate">
                 {selectedFood ? selectedFood.description : `${ingredientName} · ${quantity}`}
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0 mt-0.5">
               {nutrMode === 'usda' && !selectedFood && <UnitToggle />}
-              <button onClick={onClose} className="text-brand-muted/40 hover:text-brand-muted text-xl leading-none">×</button>
+              <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-xl leading-none">×</button>
             </div>
           </div>
           {/* Source tabs — manual first (#15) */}
@@ -480,7 +481,7 @@ function NutritionModal({
             <div className="flex gap-1 mt-3 bg-brand-bg rounded-lg p-0.5">
               {(['manual', 'usda'] as const).map(mode => (
                 <button key={mode} onClick={() => setNutrMode(mode)}
-                  className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors ${nutrMode === mode ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/40 hover:text-brand-muted/60'}`}>
+                  className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors ${nutrMode === mode ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
                   {mode === 'manual' ? 'Enter manually' : 'Search USDA database'}
                 </button>
               ))}
@@ -500,7 +501,7 @@ function NutritionModal({
                 onSave={(n) => { onSave(n); }}
               />
               {currentNutrition && (
-                <button onClick={onClear} className="mt-4 text-xs text-brand-muted/40 hover:text-red-400 transition-colors">
+                <button onClick={onClear} className="mt-4 text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
                   Remove nutrition data
                 </button>
               )}
@@ -516,12 +517,12 @@ function NutritionModal({
                 <div className="flex items-center justify-between p-3 bg-brand-raised border border-brand-accent/25 rounded-lg">
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-brand-accent-text">Currently linked</p>
-                    <p className="text-xs text-brand-muted/70 mt-0.5 truncate">{currentNutrition.foodDescription}</p>
-                    <p className="text-[11px] text-brand-muted/40 mt-0.5">
+                    <p className="text-xs text-brand-muted/80 mt-0.5 truncate">{currentNutrition.foodDescription}</p>
+                    <p className="text-[11px] text-brand-muted/75 mt-0.5">
                       {currentNutrition.portionLabel} · {gramsToDisplay(currentNutrition.gramsPerUnit, measurementUnit)} per unit
                     </p>
                   </div>
-                  <button onClick={onClear} className="ml-4 text-xs text-brand-muted/40 hover:text-red-400 transition-colors shrink-0">Unlink</button>
+                  <button onClick={onClear} className="ml-4 text-xs text-brand-muted/75 hover:text-red-400 transition-colors shrink-0">Unlink</button>
                 </div>
               )}
 
@@ -538,23 +539,32 @@ function NutritionModal({
                 >
                   <div className="flex items-center gap-2 mb-0.5">
                     <span className="text-[11px] font-medium text-brand-accent-text">Saved food</span>
-                    <span className="text-[11px] text-brand-muted/40">· matches your library</span>
+                    <span className="text-[11px] text-brand-muted/75">· matches your library</span>
                   </div>
                   <p className="text-sm text-brand-muted leading-snug">{libraryMatch.foodDescription}</p>
-                  <p className="text-[11px] text-brand-muted/40 mt-0.5">{Math.round(libraryMatch.per100g.calories)} cal / 100g — tap to pick a serving size</p>
+                  <p className="text-[11px] text-brand-muted/75 mt-0.5">{Math.round(libraryMatch.per100g.calories)} cal / 100g — tap to pick a serving size</p>
                 </button>
               )}
 
-              {/* Search input */}
-              <input
-                autoFocus={!libraryMatch}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={libraryMatch ? 'Search for a different food…' : 'Search USDA food database…'}
-                className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
-              />
+              {/* Search input: nothing is sent until the user searches */}
+              <form role="search" className="flex gap-2"
+                onSubmit={(e) => { e.preventDefault(); searchNow(); }}>
+                <input
+                  autoFocus={!libraryMatch}
+                  value={query}
+                  onChange={(e) => { setQuery(e.target.value); setSearchArmed(true); }}
+                  aria-label="Food to search for"
+                  placeholder={libraryMatch ? 'Search for a different food…' : 'Search USDA food database…'}
+                  className="flex-1 min-w-0 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
+                />
+                <button type="submit" disabled={query.trim().length < 2}
+                  className="min-h-[44px] px-4 rounded-lg bg-brand-accent text-white text-sm font-semibold disabled:opacity-40">
+                  Search
+                </button>
+              </form>
+              <p className="text-[11px] text-brand-muted/75">Searching sends the food name to the USDA nutrition database.</p>
 
-              {searching && <p className="text-sm text-brand-muted/40">Searching…</p>}
+              {searching && <p className="text-sm text-brand-muted/75">Searching…</p>}
               {searchErr  && <p className="text-sm text-red-400/70">Search failed — check your connection.</p>}
 
               {/* Results */}
@@ -571,7 +581,7 @@ function NutritionModal({
                             <span className={`text-[11px] font-medium shrink-0 mt-0.5 ${badge.className}`}>{badge.label}</span>
                           )}
                         </div>
-                        <p className="text-xs text-brand-muted/40 mt-0.5">
+                        <p className="text-xs text-brand-muted/75 mt-0.5">
                           {Math.round(food.per100g.calories)} cal / {gramsToDisplay(100, measurementUnit)}
                           {foodSubtitle(food) && <span> · {foodSubtitle(food)}</span>}
                         </p>
@@ -583,18 +593,18 @@ function NutritionModal({
 
               {!searching && results.length === 0 && !searchErr && query.trim().length >= 2 && (
                 <div className="space-y-2">
-                  <p className="text-sm text-brand-muted/50">No verified results for "{query}".</p>
-                  <p className="text-xs text-brand-muted/30">Try a more general term — e.g. "tomato" instead of "cherry tomatoes", or "chicken" instead of a brand name.</p>
+                  <p className="text-sm text-brand-muted/75">No verified results for "{query}".</p>
+                  <p className="text-xs text-brand-muted/75">Try a more general term — e.g. "tomato" instead of "cherry tomatoes", or "chicken" instead of a brand name.</p>
                   <button onClick={() => setNutrMode('manual')}
-                    className="text-xs text-brand-accent-text hover:text-brand-accent-text/80 transition-colors mt-1">
+                    className="text-xs text-brand-accent-text hover:text-brand-accent-text transition-colors mt-1">
                     Enter nutrition manually instead
                   </button>
                 </div>
               )}
               {!searching && results.length > 0 && (
-                <p className="text-[11px] text-brand-muted/25 text-center pt-1">
+                <p className="text-[11px] text-brand-muted/75 text-center pt-1">
                   Not what you're looking for?{' '}
-                  <button onClick={() => setNutrMode('manual')} className="text-brand-accent-text/70 hover:text-brand-accent-text transition-colors">
+                  <button onClick={() => setNutrMode('manual')} className="text-brand-accent-text hover:text-brand-accent-text transition-colors">
                     Enter manually
                   </button>
                 </p>
@@ -608,26 +618,26 @@ function NutritionModal({
 
               {/* Back */}
               <button onClick={() => { setSelectedFood(null); setPortions([]); }}
-                className="text-sm text-brand-accent-text hover:text-brand-accent-text/80 transition-colors">
+                className="text-sm text-brand-accent-text hover:text-brand-accent-text transition-colors">
                 ← Search results
               </button>
 
               {/* Ingredient context */}
               <div className="bg-brand-bg rounded-lg px-4 py-3">
-                <p className="text-xs text-brand-muted/50 mb-0.5">Your ingredient</p>
+                <p className="text-xs text-brand-muted/75 mb-0.5">Your ingredient</p>
                 <p className="text-sm font-semibold text-brand-muted">{quantity} {ingredientName}</p>
-                <p className="text-xs text-brand-muted/40 mt-1">Pick the option below that best matches this amount.</p>
+                <p className="text-xs text-brand-muted/75 mt-1">Pick the option below that best matches this amount.</p>
               </div>
 
               {/* Portions list */}
-              {loadingP && <p className="text-sm text-brand-muted/40">Loading serving sizes…</p>}
+              {loadingP && <p className="text-sm text-brand-muted/75">Loading serving sizes…</p>}
               {!loadingP && portions.length > 0 && (
                 <div className="space-y-2">
                   {portions.map((p, i) => (
                     <button key={i} onClick={() => confirmPortion(p)}
                       className="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-brand-muted/15 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors">
                       <span className="text-sm text-brand-muted">{p.label}</span>
-                      <span className="text-sm text-brand-muted/50 ml-3 shrink-0">{gramsToDisplay(p.gramWeight, measurementUnit)}</span>
+                      <span className="text-sm text-brand-muted/75 ml-3 shrink-0">{gramsToDisplay(p.gramWeight, measurementUnit)}</span>
                     </button>
                   ))}
                 </div>
@@ -635,7 +645,7 @@ function NutritionModal({
 
               {/* Custom amount entry */}
               <div className="pt-2 border-t border-brand-muted/10 space-y-3">
-                <p className="text-xs text-brand-muted/40">None of these match? Set your own amount:</p>
+                <p className="text-xs text-brand-muted/75">None of these match? Set your own amount:</p>
 
                 {/* Unit selector */}
                 <div className="flex gap-1">
@@ -646,7 +656,7 @@ function NutritionModal({
                       className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                         customUnit === u
                           ? 'bg-brand-accent text-white'
-                          : 'bg-brand-bg text-brand-muted/50 hover:text-brand-muted'
+                          : 'bg-brand-bg text-brand-muted/75 hover:text-brand-muted'
                       }`}
                     >
                       {u}
@@ -669,7 +679,7 @@ function NutritionModal({
 
                 {/* Free-text fallback */}
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-brand-muted/50 shrink-0">Or type:</span>
+                  <span className="text-xs text-brand-muted/75 shrink-0">Or type:</span>
                   <input
                     value={customAmount}
                     onChange={(e) => setCustomAmount(e.target.value)}
@@ -678,9 +688,9 @@ function NutritionModal({
                     min="0.01"
                     step={customUnit === 'g' ? '1' : '0.25'}
                     placeholder="0"
-                    className="w-20 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60 text-center"
+                    className="w-20 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60 text-center"
                   />
-                  <span className="text-sm text-brand-muted/50 shrink-0">{customUnit}</span>
+                  <span className="text-sm text-brand-muted/75 shrink-0">{customUnit}</span>
                   <button
                     onClick={confirmCustomAmount}
                     disabled={!customAmount || parseFloat(customAmount) <= 0}
@@ -691,7 +701,7 @@ function NutritionModal({
                 </div>
 
                 {usingFallback && (
-                  <p className="text-[11px] text-brand-muted/30">
+                  <p className="text-[11px] text-brand-muted/75">
                     Volume estimated using water density — USDA has no {customUnit} portion for this food.
                   </p>
                 )}
@@ -707,17 +717,21 @@ function NutritionModal({
 
 // ── Ingredient row with optional nutrition linking ────────────
 
-function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNutrition }: {
+function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNutrition, onUpdate }: {
   name: string;
   quantity: string;
   category?: string;
   nutrition?: IngredientNutrition;
   onDelete: () => void;
   onSetNutrition?: (n: IngredientNutrition | undefined) => void;
+  /** When given, tapping the row edits name and quantity in place. */
+  onUpdate?: (name: string, quantity: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [portionOnly, setPortionOnly] = useState(false);
+  const [draftName, setDraftName] = useState(name);
+  const [draftQty, setDraftQty] = useState(quantity);
 
   const grams = nutrition ? quantityToGrams(quantity, nutrition.gramsPerUnit) : 0;
   const f     = grams / 100;
@@ -726,87 +740,156 @@ function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNut
   const carbs   = nutrition ? Math.round(nutrition.per100g.carbs    * f) : null;
   const fat     = nutrition ? Math.round(nutrition.per100g.fat      * f) : null;
 
+  // Saves as you go (on blur / Enter); Save commits and closes the row.
+  function commit() {
+    if (!onUpdate) return;
+    const n = draftName.trim();
+    const q = draftQty.trim();
+    if (!n) { setDraftName(name); return; }
+    if (n !== name || q !== quantity) onUpdate(n, q);
+  }
+
   function handleRowTap() {
-    if (nutrition) {
-      setExpanded(e => !e); // linked → toggle overview panel
+    if (onUpdate) {
+      if (!expanded) { setDraftName(name); setDraftQty(quantity); }
+      else commit();
+      setExpanded((e) => !e);
+    } else if (nutrition) {
+      setExpanded((e) => !e);
     } else if (onSetNutrition) {
-      setModalOpen(true);   // unlinked → open link modal
+      setModalOpen(true);
     }
   }
 
+  function done() { commit(); setExpanded(false); }
+
+  const fieldKeys = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') done();
+    if (e.key === 'Escape') { setDraftName(name); setDraftQty(quantity); setExpanded(false); }
+  };
+
+  const macros = (
+    <div className="flex gap-2">
+      {([
+        { val: cal,     label: 'cal' },
+        { val: protein, label: 'g protein' },
+        { val: carbs,   label: 'g carbs' },
+        { val: fat,     label: 'g fat' },
+      ] as { val: number | null; label: string }[]).map(({ val, label }) => (
+        <div key={label} className="flex-1 bg-brand-raised rounded-lg px-2 py-1.5 text-center">
+          <p className="text-xs font-semibold text-brand-muted leading-none">{val ?? '—'}</p>
+          <p className="text-[10px] text-brand-muted/80 mt-0.5 leading-tight">{label}</p>
+        </div>
+      ))}
+    </div>
+  );
+
+  const interactive = !!(onUpdate || onSetNutrition);
+  const summary = (
+    <>
+      <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0 flex items-center gap-1.5">
+          <span className="text-sm text-brand-muted">{name}</span>
+          {category && <span className="text-xs text-brand-muted/80 bg-brand-bg px-1.5 py-0.5 rounded">{category}</span>}
+        </div>
+        <span className="text-xs text-brand-muted/80 shrink-0">{quantity}</span>
+        {!onUpdate && !nutrition && onSetNutrition && (
+          <span className="text-[11px] text-brand-accent-text bg-brand-accent/10 border border-brand-accent/20 px-2 py-0.5 rounded-full shrink-0 font-medium">
+            + Nutrition
+          </span>
+        )}
+        {nutrition && cal !== null && (
+          <span className="text-[11px] text-brand-accent-text font-medium shrink-0">{cal} cal</span>
+        )}
+      </div>
+      {nutrition && (
+        <p className="text-[11px] text-brand-accent-text mt-0.5 truncate">● {nutrition.foodDescription}</p>
+      )}
+    </>
+  );
+
   return (
     <>
-      <div className="flex items-center gap-2 py-2">
-        {onSetNutrition ? (
-          <button onClick={handleRowTap} className="flex-1 min-w-0 text-left">
-            <div className="flex items-center gap-2">
-              <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                <span className="text-sm text-brand-muted">{name}</span>
-                {category && <span className="text-xs text-brand-muted/40 bg-brand-bg px-1.5 py-0.5 rounded">{category}</span>}
-              </div>
-              <span className="text-xs text-brand-muted/50 shrink-0">{quantity}</span>
-              {!nutrition && (
-                <span className="text-[11px] text-brand-accent-text/70 bg-brand-accent/10 border border-brand-accent/20 px-2 py-0.5 rounded-full shrink-0 font-medium">
-                  + Nutrition
-                </span>
-              )}
-              {nutrition && cal !== null && (
-                <span className="text-[11px] text-brand-accent-text font-medium shrink-0">{cal} cal</span>
-              )}
-            </div>
-            {nutrition && (
-              <p className="text-[11px] text-brand-accent-text mt-0.5 truncate">
-                ● {nutrition.foodDescription}
-              </p>
-            )}
+      <div className="flex items-center gap-1 py-1">
+        {interactive ? (
+          <button onClick={handleRowTap} aria-expanded={onUpdate ? expanded : undefined}
+            className="flex-1 min-w-0 min-h-[44px] text-left">
+            {summary}
           </button>
         ) : (
-          <div className="flex-1 min-w-0 flex items-center gap-2">
-            <div className="flex-1 min-w-0 flex items-center gap-1.5">
-              <span className="text-sm text-brand-muted">{name}</span>
-              {category && <span className="text-xs text-brand-muted/40 bg-brand-bg px-1.5 py-0.5 rounded">{category}</span>}
-            </div>
-            <span className="text-xs text-brand-muted/50 shrink-0">{quantity}</span>
-          </div>
+          <div className="flex-1 min-w-0 min-h-[44px] flex flex-col justify-center">{summary}</div>
         )}
-        <button onClick={onDelete} className="text-brand-muted/30 hover:text-red-400 transition-colors text-lg leading-none shrink-0">×</button>
+        {onUpdate && !expanded && !nutrition && onSetNutrition && (
+          <button onClick={() => { setPortionOnly(false); setModalOpen(true); }} aria-label={`Add nutrition for ${name}`}
+            className="min-h-[44px] flex items-center shrink-0">
+            <span className="text-[11px] text-brand-accent-text bg-brand-accent/10 border border-brand-accent/20 px-2 py-1 rounded-full font-medium">+ Nutrition</span>
+          </button>
+        )}
+        {!(onUpdate && expanded) && (
+          <button onClick={onDelete} aria-label={`Remove ${name}`}
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-lg leading-none shrink-0">×</button>
+        )}
       </div>
 
-      {/* Nutrition overview panel — shown when ingredient is tapped and nutrition is linked */}
-      {expanded && nutrition && (
+      {/* Inline editor: name, quantity and nutrition in one place */}
+      {expanded && onUpdate && (
+        <div className="mb-2 p-3 bg-brand-bg rounded-lg border border-brand-muted/15 space-y-3">
+          <div className="grid grid-cols-[1fr_7rem] gap-2">
+            <label className="block">
+              <span className="text-[11px] text-brand-muted/80">Name</span>
+              <input value={draftName} onChange={(e) => setDraftName(e.target.value)} onBlur={commit} onKeyDown={fieldKeys}
+                className="mt-0.5 w-full bg-brand-surface border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60" />
+            </label>
+            <label className="block">
+              <span className="text-[11px] text-brand-muted/80">Quantity</span>
+              <input autoFocus value={draftQty} onChange={(e) => setDraftQty(e.target.value)} onBlur={commit} onKeyDown={fieldKeys}
+                placeholder="e.g. 1.5 lb" onFocus={(e) => e.currentTarget.select()}
+                className="mt-0.5 w-full bg-brand-surface border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60" />
+            </label>
+          </div>
+
+          {onSetNutrition && (nutrition ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] text-brand-muted/80 truncate">Nutrition for {quantity || 'this amount'}</p>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button onClick={() => { setPortionOnly(true); setModalOpen(true); }}
+                    className="min-h-[36px] px-2 text-xs text-brand-accent-text">Edit serving</button>
+                  <button onClick={() => { setPortionOnly(false); setModalOpen(true); }}
+                    className="min-h-[36px] px-2 text-xs text-brand-muted/80 hover:text-brand-muted">Change food</button>
+                </div>
+              </div>
+              {macros}
+            </div>
+          ) : (
+            <button onClick={() => { setPortionOnly(false); setModalOpen(true); }}
+              className="w-full min-h-[44px] rounded-lg border border-brand-accent/30 bg-brand-accent/10 text-sm font-medium text-brand-accent-text">
+              + Add nutrition
+            </button>
+          ))}
+
+          <div className="flex items-center justify-between">
+            <button onClick={onDelete} className="min-h-[44px] px-2 -ml-2 text-sm text-red-400/90 hover:text-red-400">Remove</button>
+            <button onClick={done} className="min-h-[44px] px-5 rounded-lg bg-brand-accent text-white text-sm font-semibold">Save</button>
+          </div>
+        </div>
+      )}
+
+      {/* Read-only nutrition overview (rows that can't be edited in place) */}
+      {expanded && !onUpdate && nutrition && (
         <div className="mb-2 px-3 py-2.5 bg-brand-bg rounded-lg border border-brand-muted/15 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-brand-muted/50 truncate">{nutrition.portionLabel}</p>
+            <p className="text-[11px] text-brand-muted/80 truncate">Nutrition for {quantity || 'this amount'}</p>
             {onSetNutrition && (
-              <div className="flex items-center gap-3 shrink-0">
-                <button
-                  onClick={() => { setExpanded(false); setPortionOnly(true); setModalOpen(true); }}
-                  className="text-[11px] text-brand-accent-text"
-                >
-                  Edit serving
-                </button>
-                <button
-                  onClick={() => { setExpanded(false); setPortionOnly(false); setModalOpen(true); }}
-                  className="text-[11px] text-brand-muted/40 hover:text-brand-muted/70"
-                >
-                  Change food
-                </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button onClick={() => { setExpanded(false); setPortionOnly(true); setModalOpen(true); }}
+                  className="min-h-[36px] px-2 text-xs text-brand-accent-text">Edit serving</button>
+                <button onClick={() => { setExpanded(false); setPortionOnly(false); setModalOpen(true); }}
+                  className="min-h-[36px] px-2 text-xs text-brand-muted/80 hover:text-brand-muted">Change food</button>
               </div>
             )}
           </div>
-          <div className="flex gap-2">
-            {([
-              { val: cal,     label: 'cal' },
-              { val: protein, label: 'g protein' },
-              { val: carbs,   label: 'g carbs' },
-              { val: fat,     label: 'g fat' },
-            ] as { val: number | null; label: string }[]).map(({ val, label }) => (
-              <div key={label} className="flex-1 bg-brand-raised rounded-lg px-2 py-1.5 text-center">
-                <p className="text-xs font-semibold text-brand-muted leading-none">{val ?? '—'}</p>
-                <p className="text-[10px] text-brand-muted/40 mt-0.5 leading-tight">{label}</p>
-              </div>
-            ))}
-          </div>
+          {macros}
         </div>
       )}
 
@@ -830,10 +913,11 @@ function IngredientRow({ name, quantity, category, nutrition, onDelete, onSetNut
   );
 }
 
-function AddIngredientForm({ onAdd }: {
+function AddIngredientForm({ onAdd, startOpen = false }: {
   onAdd: (name: string, quantity: string, category?: string, nutrition?: IngredientNutrition) => void;
+  startOpen?: boolean;
 }) {
-  const [open, setOpen]           = useState(false);
+  const [open, setOpen]           = useState(startOpen);
   const [name, setName]           = useState('');
   const [qtyAmount, setQtyAmount] = useState('');
   const [qtyUnit, setQtyUnit]     = useState<QtyUnit>('oz');
@@ -850,12 +934,11 @@ function AddIngredientForm({ onAdd }: {
   const [loadingPortions, setLoadingPortions] = useState(false);
   const [customUnit, setCustomUnit]       = useState<CustomUnit>('oz');
   const [customAmount, setCustomAmount]   = useState('');
-  const [duplicateWarning, setDuplicateWarning] = useState(false);
-  const [fromSuggestion, setFromSuggestion]     = useState(false);
 
   const measurementUnit   = useAppStore((s) => s.measurementUnit);
   const ingredientLibrary = useAppStore((s) => s.ingredientLibrary);
   const inputRef   = useRef<HTMLInputElement>(null);
+  const qtyRef     = useRef<HTMLInputElement>(null);
   const usdaAbort  = useRef<AbortController | null>(null);
   const allSuggestions = useIngredientSuggestions();
 
@@ -906,26 +989,30 @@ function AddIngredientForm({ onAdd }: {
   const filtered = name.trim().length >= 1
     ? allSuggestions.filter((s) => s.name.toLowerCase().includes(name.toLowerCase())).slice(0, 6)
     : [];
+  // A name you have used before is a match to reuse, not a duplicate to warn about.
+  const exactMatch = allSuggestions.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
 
-  // Auto-search USDA as the ingredient name changes
-  useEffect(() => {
-    if (name.trim().length < 3) { setUsdaResults([]); return; }
-    const t = setTimeout(async () => {
-      usdaAbort.current?.abort();
-      const ctrl = new AbortController();
-      usdaAbort.current = ctrl;
-      setUsdaSearching(true);
-      try {
-        const foods = await searchFoods(name.trim(), ctrl.signal);
-        setUsdaResults(foods);
-      } catch (e) {
-        if (!(e instanceof Error && e.name === 'AbortError')) setUsdaResults([]);
-      } finally {
-        setUsdaSearching(false);
-      }
-    }, 450);
-    return () => clearTimeout(t);
-  }, [name]);
+  // USDA is searched only when the user taps "Search USDA" for the current name.
+  // Typing an ingredient name sends nothing off the device.
+  const [searchedFor, setSearchedFor] = useState('');
+  const searchedThisName = searchedFor !== '' && searchedFor === name.trim();
+  async function searchUsda() {
+    const q = name.trim();
+    if (q.length < 2) return;
+    usdaAbort.current?.abort();
+    const ctrl = new AbortController();
+    usdaAbort.current = ctrl;
+    setSearchedFor(q);
+    setUsdaResults([]);
+    setUsdaSearching(true);
+    try {
+      setUsdaResults(await searchFoods(q, ctrl.signal));
+    } catch (e) {
+      if (!(e instanceof Error && e.name === 'AbortError')) setUsdaResults([]);
+    } finally {
+      setUsdaSearching(false);
+    }
+  }
 
   function updateRect() {
     if (!inputRef.current) return;
@@ -949,16 +1036,14 @@ function AddIngredientForm({ onAdd }: {
     return () => { vv.removeEventListener('resize', handler); vv.removeEventListener('scroll', handler); };
   }, [showSuggestions]);
 
+  // Picking a saved ingredient links its name, category and nutrition.
+  // It never touches the quantity: that belongs to this recipe.
   function pickSuggestion(s: IngredientSuggestion) {
     setName(s.name);
-    const [amt, unit] = parseQtyInput(s.quantity);
-    setQtyAmount(amt);
-    setQtyUnit(unit);
-    setCategory(s.category || '');
+    if (!category) setCategory(s.category || '');
     if (s.nutrition) setPendingNutrition(s.nutrition);
-    setFromSuggestion(true);
-    setDuplicateWarning(false);
     setShowSuggestions(false);
+    qtyRef.current?.focus();
   }
 
   function confirmInlinePortion(portion: UsdaPortion) {
@@ -974,30 +1059,33 @@ function AddIngredientForm({ onAdd }: {
     setSelectedFood(null);
   }
 
-  function reset() {
-    setName(''); setQtyAmount(''); setQtyUnit('oz'); setCategory('');
-    setPendingNutrition(undefined); setUsdaResults([]);
-    setSelectedFood(null); setFromSuggestion(false);
-    setDuplicateWarning(false); setNutrSource('usda');
-    setOpen(false); setShowSuggestions(false);
+  function clearFields() {
+    setName(''); setQtyAmount(''); setCategory('');
+    setPendingNutrition(undefined); setUsdaResults([]); setSearchedFor('');
+    setSelectedFood(null); setNutrSource('usda');
+    setShowSuggestions(false);
   }
 
+  function reset() {
+    clearFields();
+    setQtyUnit('oz');
+    setOpen(false);
+  }
+
+  // Adds the row and keeps the form open for the next ingredient (the unit is kept too).
   function submit() {
     if (!name.trim()) return;
-    const norm = name.trim().toLowerCase();
-    const isDuplicate = allSuggestions.some(s => s.name.toLowerCase() === norm);
-    if (isDuplicate && !fromSuggestion) {
-      setDuplicateWarning(true);
-      return;
-    }
-    const qty = fmtQtyString(qtyAmount, qtyUnit);
-    onAdd(name.trim(), qty, category || undefined, pendingNutrition);
-    reset();
+    const nutrition = pendingNutrition ?? exactMatch?.nutrition;
+    const cat = category || exactMatch?.category || undefined;
+    onAdd(exactMatch ? exactMatch.name : name.trim(), fmtQtyString(qtyAmount, qtyUnit), cat, nutrition);
+    clearFields();
+    inputRef.current?.focus();
   }
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="text-xs text-brand-warm-text/80 hover:text-brand-warm-text transition-colors mt-1">
+      <button onClick={() => setOpen(true)}
+        className="mt-1 min-h-[44px] px-1 text-sm font-medium text-brand-warm-text hover:text-brand-warm-text transition-colors">
         + Add ingredient
       </button>
     );
@@ -1011,12 +1099,14 @@ function AddIngredientForm({ onAdd }: {
           ref={inputRef}
           autoFocus
           value={name}
-          onChange={(e) => { setName(e.target.value); setShowSuggestions(true); updateRect(); setFromSuggestion(false); setDuplicateWarning(false); }}
+          onChange={(e) => { setName(e.target.value); setShowSuggestions(true); updateRect(); setPendingNutrition(undefined); }}
           onFocus={() => { setShowSuggestions(true); updateRect(); }}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') setShowSuggestions(false); }}
           placeholder="Ingredient name"
-          className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+          aria-label="Ingredient name"
+          autoComplete="off"
+          className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
         />
         {showSuggestions && filtered.length > 0 && dropdownRect && (
           <div
@@ -1030,74 +1120,63 @@ function AddIngredientForm({ onAdd }: {
                 className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-brand-accent/10 transition-colors"
               >
                 <span className="text-sm text-brand-muted">{s.name}</span>
-                <span className="text-xs text-brand-muted/40 ml-2 shrink-0">{s.quantity}</span>
+                {s.nutrition && <span className="text-[11px] text-brand-accent-text ml-2 shrink-0">● nutrition</span>}
               </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Quantity row: number + unit dropdown */}
+      {/* Quantity + unit chips + category */}
       <div className="flex gap-2 items-center">
         <input
+          ref={qtyRef}
           value={qtyAmount}
           onChange={(e) => setQtyAmount(e.target.value)}
-          type="number" min="0" step="0.25" placeholder="Qty"
-          className="w-20 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+          onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+          type="number" min="0" step="0.25" inputMode="decimal" placeholder="Qty"
+          aria-label="Quantity"
+          className="w-20 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
         />
-        <select
-          value={qtyUnit}
-          onChange={(e) => setQtyUnit(e.target.value as QtyUnit)}
-          className="bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 accent-brand-accent"
-        >
-          {QTY_UNITS.map(u => (
-            <option key={u} value={u}>{QTY_UNIT_LABELS[u]}</option>
-          ))}
-        </select>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <CategorySelect value={category} onChange={setCategory} />
         </div>
-        <button onClick={submit} className="text-brand-warm-text font-medium text-sm px-2">Add</button>
-        <button onClick={reset} className="text-brand-muted/40 text-sm">✕</button>
+      </div>
+      <div role="radiogroup" aria-label="Unit" className="flex flex-wrap gap-1.5">
+        {QTY_UNITS.map((u) => (
+          <button key={u} type="button" role="radio" aria-checked={qtyUnit === u} onClick={() => setQtyUnit(u)}
+            className={`min-h-[32px] min-w-[40px] px-2.5 rounded-lg text-xs font-medium transition-colors ${
+              qtyUnit === u ? 'bg-brand-accent text-white' : 'bg-brand-bg text-brand-muted/80 hover:text-brand-muted'
+            }`}>
+            {u}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <button onClick={submit} disabled={!name.trim()}
+          className="flex-1 min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-semibold disabled:opacity-40 transition-colors">
+          Add ingredient
+        </button>
+        <button onClick={reset} className="min-h-[44px] px-4 rounded-lg border border-brand-muted/20 text-sm text-brand-muted/80">
+          Close
+        </button>
       </div>
 
-      {/* ── Duplicate name warning ── */}
-      {duplicateWarning && (
-        <div className="rounded-lg border border-brand-warm/30 bg-brand-warm/10 px-3 py-2.5 space-y-2">
-          <p className="text-xs text-brand-muted/80">
-            <span className="font-medium text-brand-warm-text">"{name.trim()}"</span> already exists in your ingredients.
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                const match = allSuggestions.find(s => s.name.toLowerCase() === name.trim().toLowerCase());
-                if (match) pickSuggestion(match);
-                setDuplicateWarning(false);
-              }}
-              className="flex-1 text-xs py-1.5 bg-brand-accent text-white rounded-lg font-medium"
-            >
-              Use existing
-            </button>
-            <button
-              onClick={() => { setName(''); setDuplicateWarning(false); inputRef.current?.focus(); }}
-              className="flex-1 text-xs py-1.5 border border-brand-muted/20 text-brand-muted/60 rounded-lg"
-            >
-              Rename mine
-            </button>
-          </div>
-        </div>
+      {/* Saved ingredient: its nutrition comes along automatically */}
+      {exactMatch?.nutrition && !pendingNutrition && (
+        <p className="text-[11px] text-brand-accent-text">● Uses your saved nutrition: {exactMatch.nutrition.foodDescription}</p>
       )}
 
       {/* ── Nutrition section ── */}
-      {!pendingNutrition && !selectedFood && name.trim().length >= 3 && (
+      {!pendingNutrition && !selectedFood && !exactMatch?.nutrition && name.trim().length >= 3 && (
         <div className="space-y-1.5 pt-1">
           {/* Source toggle */}
           <div className="flex items-center justify-between">
-            <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide">Nutrition</p>
+            <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide">Nutrition</p>
             <div className="flex gap-0.5 bg-brand-bg rounded-lg p-0.5">
               {(['manual', 'usda'] as const).map(mode => (
                 <button key={mode} onClick={() => setNutrSource(mode)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${nutrSource === mode ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/40 hover:text-brand-muted/60'}`}>
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${nutrSource === mode ? 'bg-brand-surface text-brand-muted shadow-sm' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
                   {mode === 'manual' ? 'Manual' : 'USDA'}
                 </button>
               ))}
@@ -1131,16 +1210,25 @@ function AddIngredientForm({ onAdd }: {
                       <span className="text-[11px] font-medium text-brand-accent-text">Previously used</span>
                     </div>
                     <p className="text-xs text-brand-muted leading-snug">{libMatch.foodDescription}</p>
-                    <p className="text-[11px] text-brand-muted/40 mt-0.5">{Math.round(libMatch.per100g.calories)} cal / 100g</p>
+                    <p className="text-[11px] text-brand-muted/75 mt-0.5">{Math.round(libMatch.per100g.calories)} cal / 100g</p>
                   </button>
                 );
               })()}
 
-              {usdaSearching && <p className="text-xs text-brand-muted/30">Searching…</p>}
-              {!usdaSearching && usdaResults.length === 0 && (
-                <p className="text-xs text-brand-muted/25">No verified match found.</p>
+              {!searchedThisName && (
+                <div>
+                  <button type="button" onClick={searchUsda}
+                    className="min-h-[44px] w-full px-3 rounded-lg border border-brand-accent/40 text-sm font-medium text-brand-accent-text hover:bg-brand-accent/5">
+                    Search USDA for “{name.trim()}”
+                  </button>
+                  <p className="text-[11px] text-brand-muted/75 mt-1">Sends the ingredient name to the USDA nutrition database.</p>
+                </div>
               )}
-              {usdaResults.slice(0, 4).map((food) => {
+              {searchedThisName && usdaSearching && <p className="text-xs text-brand-muted/75">Searching…</p>}
+              {searchedThisName && !usdaSearching && usdaResults.length === 0 && (
+                <p className="text-xs text-brand-muted/75">No verified match found.</p>
+              )}
+              {searchedThisName && usdaResults.slice(0, 4).map((food) => {
                 const badge = foodBadge(food.dataType);
                 return (
                   <button key={food.fdcId} onClick={() => setSelectedFood(food)}
@@ -1149,7 +1237,7 @@ function AddIngredientForm({ onAdd }: {
                       <p className="text-xs text-brand-muted leading-snug flex-1">{food.description}</p>
                       {badge && <span className={`text-[10px] font-medium shrink-0 mt-0.5 ${badge.className}`}>{badge.label}</span>}
                     </div>
-                    <p className="text-[11px] text-brand-muted/40 mt-0.5">{Math.round(food.per100g.calories)} cal / 100g</p>
+                    <p className="text-[11px] text-brand-muted/75 mt-0.5">{Math.round(food.per100g.calories)} cal / 100g</p>
                   </button>
                 );
               })}
@@ -1163,19 +1251,19 @@ function AddIngredientForm({ onAdd }: {
         <div className="rounded-lg border border-brand-accent/25 overflow-hidden">
           <div className="flex items-center gap-2 px-3 py-2 bg-brand-bg/60 border-b border-brand-muted/10">
             <button onClick={() => setSelectedFood(null)} className="text-brand-accent-text text-xs shrink-0">← Back</button>
-            <p className="text-xs text-brand-muted/70 truncate flex-1">{selectedFood.description}</p>
+            <p className="text-xs text-brand-muted/80 truncate flex-1">{selectedFood.description}</p>
           </div>
           <div className="px-3 py-2.5 space-y-2">
             {/* USDA portions */}
-            {loadingPortions && <p className="text-xs text-brand-muted/30">Loading…</p>}
+            {loadingPortions && <p className="text-xs text-brand-muted/75">Loading…</p>}
             {!loadingPortions && inlinePortions.length > 0 && (
               <div className="space-y-1">
-                <p className="text-[11px] text-brand-muted/40">Serving sizes:</p>
+                <p className="text-[11px] text-brand-muted/75">Serving sizes:</p>
                 {inlinePortions.map((p, i) => (
                   <button key={i} onClick={() => confirmInlinePortion(p)}
                     className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-brand-muted/15 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors">
                     <span className="text-xs text-brand-muted">{p.label}</span>
-                    <span className="text-xs text-brand-muted/50 shrink-0 ml-2">{gramsToDisplay(p.gramWeight, measurementUnit)}</span>
+                    <span className="text-xs text-brand-muted/75 shrink-0 ml-2">{gramsToDisplay(p.gramWeight, measurementUnit)}</span>
                   </button>
                 ))}
               </div>
@@ -1184,12 +1272,12 @@ function AddIngredientForm({ onAdd }: {
             {/* Custom amount — unit selector + common chips + text input */}
             {!loadingPortions && (
               <div className="space-y-2 pt-1 border-t border-brand-muted/10">
-                <p className="text-[11px] text-brand-muted/40">Or enter your own:</p>
+                <p className="text-[11px] text-brand-muted/75">Or enter your own:</p>
                 <div className="flex gap-1">
                   {(['g', 'oz', 'tsp', 'tbsp', 'cup'] as const).map((u) => (
                     <button key={u} onClick={() => { setCustomUnit(u); setCustomAmount(''); }}
                       className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                        customUnit === u ? 'bg-brand-accent text-white' : 'bg-brand-bg text-brand-muted/50 hover:text-brand-muted'
+                        customUnit === u ? 'bg-brand-accent text-white' : 'bg-brand-bg text-brand-muted/75 hover:text-brand-muted'
                       }`}>
                       {u}
                     </button>
@@ -1209,9 +1297,9 @@ function AddIngredientForm({ onAdd }: {
                     onChange={(e) => setCustomAmount(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { const v = parseFloat(customAmount); if (!isNaN(v) && v > 0) confirmInlineCustom(v); } }}
                     type="number" min="0.01" step={customUnit === 'g' ? '1' : '0.25'} placeholder="0"
-                    className="w-20 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60 text-center"
+                    className="w-20 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60 text-center"
                   />
-                  <span className="text-sm text-brand-muted/50 shrink-0">{customUnit}</span>
+                  <span className="text-sm text-brand-muted/75 shrink-0">{customUnit}</span>
                   <button
                     onClick={() => { const v = parseFloat(customAmount); if (!isNaN(v) && v > 0) confirmInlineCustom(v); }}
                     disabled={!customAmount || parseFloat(customAmount) <= 0}
@@ -1230,10 +1318,10 @@ function AddIngredientForm({ onAdd }: {
         <div className="flex items-center justify-between px-3 py-2 bg-brand-raised border border-brand-accent/25 rounded-lg">
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-brand-accent-text">Nutrition matched</p>
-            <p className="text-[11px] text-brand-muted/60 mt-0.5 truncate">{pendingNutrition.foodDescription} · {pendingNutrition.portionLabel}</p>
+            <p className="text-[11px] text-brand-muted/80 mt-0.5 truncate">{pendingNutrition.foodDescription} · {pendingNutrition.portionLabel}</p>
           </div>
           <button onClick={() => { setPendingNutrition(undefined); setSelectedFood(null); }}
-            className="text-[11px] text-brand-muted/40 hover:text-brand-muted ml-3 shrink-0">Change</button>
+            className="text-[11px] text-brand-muted/75 hover:text-brand-muted ml-3 shrink-0">Change</button>
         </div>
       )}
     </div>
@@ -1257,8 +1345,8 @@ function SlotManager({ recipe }: { recipe: Recipe }) {
 
   return (
     <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
-      <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide mb-3">Component Slots</p>
-      <p className="text-xs text-brand-muted/40 mb-4">
+      <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-3">Component Slots</p>
+      <p className="text-xs text-brand-muted/75 mb-4">
         Each slot is a category users pick from when planning (e.g. Protein, Carb, Vegetable).
       </p>
 
@@ -1272,19 +1360,19 @@ function SlotManager({ recipe }: { recipe: Recipe }) {
               <div className="flex items-center justify-between px-3 py-2.5 bg-brand-bg/30">
                 <button className="flex-1 text-left" onClick={() => setExpandedSlot(isExpanded ? null : slot.id)}>
                   <span className="text-sm font-medium text-brand-muted">{slot.label}</span>
-                  <span className="text-xs text-brand-muted/40 ml-2">{slot.options.length} option{slot.options.length !== 1 ? 's' : ''}</span>
+                  <span className="text-xs text-brand-muted/75 ml-2">{slot.options.length} option{slot.options.length !== 1 ? 's' : ''}</span>
                 </button>
                 <div className="flex items-center gap-2">
-                  <span className="text-brand-muted/30 text-xs">{isExpanded ? '▲' : '▼'}</span>
+                  <span className="text-brand-muted/75 text-xs">{isExpanded ? '▲' : '▼'}</span>
                   <button onClick={() => store.deleteSlot(recipe.id, slot.id)}
-                    className="text-brand-muted/30 hover:text-red-400 transition-colors text-lg leading-none ml-1">×</button>
+                    className="text-brand-muted/75 hover:text-red-400 transition-colors text-lg leading-none ml-1">×</button>
                 </div>
               </div>
 
               {isExpanded && (
                 <div className="px-3 py-3 border-t border-brand-muted/10 space-y-3">
                   <div>
-                    <label className="text-xs text-brand-muted/40 uppercase tracking-wide">Slot label</label>
+                    <label className="text-xs text-brand-muted/75 uppercase tracking-wide">Slot label</label>
                     <input
                       value={editLabel}
                       onChange={(e) => setEditingSlotLabels((p) => ({ ...p, [slot.id]: e.target.value }))}
@@ -1297,8 +1385,8 @@ function SlotManager({ recipe }: { recipe: Recipe }) {
                   </div>
 
                   <div>
-                    <p className="text-xs text-brand-muted/40 uppercase tracking-wide mb-2">Options</p>
-                    {slot.options.length === 0 && <p className="text-xs text-brand-muted/30 mb-1">No options yet.</p>}
+                    <p className="text-xs text-brand-muted/75 uppercase tracking-wide mb-2">Options</p>
+                    {slot.options.length === 0 && <p className="text-xs text-brand-muted/75 mb-1">No options yet.</p>}
                     <div className="divide-y divide-brand-muted/10">
                       {slot.options.map((opt) => (
                         <IngredientRow
@@ -1327,7 +1415,7 @@ function SlotManager({ recipe }: { recipe: Recipe }) {
           onChange={(e) => setNewSlotLabel(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && addSlot()}
           placeholder="New slot label (e.g. Protein)"
-          className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+          className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
         />
         <button onClick={addSlot} disabled={!newSlotLabel.trim()} className="text-sm text-brand-accent-text font-medium disabled:opacity-30">Add</button>
       </div>
@@ -1377,7 +1465,8 @@ function RecipeMacroSummary({ recipe }: { recipe: Recipe }) {
     : `${linked}/${total} ingredients tracked`;
 
   return (
-    <div className="mt-4 pt-4 border-t border-brand-muted/10">
+    <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
+      <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-3">Nutrition</p>
       {recipe.variants.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-3">
           <button
@@ -1385,7 +1474,7 @@ function RecipeMacroSummary({ recipe }: { recipe: Recipe }) {
             className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
               selectedVariantId === null
                 ? 'bg-brand-accent text-white border-brand-accent'
-                : 'bg-brand-bg text-brand-muted/50 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
+                : 'bg-brand-bg text-brand-muted/75 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
             }`}
           >
             Base only
@@ -1397,7 +1486,7 @@ function RecipeMacroSummary({ recipe }: { recipe: Recipe }) {
               className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
                 selectedVariantId === v.id
                   ? 'bg-brand-accent text-white border-brand-accent'
-                  : 'bg-brand-bg text-brand-muted/50 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
+                  : 'bg-brand-bg text-brand-muted/75 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
               }`}
             >
               {v.name}
@@ -1405,7 +1494,7 @@ function RecipeMacroSummary({ recipe }: { recipe: Recipe }) {
           ))}
         </div>
       )}
-      <p className="text-[11px] text-brand-muted/40 uppercase tracking-wide mb-1">
+      <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide mb-1">
         Per meal · {coverageNote}
         {selectedVariant && variantLinked < variantTotal && ` · ${variantTotal - variantLinked} variant ingredient${variantTotal - variantLinked !== 1 ? 's' : ''} untracked`}
       </p>
@@ -1450,25 +1539,26 @@ function TagEditor({ recipe }: { recipe: Recipe }) {
   }
 
   return (
-    <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
-      <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide mb-3">Tags</p>
+    <div>
+      <p className="text-xs font-medium text-brand-muted/80 mb-2">Tags</p>
       <div className="flex flex-wrap gap-1.5 mb-3">
         {allChips.map(tag => {
           const active = current.includes(tag);
           const isCustom = !(PRESET_TAGS as readonly string[]).includes(tag);
           return (
-            <span key={tag} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${
+            <span key={tag} className={`inline-flex items-center rounded-full text-xs font-medium border ${
               active
                 ? 'bg-brand-accent text-white border-brand-accent'
-                : 'bg-brand-bg text-brand-muted/50 border-brand-muted/15'
+                : 'bg-brand-bg text-brand-muted/75 border-brand-muted/15'
             }`}>
-              <button onClick={() => toggle(tag)} className="hover:opacity-80 transition-opacity">
+              <button onClick={() => toggle(tag)} aria-pressed={active}
+                className={`min-h-[36px] ${isCustom ? 'pl-3 pr-1' : 'px-3'} hover:opacity-80 transition-opacity`}>
                 {tag}
               </button>
               {isCustom && (
                 <button
                   onClick={() => removeCustom(tag)}
-                  className="opacity-60 hover:opacity-100 transition-opacity leading-none"
+                  className="min-h-[36px] min-w-[28px] pr-2 opacity-60 hover:opacity-100 transition-opacity leading-none"
                   aria-label={`Remove ${tag}`}
                 >
                   ×
@@ -1484,10 +1574,11 @@ function TagEditor({ recipe }: { recipe: Recipe }) {
           onChange={e => setCustomInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && addCustom()}
           placeholder="Add custom tag…"
-          className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 py-1.5 text-xs text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+          aria-label="Custom tag"
+          className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
         />
         <button onClick={addCustom} disabled={!customInput.trim()}
-          className="text-xs text-brand-accent-text font-medium disabled:opacity-30 px-2 py-1.5">
+          className="min-h-[44px] text-sm text-brand-accent-text font-medium disabled:opacity-30 px-3">
           Add
         </button>
       </div>
@@ -1504,20 +1595,20 @@ function ComposedCalSummary({ recipe }: { recipe: Recipe }) {
   return (
     <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide">Calorie range per plate</p>
-        <p className="text-[11px] text-brand-muted/30">one pick per slot</p>
+        <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide">Calorie range per plate</p>
+        <p className="text-[11px] text-brand-muted/75">one pick per slot</p>
       </div>
       <div className="flex items-stretch gap-3">
         <div className="flex-1 bg-brand-raised rounded-lg px-3 py-2.5 text-center">
-          <p className="text-[10px] text-brand-muted/40 uppercase tracking-wide mb-1">Low</p>
+          <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide mb-1">Low</p>
           <p className="text-xl font-semibold text-brand-muted leading-none">{range.min}</p>
-          <p className="text-[10px] text-brand-muted/40 mt-1">cal</p>
+          <p className="text-[10px] text-brand-muted/75 mt-1">cal</p>
         </div>
-        <div className="flex items-center text-brand-muted/25 text-sm font-light">–</div>
+        <div className="flex items-center text-brand-muted/75 text-sm font-light">–</div>
         <div className="flex-1 bg-brand-raised rounded-lg px-3 py-2.5 text-center">
-          <p className="text-[10px] text-brand-muted/40 uppercase tracking-wide mb-1">High</p>
+          <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide mb-1">High</p>
           <p className="text-xl font-semibold text-brand-muted leading-none">{range.max}</p>
-          <p className="text-[10px] text-brand-muted/40 mt-1">cal</p>
+          <p className="text-[10px] text-brand-muted/75 mt-1">cal</p>
         </div>
       </div>
     </div>
@@ -1533,8 +1624,51 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editingVariantNames, setEditingVariantNames] = useState<Record<string, string>>({});
 
+  const [justAddedVariant, setJustAddedVariant] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+
   const liveRecipe = useAppStore((s) => s.recipes.find((r) => r.id === recipe.id))!;
+
+  // Every edit is written to storage immediately; say so after each change.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    if (liveRecipe) setSavedAt(Date.now());
+  }, [liveRecipe]);
+
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(t);
+  }, [undo]);
+
   if (!liveRecipe) { onBack(); return null; }
+
+  function removeIngredient(variantId: string | null, ingId: string) {
+    const list = variantId
+      ? liveRecipe.variants.find((v) => v.id === variantId)?.additionalIngredients ?? []
+      : liveRecipe.coreIngredients;
+    const index = list.findIndex((i) => i.id === ingId);
+    if (index < 0) return;
+    const ing = list[index];
+    if (variantId) store.deleteVariantIngredient(liveRecipe.id, variantId, ingId);
+    else store.deleteCoreIngredient(liveRecipe.id, ingId);
+    setUndo({ text: `Removed ${ing.name}`, run: () => store.restoreIngredient(liveRecipe.id, variantId, ing, index) });
+  }
+
+  function removeVariant(variantId: string) {
+    const index = liveRecipe.variants.findIndex((v) => v.id === variantId);
+    if (index < 0) return;
+    const variant = liveRecipe.variants[index];
+    store.deleteVariant(liveRecipe.id, variantId);
+    setUndo({ text: `Removed variant ${variant.name}`, run: () => store.restoreVariant(liveRecipe.id, variant, index) });
+  }
+
+  function finish() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    onBack();
+  }
 
   function saveHeader() {
     if (editingName.trim()) store.updateRecipe(liveRecipe.id, editingName.trim(), editingDesc.trim());
@@ -1545,6 +1679,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
     const id = store.addVariant(liveRecipe.id, newVariantName.trim());
     setNewVariantName('');
     setExpandedVariant(id);
+    setJustAddedVariant(id);
   }
 
   function handleDeleteRecipe() {
@@ -1555,10 +1690,10 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
   return (
     <div>
       {/* Nav row — back on left, delete on right, no type badge competing for space */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center gap-1 mb-6">
         <button
           onClick={onBack}
-          className="flex items-center gap-1 text-brand-accent-text hover:text-brand-accent-text/70 transition-colors min-w-[44px] min-h-[44px] -ml-1 pr-3"
+          className="flex items-center gap-1 text-brand-accent-text hover:text-brand-accent-text transition-colors min-w-[44px] min-h-[44px] -ml-1 pr-3"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
@@ -1566,10 +1701,14 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
           <span className="text-sm font-medium">Recipes</span>
         </button>
 
+        <p role="status" aria-live="polite" className="flex-1 text-right pr-1 text-xs text-brand-muted/80 truncate">
+          {savedAt ? 'Saved ✓' : 'Changes save automatically'}
+        </p>
+
         {!showDeleteConfirm ? (
           <button
             onClick={() => setShowDeleteConfirm(true)}
-            className="text-brand-muted/35 hover:text-red-400 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-red-400/10 -mr-2"
+            className="text-brand-muted/75 hover:text-red-400 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-red-400/10 -mr-2"
             aria-label="Delete recipe"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1581,16 +1720,23 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
           </button>
         ) : (
           <div className="flex items-center gap-2">
-            <span className="text-sm text-brand-muted/50">Delete recipe?</span>
+            <span className="text-sm text-brand-muted/75">Delete recipe?</span>
             <button
               onClick={handleDeleteRecipe}
               className="px-3 py-1.5 text-sm font-medium text-red-400 border border-red-400/30 rounded-lg hover:bg-red-400/10 transition-colors"
             >Delete</button>
             <button
               onClick={() => setShowDeleteConfirm(false)}
-              className="px-3 py-1.5 text-sm text-brand-muted/50 border border-brand-muted/20 rounded-lg hover:text-brand-muted transition-colors"
+              className="px-3 py-1.5 text-sm text-brand-muted/75 border border-brand-muted/20 rounded-lg hover:text-brand-muted transition-colors"
             >Cancel</button>
           </div>
+        )}
+
+        {!showDeleteConfirm && (
+          <button onClick={finish}
+            className="ml-2 min-h-[44px] px-5 rounded-lg bg-brand-accent text-white text-sm font-semibold hover:bg-brand-accent/80 transition-colors">
+            Done
+          </button>
         )}
       </div>
 
@@ -1598,38 +1744,34 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
       <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
         {/* Type badge — lives in the card, not competing with nav buttons */}
         <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-medium text-brand-muted/40 bg-brand-bg border border-brand-muted/15 px-2.5 py-1 rounded-full uppercase tracking-wide">
+          <span className="text-[11px] font-medium text-brand-muted/75 bg-brand-bg border border-brand-muted/15 px-2.5 py-1 rounded-full uppercase tracking-wide">
             {liveRecipe.type === 'composed' ? 'Build-Your-Own' : liveRecipe.variants.length > 0 ? 'With Variants' : 'Simple'}
           </span>
         </div>
-        <input value={editingName} onChange={(e) => setEditingName(e.target.value)} onBlur={saveHeader}
+        <input aria-label="Recipe name" value={editingName} onChange={(e) => setEditingName(e.target.value)} onBlur={saveHeader}
           className="w-full bg-transparent text-brand-muted font-semibold text-base focus:outline-none border-b border-transparent focus:border-brand-muted/30 pb-1 mb-2" />
-        <input value={editingDesc} onChange={(e) => setEditingDesc(e.target.value)} onBlur={saveHeader}
-          placeholder="Description"
-          className="w-full bg-transparent text-brand-muted/60 text-sm focus:outline-none" />
-
         {/* Serves — shown for all recipes; composed recipes are locked to 1 */}
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-brand-muted/10">
           <div>
-            <p className="text-xs font-medium text-brand-muted/70">Meals per prep</p>
-            <p className="text-[11px] text-brand-muted/35 mt-0.5">
+            <p className="text-xs font-medium text-brand-muted/80">Meals per prep</p>
+            <p className="text-[11px] text-brand-muted/75 mt-0.5">
               {liveRecipe.type === 'composed'
                 ? 'Each build is one meal'
                 : 'How many meals this batch makes'}
             </p>
           </div>
           {liveRecipe.type === 'composed' ? (
-            <span className="text-sm font-semibold text-brand-muted/50">1</span>
+            <span className="text-sm font-semibold text-brand-muted/75">1</span>
           ) : (
             <div className="flex items-center gap-2">
               <button
-                onClick={() => store.updateRecipeServings(liveRecipe.id, (liveRecipe.serves ?? 4) - 1)}
-                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors"
+                onClick={() => store.updateRecipeServings(liveRecipe.id, (liveRecipe.serves ?? 4) - 1)} aria-label="Fewer meals per prep"
+                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors"
               >−</button>
               <span className="text-sm font-semibold text-brand-muted w-6 text-center">{liveRecipe.serves ?? 4}</span>
               <button
-                onClick={() => store.updateRecipeServings(liveRecipe.id, (liveRecipe.serves ?? 4) + 1)}
-                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors"
+                onClick={() => store.updateRecipeServings(liveRecipe.id, (liveRecipe.serves ?? 4) + 1)} aria-label="More meals per prep"
+                className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors"
               >+</button>
             </div>
           )}
@@ -1645,9 +1787,9 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
         <>
           {/* Core ingredients */}
           <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
-            <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide mb-3">Core Ingredients</p>
+            <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-3">Core Ingredients</p>
             {liveRecipe.coreIngredients.length === 0 && (
-              <p className="text-xs text-brand-muted/30 mb-2">No core ingredients yet.</p>
+              <p className="text-xs text-brand-muted/75 mb-2">No core ingredients yet.</p>
             )}
             <div className="divide-y divide-brand-muted/10">
               {liveRecipe.coreIngredients.map((ing) => (
@@ -1658,24 +1800,31 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                   category={ing.category}
                   nutrition={ing.nutrition}
                   onSetNutrition={(n) => store.setIngredientNutrition(liveRecipe.id, ing.id, n)}
-                  onDelete={() => store.deleteCoreIngredient(liveRecipe.id, ing.id)}
+                  onUpdate={(name, qty) => store.updateCoreIngredient(liveRecipe.id, ing.id, name, qty)}
+                  onDelete={() => removeIngredient(null, ing.id)}
                 />
               ))}
             </div>
             <AddIngredientForm onAdd={(name, qty, cat, nutrition) => store.addCoreIngredient(liveRecipe.id, name, qty, cat, nutrition)} />
-            <RecipeMacroSummary recipe={liveRecipe} />
           </div>
 
           {/* Variants */}
           <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
-            <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide mb-3">Variants</p>
-            <p className="text-xs text-brand-muted/40 mb-4">
-              Optional — add variants to offer different flavour profiles of the same recipe base.
+            <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-1">Variants</p>
+            <p className="text-xs text-brand-muted/75 mb-3">
+              Optional flavours of the same base{liveRecipe.variants.length === 0 ? '. None yet.' : '.'}
             </p>
 
-            {liveRecipe.variants.length === 0 && (
-              <p className="text-xs text-brand-muted/30 mb-3">No variants yet.</p>
-            )}
+            <div className="mb-3 flex gap-2 items-center">
+              <input value={newVariantName} onChange={(e) => setNewVariantName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addVariant()}
+                placeholder="New variant name"
+                aria-label="New variant name"
+                className="flex-1 min-w-0 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
+              />
+              <button onClick={addVariant} disabled={!newVariantName.trim()}
+                className="min-h-[44px] px-4 rounded-lg border border-brand-accent/40 text-sm text-brand-accent-text font-medium disabled:opacity-40">Add variant</button>
+            </div>
 
             <div className="space-y-2">
               {liveRecipe.variants.map((variant) => {
@@ -1687,21 +1836,21 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                     <div className="flex items-center justify-between px-3 py-2.5 bg-brand-bg/30">
                       <button className="flex-1 text-left" onClick={() => setExpandedVariant(isExpanded ? null : variant.id)}>
                         <span className="text-sm font-medium text-brand-muted">{variant.name}</span>
-                        <span className="text-xs text-brand-muted/40 ml-2">
+                        <span className="text-xs text-brand-muted/75 ml-2">
                           {variant.additionalIngredients.length} ingredient{variant.additionalIngredients.length !== 1 ? 's' : ''}
                         </span>
                       </button>
                       <div className="flex items-center gap-2">
-                        <span className="text-brand-muted/30 text-xs">{isExpanded ? '▲' : '▼'}</span>
-                        <button onClick={() => store.deleteVariant(liveRecipe.id, variant.id)}
-                          className="text-brand-muted/30 hover:text-red-400 transition-colors text-lg leading-none ml-1">×</button>
+                        <span className="text-brand-muted/75 text-xs">{isExpanded ? '▲' : '▼'}</span>
+                        <button onClick={() => removeVariant(variant.id)} aria-label={`Remove variant ${variant.name}`}
+                          className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-lg leading-none">×</button>
                       </div>
                     </div>
 
                     {isExpanded && (
                       <div className="px-3 py-3 border-t border-brand-muted/10 space-y-3">
                         <div>
-                          <label className="text-xs text-brand-muted/40 uppercase tracking-wide">Variant name</label>
+                          <label className="text-xs text-brand-muted/75 uppercase tracking-wide">Variant name</label>
                           <input
                             value={editName}
                             onChange={(e) => setEditingVariantNames((prev) => ({ ...prev, [variant.id]: e.target.value }))}
@@ -1713,9 +1862,9 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                           />
                         </div>
                         <div>
-                          <p className="text-xs text-brand-muted/40 uppercase tracking-wide mb-1">Additional ingredients</p>
+                          <p className="text-xs text-brand-muted/75 uppercase tracking-wide mb-1">Additional ingredients</p>
                           {variant.additionalIngredients.length === 0 && (
-                            <p className="text-xs text-brand-muted/30 mb-1">None added.</p>
+                            <p className="text-xs text-brand-muted/75 mb-1">None added.</p>
                           )}
                           <div className="divide-y divide-brand-muted/10">
                             {variant.additionalIngredients.map((ing) => (
@@ -1726,11 +1875,13 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                                 category={ing.category}
                                 nutrition={ing.nutrition}
                                 onSetNutrition={(n) => store.setVariantIngredientNutrition(liveRecipe.id, variant.id, ing.id, n)}
-                                onDelete={() => store.deleteVariantIngredient(liveRecipe.id, variant.id, ing.id)}
+                                onUpdate={(name, qty) => store.updateVariantIngredient(liveRecipe.id, variant.id, ing.id, name, qty)}
+                                onDelete={() => removeIngredient(variant.id, ing.id)}
                               />
                             ))}
                           </div>
                           <AddIngredientForm
+                            startOpen={justAddedVariant === variant.id}
                             onAdd={(name, qty, cat, nutrition) => store.addVariantIngredient(liveRecipe.id, variant.id, name, qty, cat, nutrition)} />
                         </div>
                       </div>
@@ -1739,21 +1890,46 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
                 );
               })}
             </div>
-
-            <div className="mt-3 flex gap-2 items-center">
-              <input value={newVariantName} onChange={(e) => setNewVariantName(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && addVariant()}
-                placeholder="New variant name"
-                className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-md px-2 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
-              />
-              <button onClick={addVariant} disabled={!newVariantName.trim()}
-                className="text-sm text-brand-accent-text font-medium disabled:opacity-30">Add</button>
-            </div>
           </div>
+
+          <RecipeMacroSummary recipe={liveRecipe} />
         </>
       )}
 
-      <TagEditor recipe={liveRecipe} />
+      {/* Less-used fields, folded away (progressive disclosure) */}
+      <details className="group bg-brand-surface rounded-lg border border-brand-muted/15 mb-4">
+        <summary className="list-none cursor-pointer min-h-[52px] px-4 py-3 flex items-center gap-3 [&::-webkit-details-marker]:hidden">
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs font-semibold text-brand-muted/75 uppercase tracking-wide">More details</span>
+            <span className="block text-xs text-brand-muted/80 truncate mt-0.5">
+              {[
+                editingDesc.trim() ? 'Description' : 'No description',
+                (liveRecipe.tags ?? []).length ? (liveRecipe.tags ?? []).join(', ') : 'No tags',
+              ].join(' · ')}
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-brand-muted/75 text-xs transition-transform group-open:rotate-180">▼</span>
+        </summary>
+        <div className="px-4 pb-4 space-y-4 border-t border-brand-muted/10 pt-3">
+          <label className="block">
+            <span className="text-xs font-medium text-brand-muted/80">Description</span>
+            <textarea value={editingDesc} onChange={(e) => setEditingDesc(e.target.value)} onBlur={saveHeader}
+              rows={2} placeholder="What is this recipe?"
+              className="mt-1 w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60 resize-y" />
+          </label>
+          <TagEditor recipe={liveRecipe} />
+        </div>
+      </details>
+
+      {undo && (
+        <div role="status" aria-live="polite"
+          className="fixed left-4 right-4 md:left-auto md:right-8 md:w-96 z-50 flex items-center gap-3 pl-4 pr-2 py-1.5 rounded-xl bg-brand-raised border border-brand-muted/20 shadow-2xl"
+          style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}>
+          <span className="flex-1 text-sm text-brand-muted truncate">{undo.text}</span>
+          <button onClick={() => { undo.run(); setUndo(null); }}
+            className="min-h-[44px] px-4 text-sm font-semibold text-brand-accent-text">Undo</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -1847,7 +2023,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
         <div className="flex bg-brand-surface rounded-lg border border-brand-muted/15 p-0.5 shrink-0">
           <button
             onClick={() => setViewMode('card')}
-            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'card' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'card' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
             aria-label="Card view"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1857,7 +2033,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           </button>
           <button
             onClick={() => setViewMode('list')}
-            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'list' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/40 hover:text-brand-muted/70'}`}
+            className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${viewMode === 'list' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
             aria-label="List view"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1871,7 +2047,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           placeholder="Search recipes, ingredients…"
-          className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+          className="flex-1 bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
         />
 
         {/* New recipe button */}
@@ -1895,13 +2071,13 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
             onChange={e => setSearchQuery(e.target.value)}
             onKeyDown={e => e.key === 'Escape' && closeSearch()}
             placeholder="Search recipes, ingredients…"
-            className="flex-1 bg-brand-bg border border-brand-accent/40 rounded-lg px-3 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none"
+            className="flex-1 bg-brand-bg border border-brand-accent/40 rounded-lg px-3 py-1.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none"
           />
         )}
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => { if (searchOpen) { closeSearch(); } else { setSearchOpen(true); } }}
-            className="w-8 h-8 flex items-center justify-center rounded-lg border border-brand-muted/20 text-brand-muted/50 hover:text-brand-accent-text hover:border-brand-accent/40 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-lg border border-brand-muted/20 text-brand-muted/75 hover:text-brand-accent-text hover:border-brand-accent/40 transition-colors"
             aria-label={searchOpen ? 'Close search' : 'Search recipes'}
           >
             {searchOpen ? (
@@ -1929,7 +2105,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
               className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors border ${
                 tagFilter === tag
                   ? 'bg-brand-accent text-white border-brand-accent'
-                  : 'bg-brand-bg text-brand-muted/50 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
+                  : 'bg-brand-bg text-brand-muted/75 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
               }`}>
               {tag}
             </button>
@@ -1939,13 +2115,13 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
 
       {/* Active filter summary (mobile) */}
       {(searchQuery.trim() || tagFilter) && (
-        <p className="text-xs text-brand-muted/40 mb-3 lg:hidden">
+        <p className="text-xs text-brand-muted/75 mb-3 lg:hidden">
           {visibleRecipes.length} result{visibleRecipes.length !== 1 ? 's' : ''}
-          {searchQuery.trim() && <> for "<span className="text-brand-muted/60">{searchQuery}</span>"</>}
+          {searchQuery.trim() && <> for "<span className="text-brand-muted/80">{searchQuery}</span>"</>}
           {tagFilter && <> tagged <span className="text-brand-accent-text">{tagFilter}</span></>}
           {' · '}
           <button onClick={() => { setSearchQuery(''); setTagFilter(null); closeSearch(); }}
-            className="text-brand-accent-text hover:text-brand-accent-text/80 transition-colors">
+            className="text-brand-accent-text hover:text-brand-accent-text transition-colors">
             Clear
           </button>
         </p>
@@ -1953,12 +2129,12 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
 
       {/* Desktop active filter summary */}
       {(searchQuery.trim() || activeTagFilters.length > 0 || typeFilter !== 'all' || nutritionFilter !== 'all') && (
-        <p className="hidden lg:block text-xs text-brand-muted/40 mb-3">
+        <p className="hidden lg:block text-xs text-brand-muted/75 mb-3">
           {desktopVisibleRecipes.length} result{desktopVisibleRecipes.length !== 1 ? 's' : ''}
           {' · '}
           <button
             onClick={() => { setSearchQuery(''); setActiveTagFilters([]); setTypeFilter('all'); setNutritionFilter('all'); }}
-            className="text-brand-accent-text hover:text-brand-accent-text/80 transition-colors"
+            className="text-brand-accent-text hover:text-brand-accent-text transition-colors"
           >
             Clear filters
           </button>
@@ -1968,25 +2144,25 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
 
       {showNewForm && (
         <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4 space-y-4">
-          <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide">New Recipe</p>
+          <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide">New Recipe</p>
 
           <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && createRecipe()}
             placeholder="Recipe name"
-            className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+            className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
           />
           <input value={newDesc} onChange={(e) => setNewDesc(e.target.value)}
             placeholder="Short description (optional)"
-            className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/30 focus:outline-none focus:border-brand-accent/60"
+            className="w-full bg-brand-bg border border-brand-muted/20 rounded-md px-3 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
           />
 
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide">Recipe Type</p>
+            <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide">Recipe Type</p>
             <label className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${newType === 'standard' ? 'border-brand-accent bg-brand-accent/10' : 'border-brand-muted/15 hover:border-brand-accent/40'}`}>
               <input type="radio" name="rtype" checked={newType === 'standard'} onChange={() => setNewType('standard')} className="accent-brand-accent mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-brand-muted">Recipe</p>
-                <p className="text-xs text-brand-muted/50 mt-0.5">
+                <p className="text-xs text-brand-muted/80 mt-0.5">
                   A fixed list of core ingredients. Optionally add variants for different styles
                   (e.g. Greek, Mexican, Japanese BBQ) — like Rice Bowl.
                 </p>
@@ -1996,7 +2172,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
               <input type="radio" name="rtype" checked={newType === 'composed'} onChange={() => setNewType('composed')} className="accent-brand-accent mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-brand-muted">Build-Your-Own</p>
-                <p className="text-xs text-brand-muted/50 mt-0.5">
+                <p className="text-xs text-brand-muted/80 mt-0.5">
                   Define component categories (Protein, Carb, Vegetable) with selectable options.
                   Users pick one or more per category when planning — like Protein Plate.
                 </p>
@@ -2007,15 +2183,15 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           {newType === 'standard' && (
             <div className="flex items-center justify-between py-2">
               <div>
-                <p className="text-xs font-medium text-brand-muted/70">Meals per batch</p>
-                <p className="text-[11px] text-brand-muted/35">How many meals this recipe makes when prepped</p>
+                <p className="text-xs font-medium text-brand-muted/80">Meals per batch</p>
+                <p className="text-[11px] text-brand-muted/75">How many meals this recipe makes when prepped</p>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => setNewServes(s => Math.max(1, s - 1))}
-                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors">−</button>
+                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors">−</button>
                 <span className="text-sm font-semibold text-brand-muted w-6 text-center">{newServes}</span>
                 <button onClick={() => setNewServes(s => s + 1)}
-                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/50 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors">+</button>
+                  className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors">+</button>
               </div>
             </div>
           )}
@@ -2026,7 +2202,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
               Create & Edit
             </button>
             <button onClick={() => { setShowNewForm(false); setNewName(''); setNewDesc(''); setNewType('standard'); setNewServes(4); }}
-              className="px-4 py-2 text-sm text-brand-muted/50 hover:text-brand-muted transition-colors">
+              className="px-4 py-2 text-sm text-brand-muted/75 hover:text-brand-muted transition-colors">
               Cancel
             </button>
           </div>
@@ -2039,8 +2215,8 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
             <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
           </svg>
-          <p className="font-medium text-brand-muted/60">No recipes yet</p>
-          <p className="text-sm mt-1 text-brand-muted/40">Tap + New to add your first recipe</p>
+          <p className="font-medium text-brand-muted/80">No recipes yet</p>
+          <p className="text-sm mt-1 text-brand-muted/75">Tap + New to add your first recipe</p>
         </div>
       )}
 
@@ -2052,7 +2228,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           {/* Mobile: show mobile-filtered results */}
           <div className="lg:hidden">
             {recipes.length > 0 && visibleRecipes.length === 0 && (
-              <p className="text-sm text-brand-muted/40 text-center py-10">No recipes match your search.</p>
+              <p className="text-sm text-brand-muted/75 text-center py-10">No recipes match your search.</p>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {visibleRecipes.map((recipe) => {
@@ -2065,25 +2241,25 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-medium text-brand-muted text-sm">{recipe.name}</p>
-                        {recipe.description && <p className="text-xs text-brand-muted/50 mt-0.5 truncate">{recipe.description}</p>}
+                        {recipe.description && <p className="text-xs text-brand-muted/75 mt-0.5 truncate">{recipe.description}</p>}
                       </div>
-                      <span className="text-brand-muted/30 text-xs shrink-0">→</span>
+                      <span className="text-brand-muted/75 text-xs shrink-0">→</span>
                     </div>
                     {displayTags.length > 0 && (
                       <div className="flex gap-1 mt-2 flex-wrap">
                         {displayTags.map(tag => (
-                          <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${tagFilter === tag ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent-text' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/50'}`}>{tag}</span>
+                          <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${tagFilter === tag ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent-text' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/75'}`}>{tag}</span>
                         ))}
-                        {extraTags > 0 && <span className="text-[11px] text-brand-muted/35">+{extraTags}</span>}
+                        {extraTags > 0 && <span className="text-[11px] text-brand-muted/75">+{extraTags}</span>}
                       </div>
                     )}
                     <div className="flex gap-3 mt-2 flex-wrap">
-                      <span className="text-xs text-brand-muted/40">
+                      <span className="text-xs text-brand-muted/75">
                         {recipe.type === 'composed' ? `${recipe.slots?.length || 0} slot${(recipe.slots?.length || 0) !== 1 ? 's' : ''}` : `${recipe.coreIngredients.length} core ingredient${recipe.coreIngredients.length !== 1 ? 's' : ''}`}
                       </span>
-                      {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/40">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
-                      <span className="text-xs text-brand-muted/30">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
-                      {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/30'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
+                      {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/75">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
+                      <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
+                      {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                     </div>
                   </button>
                 );
@@ -2094,7 +2270,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           {/* Desktop: show desktop-filtered results */}
           <div className="hidden lg:block">
             {recipes.length > 0 && desktopVisibleRecipes.length === 0 && (
-              <p className="text-sm text-brand-muted/40 text-center py-10">No recipes match your filters.</p>
+              <p className="text-sm text-brand-muted/75 text-center py-10">No recipes match your filters.</p>
             )}
             {viewMode === 'card' ? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
@@ -2108,26 +2284,26 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-medium text-brand-muted text-sm">{recipe.name}</p>
-                          {recipe.description && <p className="text-xs text-brand-muted/50 mt-0.5 truncate">{recipe.description}</p>}
+                          {recipe.description && <p className="text-xs text-brand-muted/75 mt-0.5 truncate">{recipe.description}</p>}
                         </div>
-                        <span className="text-brand-muted/30 text-xs shrink-0">→</span>
+                        <span className="text-brand-muted/75 text-xs shrink-0">→</span>
                       </div>
                       {displayTags.length > 0 && (
                         <div className="flex gap-1 mt-2 flex-wrap">
                           {displayTags.map(tag => (
-                            <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${activeTagFilters.includes(tag) ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent-text' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/50'}`}>{tag}</span>
+                            <span key={tag} className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${activeTagFilters.includes(tag) ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accent-text' : 'bg-brand-bg border-brand-muted/15 text-brand-muted/75'}`}>{tag}</span>
                           ))}
-                          {extraTags > 0 && <span className="text-[11px] text-brand-muted/35">+{extraTags}</span>}
+                          {extraTags > 0 && <span className="text-[11px] text-brand-muted/75">+{extraTags}</span>}
                         </div>
                       )}
                       <div className="flex gap-3 mt-2 flex-wrap">
-                        <span className="text-xs text-brand-muted/40">
+                        <span className="text-xs text-brand-muted/75">
                           {recipe.type === 'composed' ? `${recipe.slots?.length || 0} slot${(recipe.slots?.length || 0) !== 1 ? 's' : ''}` : `${recipe.coreIngredients.length} core ingredient${recipe.coreIngredients.length !== 1 ? 's' : ''}`}
                         </span>
-                        {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/40">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
-                        <span className="text-xs text-brand-muted/30">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
+                        {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/75">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
+                        <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
                         {recipe.type === 'composed' && (() => { const range = composedCalRange(recipe); if (!range) return null; return <span className="text-xs text-brand-accent-text">{range.min}–{range.max} cal</span>; })()}
-                        {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/30'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
+                        {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                       </div>
                     </button>
                   );
@@ -2159,12 +2335,12 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       {/* Name + description */}
                       <div className="min-w-0" style={{ width: '28%' }}>
                         <p className="font-medium text-brand-muted text-sm truncate">{recipe.name}</p>
-                        {recipe.description && <p className="text-xs text-brand-muted/50 truncate">{recipe.description}</p>}
+                        {recipe.description && <p className="text-xs text-brand-muted/75 truncate">{recipe.description}</p>}
                       </div>
                       {/* Tags */}
                       <div className="flex gap-1 shrink-0" style={{ width: '18%' }}>
                         {displayTags.map(tag => (
-                          <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand-bg border border-brand-muted/15 text-brand-muted/50 whitespace-nowrap">{tag}</span>
+                          <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand-bg border border-brand-muted/15 text-brand-muted/75 whitespace-nowrap">{tag}</span>
                         ))}
                       </div>
                       {/* Macros */}
@@ -2176,9 +2352,9 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                                 <span className="text-sm font-semibold text-brand-muted leading-none">
                                   {(() => { const r = composedCalRange(recipe); return r ? `${r.min}–${r.max}` : '—'; })()}
                                 </span>
-                                <span className="text-[10px] text-brand-muted/40 mt-0.5">cal range</span>
+                                <span className="text-[10px] text-brand-muted/75 mt-0.5">cal range</span>
                               </div>
-                              <span className="text-xs text-brand-muted/30 self-center">Build-Your-Own</span>
+                              <span className="text-xs text-brand-muted/75 self-center">Build-Your-Own</span>
                             </>
                           ) : (
                             [
@@ -2191,30 +2367,30 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                                 <span className="text-sm font-semibold text-brand-muted leading-none">
                                   {val}{label !== 'cal' ? 'g' : ''}
                                 </span>
-                                <span className="text-[10px] text-brand-muted/40 mt-0.5">{label}</span>
+                                <span className="text-[10px] text-brand-muted/75 mt-0.5">{label}</span>
                               </div>
                             ))
                           )}
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 shrink-0" style={{ width: '36%' }}>
-                          <span className={`text-xs ${linked < total && total > 0 ? 'text-brand-muted/30' : 'text-brand-muted/20'}`}>
+                          <span className={`text-xs ${linked < total && total > 0 ? 'text-brand-muted/75' : 'text-brand-muted/75'}`}>
                             {total > 0 ? `○ ${linked}/${total} ingredients tracked` : 'No nutrition data'}
                           </span>
                         </div>
                       )}
                       {/* Meta + arrow */}
                       <div className="flex items-center gap-3 shrink-0 ml-auto">
-                        <span className="text-xs text-brand-muted/30">
+                        <span className="text-xs text-brand-muted/75">
                           {recipe.type === 'composed' ? `${recipe.slots?.length ?? 0} slots` : `${recipe.serves ?? 4} meals`}
                         </span>
                         {perMeal && linked < total && total > 0 && (
-                          <span className="text-[10px] text-brand-muted/30">○ {linked}/{total}</span>
+                          <span className="text-[10px] text-brand-muted/75">○ {linked}/{total}</span>
                         )}
                         {perMeal && linked === total && total > 0 && (
                           <span className="text-[10px] text-brand-accent-text">●</span>
                         )}
-                        <span className="text-brand-muted/30 text-xs">→</span>
+                        <span className="text-brand-muted/75 text-xs">→</span>
                       </div>
                     </button>
                   );
@@ -2226,12 +2402,12 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
 
         {/* Desktop filter sidebar */}
         <div className="hidden lg:flex flex-col gap-4 sticky top-6 bg-brand-surface border border-brand-muted/10 rounded-xl p-4">
-          <p className="text-xs font-semibold text-brand-muted/50 uppercase tracking-wide">Filter</p>
+          <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide">Filter</p>
 
           {/* Tags */}
           {allTags.length > 0 && (
             <div>
-              <p className="text-xs text-brand-muted/50 mb-2">Tags</p>
+              <p className="text-xs text-brand-muted/75 mb-2">Tags</p>
               <div className="flex flex-wrap gap-1.5">
                 {allTags.map(tag => (
                   <button
@@ -2242,7 +2418,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                     className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors border ${
                       activeTagFilters.includes(tag)
                         ? 'bg-brand-accent text-white border-brand-accent'
-                        : 'bg-brand-bg text-brand-muted/50 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
+                        : 'bg-brand-bg text-brand-muted/75 border-brand-muted/15 hover:border-brand-accent/40 hover:text-brand-muted'
                     }`}
                   >
                     {tag}
@@ -2254,8 +2430,9 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
 
           {/* Type */}
           <div>
-            <p className="text-xs text-brand-muted/50 mb-1.5">Type</p>
+            <p className="text-xs text-brand-muted/75 mb-1.5">Type</p>
             <select
+              aria-label="Recipe type filter"
               value={typeFilter}
               onChange={e => setTypeFilter(e.target.value)}
               className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60"
@@ -2268,8 +2445,9 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
 
           {/* Nutrition */}
           <div>
-            <p className="text-xs text-brand-muted/50 mb-1.5">Nutrition</p>
+            <p className="text-xs text-brand-muted/75 mb-1.5">Nutrition</p>
             <select
+              aria-label="Nutrition filter"
               value={nutritionFilter}
               onChange={e => setNutritionFilter(e.target.value)}
               className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60"
@@ -2283,7 +2461,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
           {(activeTagFilters.length > 0 || typeFilter !== 'all' || nutritionFilter !== 'all') && (
             <button
               onClick={() => { setActiveTagFilters([]); setTypeFilter('all'); setNutritionFilter('all'); }}
-              className="text-xs text-brand-accent-text hover:text-brand-accent-text/80 transition-colors text-left"
+              className="text-xs text-brand-accent-text hover:text-brand-accent-text transition-colors text-left"
             >
               Clear filters
             </button>
