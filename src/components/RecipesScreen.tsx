@@ -4,6 +4,7 @@ import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
 import { CATEGORY_ORDER } from '../utils/categorize';
 import { searchFoods, getFoodPortions, UsdaFood, UsdaPortion, gramsToDisplay, GRAMS_PER_OZ, FALLBACK_VOLUME_GRAMS } from '../utils/usda';
 import { quantityToGrams, sumNutrients, scaleNutrients, ingredientNutritionCoverage } from '../utils/nutrition';
+import { CookingCard, PhotoUrlField, RecipePhoto } from './RecipeCooking';
 
 interface IngredientSuggestion { name: string; quantity: string; category?: string; nutrition?: IngredientNutrition; }
 
@@ -1742,6 +1743,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
 
       {/* Name & description */}
       <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
+        {liveRecipe.image && <RecipePhoto url={liveRecipe.image} name={liveRecipe.name} />}
         {/* Type badge — lives in the card, not competing with nav buttons */}
         <div className="flex items-center justify-between mb-3">
           <span className="text-[11px] font-medium text-brand-muted/75 bg-brand-bg border border-brand-muted/15 px-2.5 py-1 rounded-full uppercase tracking-wide">
@@ -1896,6 +1898,8 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
         </>
       )}
 
+      <CookingCard recipe={liveRecipe} />
+
       {/* Less-used fields, folded away (progressive disclosure) */}
       <details className="group bg-brand-surface rounded-lg border border-brand-muted/15 mb-4">
         <summary className="list-none cursor-pointer min-h-[52px] px-4 py-3 flex items-center gap-3 [&::-webkit-details-marker]:hidden">
@@ -1905,6 +1909,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
               {[
                 editingDesc.trim() ? 'Description' : 'No description',
                 (liveRecipe.tags ?? []).length ? (liveRecipe.tags ?? []).join(', ') : 'No tags',
+                liveRecipe.image ? 'Photo' : 'No photo',
               ].join(' · ')}
             </span>
           </span>
@@ -1918,6 +1923,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
               className="mt-1 w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 py-2 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60 resize-y" />
           </label>
           <TagEditor recipe={liveRecipe} />
+          <PhotoUrlField recipe={liveRecipe} />
         </div>
       </details>
 
