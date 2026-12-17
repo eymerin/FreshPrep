@@ -1,14 +1,9 @@
 import { NutrientInfo, IngredientNutrition, Recipe } from '../types';
+import { parseQuantity, quantityNumber } from './quantity';
 
+/** The leading amount of a quantity ("1 1/2 cups" → 1.5, "½ tsp" → 0.5), or null. */
 export function parseQtyNumber(quantity: string): number | null {
-  const s = quantity.trim();
-  // Match mixed number "1 1/4", fraction "1/4", or decimal/integer "2.5"
-  const m = s.match(/^(\d+)\s+(\d+)\/(\d+)|^(\d+)\/(\d+)|^(\d+\.?\d*)/);
-  if (!m) return null;
-  if (m[1] !== undefined) return parseInt(m[1]) + parseInt(m[2]) / parseInt(m[3]);
-  if (m[4] !== undefined) return parseInt(m[4]) / parseInt(m[5]);
-  if (m[6] !== undefined) return parseFloat(m[6]);
-  return null;
+  return quantityNumber(quantity);
 }
 
 const WEIGHT_UNIT_GRAMS: Record<string, number> = {
@@ -24,14 +19,11 @@ const WEIGHT_UNIT_GRAMS: Record<string, number> = {
 // gramsPerUnit encodes the weight of one piece. Multiplying "6 oz" × gramsPerUnit
 // would treat 6 as a count of servings rather than an amount in ounces.
 export function quantityToGrams(quantity: string, gramsPerUnit: number): number {
-  const m = quantity.trim().match(/^([\d.\s/]+)\s*([a-z]+)\s*$/i);
-  if (m) {
-    const unitGrams = WEIGHT_UNIT_GRAMS[m[2].toLowerCase()];
-    if (unitGrams != null) {
-      return (parseQtyNumber(m[1]) ?? parseFloat(m[1])) * unitGrams;
-    }
-  }
-  return (parseQtyNumber(quantity) ?? 1) * gramsPerUnit;
+  const p = parseQuantity(quantity);
+  // Only when the whole remainder is a weight unit ("6 oz", "200g"), as before.
+  const unitGrams = p ? WEIGHT_UNIT_GRAMS[p.rest.toLowerCase().replace(/\.$/, '')] : undefined;
+  if (p && unitGrams != null) return p.value * unitGrams;
+  return (p?.value ?? 1) * gramsPerUnit;
 }
 
 function ingredientMacros(quantity: string, nutrition: IngredientNutrition): NutrientInfo {

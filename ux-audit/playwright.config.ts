@@ -5,7 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
 // accessibility (axe, WCAG 2.2 AA) and touch-target sizes.
 //
 // Run:  npm run ux:audit      → results in ux-audit/results/ (REPORT.md + screenshots)
-const PORT = Number(process.env.UX_PORT ?? 5199);
+// 5199 is taken by UserBase's Brobot server; reuseExistingServer would silently test the wrong app.
+const PORT = Number(process.env.UX_PORT ?? 5279);
 
 export default defineConfig({
   testDir: '.',

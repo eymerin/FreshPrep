@@ -1,3 +1,5 @@
+/// <reference types="vitest/config" />
+import { configDefaults } from 'vitest/config'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -8,5 +10,9 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+  },
+  // ux-audit/ holds Playwright specs, run with `npm run ux:audit`, not Vitest.
+  test: {
+    exclude: [...configDefaults.exclude, 'ux-audit/**'],
   },
 })
