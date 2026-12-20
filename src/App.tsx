@@ -3,6 +3,7 @@ import { useAppStore } from './store';
 import { useWidgetSync } from './hooks/useWidgetSync';
 import { useNotificationCheck } from './hooks/useNotificationCheck';
 import { useActivityTracking } from './analytics/useActivityTracking';
+import { useHubAutoSync } from './integrations/hub/connection';
 import Layout from './components/Layout';
 import PlanScreen from './components/PlanScreen';
 import PrepScreen from './components/PrepScreen';
@@ -20,6 +21,7 @@ export default function App() {
   useWidgetSync();
   useNotificationCheck();
   useActivityTracking();
+  useHubAutoSync();
 
   if (!onboardingComplete) {
     return <OnboardingScreen />;

@@ -1,0 +1,5027 @@
+{
+ "about": "Golden recipes for Hub Phase 2: 20 TheMealDB recipes converted by Recipe Swipe (toExchangeRecipe). Nutrition values are stand-ins from tests/fixtures/standInUsda.mjs, not USDA data. Regenerate with recipe-swipe/scripts/golden-exchange.mjs.",
+ "recipes": [
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52772"
+   },
+   "name": "Teriyaki Chicken Casserole",
+   "description": "Japanese · Chicken",
+   "tags": [
+    "Japanese",
+    "Chicken",
+    "Meat",
+    "Casserole"
+   ],
+   "servings": {
+    "count": 4,
+    "estimated": true
+   },
+   "minutes": 75,
+   "image": "https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg",
+   "steps": [
+    "Preheat oven to 350° F. Spray a 9x13-inch baking pan with non-stick spray.",
+    "Combine soy sauce, ½ cup water, brown sugar, ginger and garlic in a small saucepan and cover. Bring to a boil over medium heat. Remove lid and cook for one minute once boiling.",
+    "Meanwhile, stir together the corn starch and 2 tablespoons of water in a separate dish until smooth. Once sauce is boiling, add mixture to the saucepan and stir to combine. Cook until the sauce starts to thicken then remove from heat.",
+    "Place the chicken breasts in the prepared pan. Pour one cup of the sauce over top of chicken. Place chicken in oven and bake 35 minutes or until cooked through. Remove from oven and shred chicken in the dish using two forks.",
+    "*Meanwhile, steam or cook the vegetables according to package directions.",
+    "Add the cooked vegetables and rice to the casserole dish with the chicken. Add most of the remaining sauce, reserving a bit to drizzle over the top when serving. Gently toss everything together in the casserole dish until combined. Return to oven and cook 15 minutes. Remove from oven and let stand 5 minutes before serving. Drizzle each serving with remaining sauce. Enjoy!"
+   ],
+   "ingredients": [
+    {
+     "name": "soy sauce",
+     "quantityText": "3/4 cup",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.75,
+      "unit": "cup"
+     },
+     "grams": 180,
+     "food": {
+      "source": "usda",
+      "fdcId": 925986,
+      "description": "Stand-in food for \"soy sauce\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 385,
+       "protein": 10,
+       "carbs": 17,
+       "fat": 33
+      }
+     }
+    },
+    {
+     "name": "water",
+     "quantityText": "1/2 cup",
+     "category": "Other",
+     "amount": {
+      "value": 0.5,
+      "unit": "cup"
+     },
+     "grams": 120,
+     "food": {
+      "source": "usda",
+      "fdcId": 964713,
+      "description": "Stand-in food for \"water\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 456,
+       "protein": 21,
+       "carbs": 50,
+       "fat": 25
+      }
+     }
+    },
+    {
+     "name": "brown sugar",
+     "quantityText": "1/4 cup",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 0.25,
+      "unit": "cup"
+     },
+     "grams": 54,
+     "food": {
+      "source": "usda",
+      "fdcId": 926071,
+      "description": "Stand-in food for \"brown sugar\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 257,
+       "protein": 24,
+       "carbs": 24,
+       "fat": 6
+      }
+     }
+    },
+    {
+     "name": "ground ginger",
+     "quantityText": "1/2 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 1.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 985163,
+      "description": "Stand-in food for \"ground ginger\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 158,
+       "protein": 28,
+       "carbs": 3,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "minced garlic",
+     "quantityText": "1/2 teaspoon",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5
+    },
+    {
+     "name": "cornstarch",
+     "quantityText": "4 Tablespoons",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 4,
+      "unit": "Tablespoons"
+     },
+     "grams": 60
+    },
+    {
+     "name": "chicken breasts",
+     "quantityText": "2",
+     "category": "Proteins",
+     "amount": {
+      "value": 2,
+      "unit": ""
+     },
+     "grams": 340
+    },
+    {
+     "name": "stir-fry vegetables",
+     "quantityText": "1 (12 oz.)",
+     "category": "Other",
+     "amount": {
+      "value": 1,
+      "unit": "(12 oz.)"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 933816,
+      "description": "Stand-in food for \"stir-fry vegetables\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 529,
+       "protein": 23,
+       "carbs": 25,
+       "fat": 37
+      }
+     }
+    },
+    {
+     "name": "brown rice",
+     "quantityText": "3 cups",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 3,
+      "unit": "cups"
+     },
+     "grams": 568.8,
+     "food": {
+      "source": "usda",
+      "fdcId": 980497,
+      "description": "Stand-in food for \"brown rice\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 224,
+       "protein": 11,
+       "carbs": 8,
+       "fat": 19
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 796,
+     "protein": 36,
+     "carbs": 44,
+     "fat": 59
+    },
+    "matched": 6,
+    "counted": 9
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52771"
+   },
+   "name": "Spicy Arrabiata Penne",
+   "description": "Italian · Vegetarian",
+   "tags": [
+    "Italian",
+    "Vegetarian",
+    "Pasta",
+    "Curry"
+   ],
+   "servings": {
+    "count": 3,
+    "estimated": true
+   },
+   "minutes": 35,
+   "image": "https://www.themealdb.com/images/media/meals/ustsqw1468250014.jpg",
+   "steps": [
+    "Bring a large pot of water to a boil. Add kosher salt to the boiling water, then add the pasta. Cook according to the package instructions, about 9 minutes.",
+    "In a large skillet over medium-high heat, add the olive oil and heat until the oil starts to shimmer. Add the garlic and cook, stirring, until fragrant, 1 to 2 minutes. Add the chopped tomatoes, red chile flakes, Italian seasoning and salt and pepper to taste. Bring to a boil and cook for 5 minutes. Remove from the heat and add the chopped basil.",
+    "Drain the pasta and add it to the sauce. Garnish with Parmigiano-Reggiano flakes and more basil and serve warm."
+   ],
+   "ingredients": [
+    {
+     "name": "penne rigate",
+     "quantityText": "1 pound",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 1,
+      "unit": "pound"
+     },
+     "grams": 453.6,
+     "food": {
+      "source": "usda",
+      "fdcId": 936399,
+      "description": "Stand-in food for \"penne rigate\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 437,
+       "protein": 29,
+       "carbs": 16,
+       "fat": 6
+      }
+     }
+    },
+    {
+     "name": "olive oil",
+     "quantityText": "1/4 cup",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.25,
+      "unit": "cup"
+     },
+     "grams": 55.2
+    },
+    {
+     "name": "garlic",
+     "quantityText": "3 cloves",
+     "category": "Produce",
+     "amount": {
+      "value": 3,
+      "unit": "cloves"
+     },
+     "grams": 9,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "chopped tomatoes",
+     "quantityText": "1 tin",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "tin"
+     },
+     "grams": 400,
+     "food": {
+      "source": "usda",
+      "fdcId": 934946,
+      "description": "Stand-in food for \"chopped tomatoes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 480,
+       "protein": 1,
+       "carbs": 43,
+       "fat": 8
+      }
+     }
+    },
+    {
+     "name": "red chilli flakes",
+     "quantityText": "1/2 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 970585,
+      "description": "Stand-in food for \"red chilli flakes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 45,
+       "protein": 27,
+       "carbs": 29,
+       "fat": 6
+      }
+     }
+    },
+    {
+     "name": "italian seasoning",
+     "quantityText": "1/2 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 983541,
+      "description": "Stand-in food for \"italian seasoning\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 276,
+       "protein": 24,
+       "carbs": 50,
+       "fat": 11
+      }
+     }
+    },
+    {
+     "name": "basil",
+     "quantityText": "6 leaves",
+     "category": "Produce",
+     "amount": {
+      "value": 6,
+      "unit": "leaves"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 904379,
+      "description": "Stand-in food for \"basil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 532,
+       "protein": 2,
+       "carbs": 22,
+       "fat": 22
+      }
+     }
+    },
+    {
+     "name": "Parmigiano-Reggiano",
+     "quantityText": "sprinkling",
+     "category": "Dairy",
+     "grams": 1,
+     "food": {
+      "source": "usda",
+      "fdcId": 925616,
+      "description": "Stand-in food for \"Parmigiano-Reggiano\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 411,
+       "protein": 11,
+       "carbs": 34,
+       "fat": 18
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1314,
+     "protein": 46,
+     "carbs": 83,
+     "fat": 20
+    },
+    "matched": 7,
+    "counted": 8
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52795"
+   },
+   "name": "Chicken Handi",
+   "description": "India · Chicken",
+   "tags": [
+    "India",
+    "Chicken"
+   ],
+   "servings": {
+    "count": 7,
+    "estimated": true
+   },
+   "minutes": 50,
+   "image": "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
+   "steps": [
+    "Take a large pot or wok, big enough to cook all the chicken, and heat the oil in it. Once the oil is hot, add sliced onion and fry them until deep golden brown. Then take them out on a plate and set aside.",
+    "To the same pot, add the chopped garlic and sauté for a minute. Then add the chopped tomatoes and cook until tomatoes turn soft. This would take about 5 minutes.",
+    "Then return the fried onion to the pot and stir. Add ginger paste and sauté well.",
+    "Now add the cumin seeds, half of the coriander seeds and chopped green chillies. Give them a quick stir.",
+    "Next goes in the spices – turmeric powder and red chilli powder. Sauté the spices well for couple of minutes.",
+    "Add the chicken pieces to the wok, season it with salt to taste and cook the chicken covered on medium-low heat until the chicken is almost cooked through. This would take about 15 minutes. Slowly sautéing the chicken will enhance the flavor, so do not expedite this step by putting it on high heat.",
+    "When the oil separates from the spices, add the beaten yogurt keeping the heat on lowest so that the yogurt doesn’t split. Sprinkle the remaining coriander seeds and add half of the dried fenugreek leaves. Mix well.",
+    "Finally add the cream and give a final mix to combine everything well.",
+    "Sprinkle the remaining kasuri methi and garam masala and serve the chicken handi hot with naan or rotis. Enjoy!"
+   ],
+   "ingredients": [
+    {
+     "name": "Chicken",
+     "quantityText": "1.2 kg",
+     "category": "Proteins",
+     "amount": {
+      "value": 1.2,
+      "unit": "kg"
+     },
+     "grams": 1200,
+     "food": {
+      "source": "usda",
+      "fdcId": 971853,
+      "description": "Stand-in food for \"Chicken\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 276,
+       "protein": 9,
+       "carbs": 23,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Onion",
+     "quantityText": "5 thinly sliced",
+     "category": "Produce",
+     "amount": {
+      "value": 5,
+      "unit": "thinly sliced"
+     },
+     "grams": 550,
+     "food": {
+      "source": "usda",
+      "fdcId": 984702,
+      "description": "Stand-in food for \"Onion\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 418,
+       "protein": 27,
+       "carbs": 41,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Tomatoes",
+     "quantityText": "2 finely chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "finely chopped"
+     },
+     "grams": 240
+    },
+    {
+     "name": "Garlic",
+     "quantityText": "8 cloves chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 8,
+      "unit": "cloves chopped"
+     },
+     "grams": 24,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"Garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "Ginger paste",
+     "quantityText": "1 tbsp",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "tbsp"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 928735,
+      "description": "Stand-in food for \"Ginger paste\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 362,
+       "protein": 12,
+       "carbs": 8,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Vegetable oil",
+     "quantityText": "¼ cup",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.25,
+      "unit": "cup"
+     },
+     "grams": 55.2,
+     "food": {
+      "source": "usda",
+      "fdcId": 998429,
+      "description": "Stand-in food for \"Vegetable oil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 388,
+       "protein": 0,
+       "carbs": 46,
+       "fat": 32
+      }
+     }
+    },
+    {
+     "name": "Cumin seeds",
+     "quantityText": "2 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "tsp"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 966084,
+      "description": "Stand-in food for \"Cumin seeds\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 465,
+       "protein": 17,
+       "carbs": 8,
+       "fat": 0
+      }
+     }
+    },
+    {
+     "name": "Coriander seeds",
+     "quantityText": "3 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 3,
+      "unit": "tsp"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 934667,
+      "description": "Stand-in food for \"Coriander seeds\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 422,
+       "protein": 0,
+       "carbs": 22,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Turmeric powder",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 974904,
+      "description": "Stand-in food for \"Turmeric powder\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 597,
+       "protein": 22,
+       "carbs": 33,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Chilli powder",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 944510,
+      "description": "Stand-in food for \"Chilli powder\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 589,
+       "protein": 24,
+       "carbs": 42,
+       "fat": 1
+      }
+     }
+    },
+    {
+     "name": "Green chilli",
+     "quantityText": "2",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": ""
+     },
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 908526,
+      "description": "Stand-in food for \"Green chilli\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 569,
+       "protein": 0,
+       "carbs": 31,
+       "fat": 25
+      }
+     }
+    },
+    {
+     "name": "Yogurt",
+     "quantityText": "1 cup",
+     "category": "Dairy",
+     "amount": {
+      "value": 1,
+      "unit": "cup"
+     },
+     "grams": 240,
+     "food": {
+      "source": "usda",
+      "fdcId": 992829,
+      "description": "Stand-in food for \"Yogurt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 363,
+       "protein": 15,
+       "carbs": 36,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Cream",
+     "quantityText": "¾ cup",
+     "category": "Dairy",
+     "amount": {
+      "value": 0.75,
+      "unit": "cup"
+     },
+     "grams": 180,
+     "food": {
+      "source": "usda",
+      "fdcId": 906067,
+      "description": "Stand-in food for \"Cream\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 401,
+       "protein": 11,
+       "carbs": 21,
+       "fat": 13
+      }
+     }
+    },
+    {
+     "name": "fenugreek",
+     "quantityText": "3 tsp Dried",
+     "category": "Other",
+     "amount": {
+      "value": 3,
+      "unit": "tsp Dried"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 901079,
+      "description": "Stand-in food for \"fenugreek\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 447,
+       "protein": 17,
+       "carbs": 59,
+       "fat": 39
+      }
+     }
+    },
+    {
+     "name": "Garam masala",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 908935,
+      "description": "Stand-in food for \"Garam masala\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 132,
+       "protein": 7,
+       "carbs": 0,
+       "fat": 26
+      }
+     }
+    },
+    {
+     "name": "Salt",
+     "quantityText": "To taste",
+     "category": "Condiments & Spices",
+     "negligible": true
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1125,
+     "protein": 46,
+     "carbs": 97,
+     "fat": 86
+    },
+    "matched": 14,
+    "counted": 15
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52874",
+    "url": "https://www.bbc.co.uk/food/recipes/beef_and_mustard_pie_58002"
+   },
+   "name": "Beef and Mustard Pie",
+   "description": "British · Beef",
+   "tags": [
+    "British",
+    "Beef",
+    "Meat",
+    "Pie"
+   ],
+   "servings": {
+    "count": 8,
+    "estimated": true
+   },
+   "minutes": 60,
+   "image": "https://www.themealdb.com/images/media/meals/sytuqu1511553755.jpg",
+   "steps": [
+    "Preheat the oven to 150C/300F/Gas 2.",
+    "Toss the beef and flour together in a bowl with some salt and black pepper.",
+    "Heat a large casserole until hot, add half of the rapeseed oil and enough of the beef to just cover the bottom of the casserole.",
+    "Fry until browned on each side, then remove and set aside. Repeat with the remaining oil and beef.",
+    "Return the beef to the pan, add the wine and cook until the volume of liquid has reduced by half, then add the stock, onion, carrots, thyme and mustard, and season well with salt and pepper.",
+    "Cover with a lid and place in the oven for two hours.",
+    "Remove from the oven, check the seasoning and set aside to cool. Remove the thyme.",
+    "When the beef is cool and you're ready to assemble the pie, preheat the oven to 200C/400F/Gas 6.",
+    "Transfer the beef to a pie dish, brush the rim with the beaten egg yolks and lay the pastry over the top. Brush the top of the pastry with more beaten egg.",
+    "Trim the pastry so there is just enough excess to crimp the edges, then place in the oven and bake for 30 minutes, or until the pastry is golden-brown and cooked through.",
+    "For the green beans, bring a saucepan of salted water to the boil, add the beans and cook for 4-5 minutes, or until just tender.",
+    "Drain and toss with the butter, then season with black pepper.",
+    "To serve, place a large spoonful of pie onto each plate with some green beans alongside."
+   ],
+   "ingredients": [
+    {
+     "name": "Beef",
+     "quantityText": "1kg",
+     "category": "Proteins",
+     "amount": {
+      "value": 1,
+      "unit": "kg"
+     },
+     "grams": 1000,
+     "food": {
+      "source": "usda",
+      "fdcId": 961215,
+      "description": "Stand-in food for \"Beef\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 243,
+       "protein": 7,
+       "carbs": 47,
+       "fat": 7
+      }
+     }
+    },
+    {
+     "name": "Plain Flour",
+     "quantityText": "2 tbs",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 2,
+      "unit": "tbs"
+     },
+     "grams": 15.9
+    },
+    {
+     "name": "Rapeseed Oil",
+     "quantityText": "2 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "tbs"
+     },
+     "grams": 27.6,
+     "food": {
+      "source": "usda",
+      "fdcId": 925391,
+      "description": "Stand-in food for \"Rapeseed Oil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 282,
+       "protein": 7,
+       "carbs": 17,
+       "fat": 19
+      }
+     }
+    },
+    {
+     "name": "Red Wine",
+     "quantityText": "200ml",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 200,
+      "unit": "ml"
+     },
+     "grams": 200,
+     "food": {
+      "source": "usda",
+      "fdcId": 951701,
+      "description": "Stand-in food for \"Red Wine\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 537,
+       "protein": 4,
+       "carbs": 7,
+       "fat": 11
+      }
+     }
+    },
+    {
+     "name": "Beef Stock",
+     "quantityText": "400ml",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 400,
+      "unit": "ml"
+     },
+     "grams": 400,
+     "food": {
+      "source": "usda",
+      "fdcId": 939305,
+      "description": "Stand-in food for \"Beef Stock\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 109,
+       "protein": 20,
+       "carbs": 48,
+       "fat": 39
+      }
+     }
+    },
+    {
+     "name": "Onion",
+     "quantityText": "1 finely sliced",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "finely sliced"
+     },
+     "grams": 110,
+     "food": {
+      "source": "usda",
+      "fdcId": 984702,
+      "description": "Stand-in food for \"Onion\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 418,
+       "protein": 27,
+       "carbs": 41,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Carrots",
+     "quantityText": "2 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "chopped"
+     },
+     "grams": 120,
+     "food": {
+      "source": "usda",
+      "fdcId": 956162,
+      "description": "Stand-in food for \"Carrots\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 427,
+       "protein": 29,
+       "carbs": 50,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Thyme",
+     "quantityText": "3 sprigs",
+     "category": "Produce",
+     "amount": {
+      "value": 3,
+      "unit": "sprigs"
+     },
+     "grams": 3
+    },
+    {
+     "name": "Mustard",
+     "quantityText": "2 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "tbs"
+     },
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 970540,
+      "description": "Stand-in food for \"Mustard\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 525,
+       "protein": 12,
+       "carbs": 47,
+       "fat": 37
+      }
+     }
+    },
+    {
+     "name": "Egg Yolks",
+     "quantityText": "2 free-range",
+     "category": "Proteins",
+     "amount": {
+      "value": 2,
+      "unit": "free-range"
+     },
+     "grams": 34,
+     "food": {
+      "source": "usda",
+      "fdcId": 937955,
+      "description": "Stand-in food for \"Egg Yolks\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 596,
+       "protein": 18,
+       "carbs": 55,
+       "fat": 18
+      }
+     }
+    },
+    {
+     "name": "Puff Pastry",
+     "quantityText": "400g",
+     "category": "Other",
+     "amount": {
+      "value": 400,
+      "unit": "g"
+     },
+     "grams": 400
+    },
+    {
+     "name": "Green Beans",
+     "quantityText": "300g",
+     "category": "Produce",
+     "amount": {
+      "value": 300,
+      "unit": "g"
+     },
+     "grams": 300,
+     "food": {
+      "source": "usda",
+      "fdcId": 923090,
+      "description": "Stand-in food for \"Green Beans\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 335,
+       "protein": 20,
+       "carbs": 55,
+       "fat": 2
+      }
+     }
+    },
+    {
+     "name": "Butter",
+     "quantityText": "25g",
+     "category": "Dairy",
+     "amount": {
+      "value": 25,
+      "unit": "g"
+     },
+     "grams": 25
+    },
+    {
+     "name": "Salt",
+     "quantityText": "pinch",
+     "category": "Condiments & Spices",
+     "grams": 0.4,
+     "food": {
+      "source": "usda",
+      "fdcId": 960558,
+      "description": "Stand-in food for \"Salt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 101,
+       "protein": 20,
+       "carbs": 27,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "Pepper",
+     "quantityText": "pinch",
+     "category": "Condiments & Spices",
+     "grams": 0.4,
+     "food": {
+      "source": "usda",
+      "fdcId": 999403,
+      "description": "Stand-in food for \"Pepper\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 545,
+       "protein": 1,
+       "carbs": 24,
+       "fat": 5
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 795,
+     "protein": 37,
+     "carbs": 123,
+     "fat": 45
+    },
+    "matched": 11,
+    "counted": 15
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52959",
+    "url": "https://www.bbcgoodfood.com/recipes/7745/baked-salmon-with-fennel-and-tomatoes"
+   },
+   "name": "Baked salmon with fennel & tomatoes",
+   "description": "British · Seafood",
+   "tags": [
+    "British",
+    "Seafood",
+    "Paleo",
+    "Keto",
+    "HighFat",
+    "Baking",
+    "LowCarbs"
+   ],
+   "servings": {
+    "count": 2,
+    "estimated": true
+   },
+   "minutes": 50,
+   "image": "https://www.themealdb.com/images/media/meals/1548772327.jpg",
+   "steps": [
+    "Heat oven to 180C/fan 160C/gas 4. Trim the fronds from the fennel and set aside. Cut the fennel bulbs in half, then cut each half into 3 wedges. Cook in boiling salted water for 10 mins, then drain well. Chop the fennel fronds roughly, then mix with the parsley and lemon zest.",
+    "Spread the drained fennel over a shallow ovenproof dish, then add the tomatoes. Drizzle with olive oil, then bake for 10 mins. Nestle the salmon among the veg, sprinkle with lemon juice, then bake 15 mins more until the fish is just cooked. Scatter over the parsley and serve."
+   ],
+   "ingredients": [
+    {
+     "name": "Fennel",
+     "quantityText": "2 medium",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "medium"
+     },
+     "grams": 200,
+     "food": {
+      "source": "usda",
+      "fdcId": 942789,
+      "description": "Stand-in food for \"Fennel\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 113,
+       "protein": 24,
+       "carbs": 7,
+       "fat": 0
+      }
+     }
+    },
+    {
+     "name": "Parsley",
+     "quantityText": "2 tbs chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "tbs chopped"
+     },
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 902482,
+      "description": "Stand-in food for \"Parsley\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 97,
+       "protein": 9,
+       "carbs": 45,
+       "fat": 1
+      }
+     }
+    },
+    {
+     "name": "Lemon",
+     "quantityText": "Juice of 1",
+     "category": "Produce",
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 942177,
+      "description": "Stand-in food for \"Lemon\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 376,
+       "protein": 21,
+       "carbs": 53,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "Cherry Tomatoes",
+     "quantityText": "175g",
+     "category": "Produce",
+     "amount": {
+      "value": 175,
+      "unit": "g"
+     },
+     "grams": 175,
+     "food": {
+      "source": "usda",
+      "fdcId": 995285,
+      "description": "Stand-in food for \"Cherry Tomatoes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 318,
+       "protein": 13,
+       "carbs": 36,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Olive Oil",
+     "quantityText": "1 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 13.8
+    },
+    {
+     "name": "Salmon",
+     "quantityText": "350g",
+     "category": "Proteins",
+     "amount": {
+      "value": 350,
+      "unit": "g"
+     },
+     "grams": 350,
+     "food": {
+      "source": "usda",
+      "fdcId": 947919,
+      "description": "Stand-in food for \"Salmon\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 279,
+       "protein": 9,
+       "carbs": 19,
+       "fat": 17
+      }
+     }
+    },
+    {
+     "name": "Black Olives",
+     "quantityText": "to serve",
+     "category": "Canned & Dry Goods",
+     "negligible": true
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 950,
+     "protein": 56,
+     "carbs": 86,
+     "fat": 52
+    },
+    "matched": 5,
+    "counted": 6
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52940",
+    "url": "http://www.geniuskitchen.com/recipe/authentic-jamaican-brown-stew-chicken-347996"
+   },
+   "name": "Brown Stew Chicken",
+   "description": "Jamaican · Chicken",
+   "tags": [
+    "Jamaican",
+    "Chicken",
+    "Stew"
+   ],
+   "servings": {
+    "count": 4,
+    "estimated": true
+   },
+   "minutes": 115,
+   "image": "https://www.themealdb.com/images/media/meals/sypxpx1515365095.jpg",
+   "steps": [
+    "Squeeze lime over chicken and rub well. Drain off excess lime juice.",
+    "Combine tomato, scallion, onion, garlic, pepper, thyme, pimento and soy sauce in a large bowl with the chicken pieces. Cover and marinate at least one hour.",
+    "Heat oil in a dutch pot or large saucepan. Shake off the seasonings as you remove each piece of chicken from the marinade. Reserve the marinade for sauce.",
+    "Lightly brown the chicken a few pieces at a time in very hot oil. Place browned chicken pieces on a plate to rest while you brown the remaining pieces.",
+    "Drain off excess oil and return the chicken to the pan. Pour the marinade over the chicken and add the carrots. Stir and cook over medium heat for 10 minutes.",
+    "Mix flour and coconut milk and add to stew, stirring constantly. Turn heat down to minimum and cook another 20 minutes or until tender."
+   ],
+   "ingredients": [
+    {
+     "name": "Chicken",
+     "quantityText": "1 whole",
+     "category": "Proteins",
+     "amount": {
+      "value": 1,
+      "unit": "whole"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 971853,
+      "description": "Stand-in food for \"Chicken\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 276,
+       "protein": 9,
+       "carbs": 23,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Tomato",
+     "quantityText": "1 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "chopped"
+     },
+     "grams": 120,
+     "food": {
+      "source": "usda",
+      "fdcId": 977097,
+      "description": "Stand-in food for \"Tomato\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 439,
+       "protein": 6,
+       "carbs": 9,
+       "fat": 14
+      }
+     }
+    },
+    {
+     "name": "Onions",
+     "quantityText": "2 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "chopped"
+     },
+     "grams": 220
+    },
+    {
+     "name": "Garlic Clove",
+     "quantityText": "2 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "chopped"
+     },
+     "grams": 6,
+     "food": {
+      "source": "usda",
+      "fdcId": 902888,
+      "description": "Stand-in food for \"Garlic Clove\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 218,
+       "protein": 6,
+       "carbs": 36,
+       "fat": 13
+      }
+     }
+    },
+    {
+     "name": "Red Pepper",
+     "quantityText": "1 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "chopped"
+     },
+     "grams": 120,
+     "food": {
+      "source": "usda",
+      "fdcId": 938238,
+      "description": "Stand-in food for \"Red Pepper\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 468,
+       "protein": 18,
+       "carbs": 27,
+       "fat": 39
+      }
+     }
+    },
+    {
+     "name": "Carrots",
+     "quantityText": "1 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "chopped"
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 956162,
+      "description": "Stand-in food for \"Carrots\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 427,
+       "protein": 29,
+       "carbs": 50,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Lime",
+     "quantityText": "1",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 65,
+     "food": {
+      "source": "usda",
+      "fdcId": 937895,
+      "description": "Stand-in food for \"Lime\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 312,
+       "protein": 5,
+       "carbs": 39,
+       "fat": 28
+      }
+     }
+    },
+    {
+     "name": "Thyme",
+     "quantityText": "2 tsp",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "tsp"
+     },
+     "grams": 10
+    },
+    {
+     "name": "Allspice",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 977564,
+      "description": "Stand-in food for \"Allspice\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 574,
+       "protein": 12,
+       "carbs": 42,
+       "fat": 3
+      }
+     }
+    },
+    {
+     "name": "Soy Sauce",
+     "quantityText": "2 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "tbs"
+     },
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 925986,
+      "description": "Stand-in food for \"Soy Sauce\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 385,
+       "protein": 10,
+       "carbs": 17,
+       "fat": 33
+      }
+     }
+    },
+    {
+     "name": "Cornstarch",
+     "quantityText": "2 tsp",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 2,
+      "unit": "tsp"
+     },
+     "grams": 10
+    },
+    {
+     "name": "Coconut Milk",
+     "quantityText": "2 cups",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 2,
+      "unit": "cups"
+     },
+     "grams": 494.4,
+     "food": {
+      "source": "usda",
+      "fdcId": 979238,
+      "description": "Stand-in food for \"Coconut Milk\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 47,
+       "protein": 17,
+       "carbs": 31,
+       "fat": 28
+      }
+     }
+    },
+    {
+     "name": "Vegetable Oil",
+     "quantityText": "1 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 13.8,
+     "food": {
+      "source": "usda",
+      "fdcId": 998429,
+      "description": "Stand-in food for \"Vegetable Oil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 388,
+       "protein": 0,
+       "carbs": 46,
+       "fat": 32
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 563,
+     "protein": 37,
+     "carbs": 72,
+     "fat": 70
+    },
+    "matched": 10,
+    "counted": 13
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52977",
+    "url": "https://findingtimeforcooking.com/main-dishes/red-lentil-soup-corba/"
+   },
+   "name": "Corba",
+   "description": "Turkish · Side",
+   "tags": [
+    "Turkish",
+    "Side",
+    "Soup"
+   ],
+   "servings": {
+    "count": 8,
+    "estimated": true
+   },
+   "minutes": 45,
+   "image": "https://www.themealdb.com/images/media/meals/58oia61564916529.jpg",
+   "steps": [
+    "Pick through your lentils for any foreign debris, rinse them 2 or 3 times, drain, and set aside.  Fair warning, this will probably turn your lentils into a solid block that you’ll have to break up later",
+    "In a large pot over medium-high heat, sauté the olive oil and the onion with a pinch of salt for about 3 minutes, then add the carrots and cook for another 3 minutes.",
+    "Add the tomato paste and stir it around for around 1 minute. Now add the cumin, paprika, mint, thyme, black pepper, and red pepper as quickly as you can and stir for 10 seconds to bloom the spices. Congratulate yourself on how amazing your house now smells.",
+    "Immediately add the lentils, water, broth, and salt. Bring the soup to a (gentle) boil.",
+    "After it has come to a boil, reduce heat to medium-low, cover the pot halfway, and cook for 15-20 minutes or until the lentils have fallen apart and the carrots are completely cooked.",
+    "After the soup has cooked and the lentils are tender, blend the soup either in a blender or simply use a hand blender to reach the consistency you desire. Taste for seasoning and add more salt if necessary.",
+    "Serve with crushed-up crackers, torn up bread, or something else to add some extra thickness.  You could also use a traditional thickener (like cornstarch or flour), but I prefer to add crackers for some texture and saltiness.  Makes great leftovers, stays good in the fridge for about a week."
+   ],
+   "ingredients": [
+    {
+     "name": "Lentils",
+     "quantityText": "1 cup",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "cup"
+     },
+     "grams": 192,
+     "food": {
+      "source": "usda",
+      "fdcId": 932794,
+      "description": "Stand-in food for \"Lentils\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 106,
+       "protein": 21,
+       "carbs": 55,
+       "fat": 25
+      }
+     }
+    },
+    {
+     "name": "Onion",
+     "quantityText": "1 large",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "large"
+     },
+     "grams": 154,
+     "food": {
+      "source": "usda",
+      "fdcId": 984702,
+      "description": "Stand-in food for \"Onion\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 418,
+       "protein": 27,
+       "carbs": 41,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Carrots",
+     "quantityText": "1 large",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "large"
+     },
+     "grams": 84,
+     "food": {
+      "source": "usda",
+      "fdcId": 956162,
+      "description": "Stand-in food for \"Carrots\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 427,
+       "protein": 29,
+       "carbs": 50,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Tomato Puree",
+     "quantityText": "1 tbs",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 966418,
+      "description": "Stand-in food for \"Tomato Puree\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 230,
+       "protein": 4,
+       "carbs": 13,
+       "fat": 2
+      }
+     }
+    },
+    {
+     "name": "Cumin",
+     "quantityText": "2 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "tsp"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 941554,
+      "description": "Stand-in food for \"Cumin\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 355,
+       "protein": 3,
+       "carbs": 56,
+       "fat": 14
+      }
+     }
+    },
+    {
+     "name": "Paprika",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 2.5
+    },
+    {
+     "name": "Mint",
+     "quantityText": "1/2 tsp",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "tsp"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 922930,
+      "description": "Stand-in food for \"Mint\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 357,
+       "protein": 13,
+       "carbs": 42,
+       "fat": 21
+      }
+     }
+    },
+    {
+     "name": "Thyme",
+     "quantityText": "1/2 tsp",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "tsp"
+     },
+     "grams": 2.5
+    },
+    {
+     "name": "Black Pepper",
+     "quantityText": "1/4 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.25,
+      "unit": "tsp"
+     },
+     "grams": 1.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 962036,
+      "description": "Stand-in food for \"Black Pepper\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 24,
+       "protein": 21,
+       "carbs": 57,
+       "fat": 9
+      }
+     }
+    },
+    {
+     "name": "Red Pepper Flakes",
+     "quantityText": "1/4 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.25,
+      "unit": "tsp"
+     },
+     "grams": 1.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 908057,
+      "description": "Stand-in food for \"Red Pepper Flakes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 22,
+       "protein": 11,
+       "carbs": 56,
+       "fat": 34
+      }
+     }
+    },
+    {
+     "name": "Vegetable Stock",
+     "quantityText": "4 cups",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 4,
+      "unit": "cups"
+     },
+     "grams": 960
+    },
+    {
+     "name": "Water",
+     "quantityText": "1 cup",
+     "category": "Other",
+     "amount": {
+      "value": 1,
+      "unit": "cup"
+     },
+     "grams": 240,
+     "food": {
+      "source": "usda",
+      "fdcId": 964713,
+      "description": "Stand-in food for \"Water\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 456,
+       "protein": 21,
+       "carbs": 50,
+       "fat": 25
+      }
+     }
+    },
+    {
+     "name": "Sea Salt",
+     "quantityText": "Pinch",
+     "category": "Condiments & Spices",
+     "grams": 0.4,
+     "food": {
+      "source": "usda",
+      "fdcId": 986667,
+      "description": "Stand-in food for \"Sea Salt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 512,
+       "protein": 0,
+       "carbs": 43,
+       "fat": 36
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 296,
+     "protein": 20,
+     "carbs": 42,
+     "fat": 25
+    },
+    "matched": 10,
+    "counted": 13
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52944",
+    "url": "https://www.africanbites.com/jamaican-escovitched-fish/"
+   },
+   "name": "Escovitch Fish",
+   "description": "Jamaican · Seafood",
+   "tags": [
+    "Jamaican",
+    "Seafood",
+    "Spicy",
+    "Speciality",
+    "Easter"
+   ],
+   "servings": {
+    "count": 5,
+    "estimated": true
+   },
+   "minutes": 40,
+   "image": "https://www.themealdb.com/images/media/meals/1520084413.jpg",
+   "steps": [
+    "Rinse fish; rub with lemon or lime, seasoned with salt and pepper or use your favorite seasoning. I used creole seasoning. Set aside or place in the oven to keep it warm until sauce is ready.",
+    "In large skillet heat oil over medium heat, until hot, add the fish, cook each side- for about 5-7 minutes until cooked through and crispy on both sides. Remove fish and set aside. Drain oil and leave about 2-3 tablespoons of oil",
+    "Add, bay leave, garlic and ginger, stir-fry for about a minute making sure the garlic does not burn",
+    "Then add onion, bell peppers, thyme, scotch bonnet, sugar, all spice-continue stirring for about 2-3 minutes. Add vinegar, mix an adjust salt and pepper according to preference. Let it simmer for about 2 more minutes.",
+    "Discard bay leave, thyme spring and serve over fish with a side of this bammy. You may make the sauce about 2 days in advance."
+   ],
+   "ingredients": [
+    {
+     "name": "Red Snapper",
+     "quantityText": "2 Pounds",
+     "category": "Other",
+     "amount": {
+      "value": 2,
+      "unit": "Pounds"
+     },
+     "grams": 907.2
+    },
+    {
+     "name": "Vegetable Oil",
+     "quantityText": "1/2 cup",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "cup"
+     },
+     "grams": 110.4,
+     "food": {
+      "source": "usda",
+      "fdcId": 998429,
+      "description": "Stand-in food for \"Vegetable Oil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 388,
+       "protein": 0,
+       "carbs": 46,
+       "fat": 32
+      }
+     }
+    },
+    {
+     "name": "Garlic",
+     "quantityText": "1 clove peeled crushed",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "clove peeled crushed"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"Garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "Ginger",
+     "quantityText": "1/2 tsp",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "tsp"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 952841,
+      "description": "Stand-in food for \"Ginger\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 33,
+       "protein": 25,
+       "carbs": 46,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "Thyme",
+     "quantityText": "2 sprigs",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "sprigs"
+     },
+     "grams": 2
+    },
+    {
+     "name": "Bay Leaf",
+     "quantityText": "1",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 0.2,
+     "food": {
+      "source": "usda",
+      "fdcId": 996934,
+      "description": "Stand-in food for \"Bay Leaf\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 193,
+       "protein": 15,
+       "carbs": 40,
+       "fat": 0
+      }
+     }
+    },
+    {
+     "name": "Red Pepper",
+     "quantityText": "0.5",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": ""
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 938238,
+      "description": "Stand-in food for \"Red Pepper\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 468,
+       "protein": 18,
+       "carbs": 27,
+       "fat": 39
+      }
+     }
+    },
+    {
+     "name": "Yellow Pepper",
+     "quantityText": "0.5",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": ""
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 942038,
+      "description": "Stand-in food for \"Yellow Pepper\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 455,
+       "protein": 9,
+       "carbs": 32,
+       "fat": 10
+      }
+     }
+    },
+    {
+     "name": "Onion",
+     "quantityText": "1 sliced",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "sliced"
+     },
+     "grams": 110,
+     "food": {
+      "source": "usda",
+      "fdcId": 984702,
+      "description": "Stand-in food for \"Onion\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 418,
+       "protein": 27,
+       "carbs": 41,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Carrots",
+     "quantityText": "1 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "chopped"
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 956162,
+      "description": "Stand-in food for \"Carrots\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 427,
+       "protein": 29,
+       "carbs": 50,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Sugar",
+     "quantityText": "1 tbs",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 12.8,
+     "food": {
+      "source": "usda",
+      "fdcId": 936735,
+      "description": "Stand-in food for \"Sugar\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 293,
+       "protein": 28,
+       "carbs": 5,
+       "fat": 0
+      }
+     }
+    },
+    {
+     "name": "Allspice",
+     "quantityText": "1/2 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "tsp"
+     },
+     "grams": 1.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 977564,
+      "description": "Stand-in food for \"Allspice\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 574,
+       "protein": 12,
+       "carbs": 42,
+       "fat": 3
+      }
+     }
+    },
+    {
+     "name": "Worcestershire Sauce",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 944854,
+      "description": "Stand-in food for \"Worcestershire Sauce\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 541,
+       "protein": 22,
+       "carbs": 48,
+       "fat": 10
+      }
+     }
+    },
+    {
+     "name": "Scotch Bonnet",
+     "quantityText": "1",
+     "category": "Other",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 100
+    },
+    {
+     "name": "Lime",
+     "quantityText": "1",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 65,
+     "food": {
+      "source": "usda",
+      "fdcId": 937895,
+      "description": "Stand-in food for \"Lime\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 312,
+       "protein": 5,
+       "carbs": 39,
+       "fat": 28
+      }
+     }
+    },
+    {
+     "name": "Malt Vinegar",
+     "quantityText": "3/4 cup",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.75,
+      "unit": "cup"
+     },
+     "grams": 180,
+     "food": {
+      "source": "usda",
+      "fdcId": 933865,
+      "description": "Stand-in food for \"Malt Vinegar\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 289,
+       "protein": 10,
+       "carbs": 47,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "Pepper",
+     "quantityText": "pinch",
+     "category": "Condiments & Spices",
+     "grams": 0.4,
+     "food": {
+      "source": "usda",
+      "fdcId": 999403,
+      "description": "Stand-in food for \"Pepper\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 545,
+       "protein": 1,
+       "carbs": 24,
+       "fat": 5
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 500,
+     "protein": 18,
+     "carbs": 55,
+     "fat": 35
+    },
+    "matched": 14,
+    "counted": 17
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52802"
+   },
+   "name": "Fish pie",
+   "description": "British · Seafood",
+   "tags": [
+    "British",
+    "Seafood",
+    "Fish",
+    "Pie",
+    "Breakfast",
+    "Baking"
+   ],
+   "servings": {
+    "count": 9,
+    "estimated": true
+   },
+   "minutes": 85,
+   "image": "https://www.themealdb.com/images/media/meals/ysxwuq1487323065.jpg",
+   "steps": [
+    "Put the potatoes in a large pan of cold salted water and bring to the boil. Lower the heat, cover, then simmer gently for 15 minutes until tender. Drain, then return to the pan over a low heat for 30 seconds to drive off any excess water. Mash with 1 tbsp olive oil, then season.",
+    "Meanwhile put the milk in a large sauté pan, add the fish and bring to the boil. Remove from the heat, cover and stand for 3 minutes. Remove the fish (reserving the milk) and pat dry with kitchen paper, then gently flake into an ovenproof dish, discarding the skin and any bones.",
+    "Heat the remaining oil in a pan, stir in the flour and cook for 30 seconds. Gradually stir in 200-250ml of the reserved milk (discard the rest). Grate in nutmeg, season, then bubble until thick. Stir in the cream.",
+    "Preheat the oven to 190°C/fan170°C/gas 5. Grate the artichokes and add to the dish with the leek, prawns and herbs. Stir the lemon zest and juice into the sauce, then pour over. Mix gently with a wooden spoon.",
+    "Spoon the mash onto the fish mixture, then use a fork to make peaks, which will crisp and brown as it cooks. Sprinkle over the cheese, then bake for 35-40 minutes until golden and bubbling. Serve with wilted greens."
+   ],
+   "ingredients": [
+    {
+     "name": "Floury Potatoes",
+     "quantityText": "900g",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 900,
+      "unit": "g"
+     },
+     "grams": 900,
+     "food": {
+      "source": "usda",
+      "fdcId": 945065,
+      "description": "Stand-in food for \"Floury Potatoes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 77,
+       "protein": 27,
+       "carbs": 41,
+       "fat": 27
+      }
+     }
+    },
+    {
+     "name": "Olive Oil",
+     "quantityText": "2 tbsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "tbsp"
+     },
+     "grams": 27.6
+    },
+    {
+     "name": "Semi-skimmed Milk",
+     "quantityText": "600ml",
+     "category": "Dairy",
+     "amount": {
+      "value": 600,
+      "unit": "ml"
+     },
+     "grams": 618,
+     "food": {
+      "source": "usda",
+      "fdcId": 945625,
+      "description": "Stand-in food for \"Semi-skimmed Milk\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 523,
+       "protein": 21,
+       "carbs": 1,
+       "fat": 16
+      }
+     }
+    },
+    {
+     "name": "White Fish Fillets",
+     "quantityText": "800g",
+     "category": "Proteins",
+     "amount": {
+      "value": 800,
+      "unit": "g"
+     },
+     "grams": 800
+    },
+    {
+     "name": "Plain flour",
+     "quantityText": "1 tbsp",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 1,
+      "unit": "tbsp"
+     },
+     "grams": 8
+    },
+    {
+     "name": "Nutmeg",
+     "quantityText": "Grating",
+     "category": "Condiments & Spices"
+    },
+    {
+     "name": "Double Cream",
+     "quantityText": "3 tbsp",
+     "category": "Dairy",
+     "amount": {
+      "value": 3,
+      "unit": "tbsp"
+     },
+     "grams": 45,
+     "food": {
+      "source": "usda",
+      "fdcId": 929771,
+      "description": "Stand-in food for \"Double Cream\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 98,
+       "protein": 17,
+       "carbs": 49,
+       "fat": 14
+      }
+     }
+    },
+    {
+     "name": "Jerusalem Artichokes",
+     "quantityText": "200g",
+     "category": "Produce",
+     "amount": {
+      "value": 200,
+      "unit": "g"
+     },
+     "grams": 200,
+     "food": {
+      "source": "usda",
+      "fdcId": 933189,
+      "description": "Stand-in food for \"Jerusalem Artichokes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 358,
+       "protein": 4,
+       "carbs": 4,
+       "fat": 2
+      }
+     }
+    },
+    {
+     "name": "Leek",
+     "quantityText": "1 finely sliced",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "finely sliced"
+     },
+     "grams": 90,
+     "food": {
+      "source": "usda",
+      "fdcId": 955828,
+      "description": "Stand-in food for \"Leek\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 434,
+       "protein": 2,
+       "carbs": 17,
+       "fat": 13
+      }
+     }
+    },
+    {
+     "name": "Prawns",
+     "quantityText": "200g peeled raw",
+     "category": "Proteins",
+     "amount": {
+      "value": 200,
+      "unit": "g peeled raw"
+     },
+     "grams": 200,
+     "food": {
+      "source": "usda",
+      "fdcId": 997904,
+      "description": "Stand-in food for \"Prawns\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 376,
+       "protein": 11,
+       "carbs": 8,
+       "fat": 3
+      }
+     }
+    },
+    {
+     "name": "Parsley",
+     "quantityText": "Large handful",
+     "category": "Produce",
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 902482,
+      "description": "Stand-in food for \"Parsley\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 97,
+       "protein": 9,
+       "carbs": 45,
+       "fat": 1
+      }
+     }
+    },
+    {
+     "name": "Dill",
+     "quantityText": "Handful",
+     "category": "Produce",
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 929906,
+      "description": "Stand-in food for \"Dill\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 154,
+       "protein": 15,
+       "carbs": 45,
+       "fat": 5
+      }
+     }
+    },
+    {
+     "name": "Lemon",
+     "quantityText": "Grated zest of 1",
+     "category": "Produce",
+     "negligible": true
+    },
+    {
+     "name": "Gruyère",
+     "quantityText": "25g grated",
+     "category": "Other",
+     "amount": {
+      "value": 25,
+      "unit": "g grated"
+     },
+     "grams": 25,
+     "food": {
+      "source": "usda",
+      "fdcId": 942247,
+      "description": "Stand-in food for \"Gruyère\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 151,
+       "protein": 24,
+       "carbs": 5,
+       "fat": 0
+      }
+     }
+    },
+    {
+     "name": "Lemon",
+     "quantityText": "Juice of 1",
+     "category": "Produce",
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 942177,
+      "description": "Stand-in food for \"Lemon\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 376,
+       "protein": 21,
+       "carbs": 53,
+       "fat": 12
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 673,
+     "protein": 48,
+     "carbs": 53,
+     "fat": 42
+    },
+    "matched": 10,
+    "counted": 14
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52834",
+    "url": "https://www.bbcgoodfood.com/recipes/beef-stroganoff"
+   },
+   "name": "Beef stroganoff",
+   "description": "Russian · Beef",
+   "tags": [
+    "Russian",
+    "Beef"
+   ],
+   "servings": {
+    "count": 3,
+    "estimated": true
+   },
+   "minutes": 55,
+   "image": "https://www.themealdb.com/images/media/meals/svprys1511176755.jpg",
+   "steps": [
+    "Heat the olive oil in a non-stick frying pan then add the sliced onion and cook on a medium heat until completely softened, so around 15 mins, adding a little splash of water if they start to stick at all. Crush in the garlic and cook for a 2-3 mins further, then add the butter. Once the butter is foaming a little, add the mushrooms and cook for around 5 mins until completely softened. Season everything well, then tip onto a plate.",
+    "Tip the flour into a bowl with a big pinch of salt and pepper, then toss the steak in the seasoned flour. Add the steak pieces to the pan, splashing in a little oil if the pan looks particularly dry, and fry for 3-4 mins, until well coloured. Tip the onions and mushrooms back into the pan. Whisk the crème fraîche, mustard and beef stock together, then pour into the pan. Cook over a medium heat for around 5 mins. Scatter with parsley, then serve with pappardelle or rice."
+   ],
+   "ingredients": [
+    {
+     "name": "Olive Oil",
+     "quantityText": "1 tbls",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tbls"
+     },
+     "grams": 13.8
+    },
+    {
+     "name": "Onions",
+     "quantityText": "1",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 110
+    },
+    {
+     "name": "Garlic",
+     "quantityText": "1 clove",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "clove"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"Garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "Butter",
+     "quantityText": "1 tbsp",
+     "category": "Dairy",
+     "amount": {
+      "value": 1,
+      "unit": "tbsp"
+     },
+     "grams": 14.4
+    },
+    {
+     "name": "Mushrooms",
+     "quantityText": "250g",
+     "category": "Produce",
+     "amount": {
+      "value": 250,
+      "unit": "g"
+     },
+     "grams": 250,
+     "food": {
+      "source": "usda",
+      "fdcId": 909773,
+      "description": "Stand-in food for \"Mushrooms\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 548,
+       "protein": 26,
+       "carbs": 26,
+       "fat": 5
+      }
+     }
+    },
+    {
+     "name": "Beef Fillet",
+     "quantityText": "500g",
+     "category": "Proteins",
+     "amount": {
+      "value": 500,
+      "unit": "g"
+     },
+     "grams": 500,
+     "food": {
+      "source": "usda",
+      "fdcId": 917211,
+      "description": "Stand-in food for \"Beef Fillet\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 453,
+       "protein": 5,
+       "carbs": 43,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "Plain Flour",
+     "quantityText": "1tbsp",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 1,
+      "unit": "tbsp"
+     },
+     "grams": 8
+    },
+    {
+     "name": "Creme Fraiche",
+     "quantityText": "150g",
+     "category": "Dairy",
+     "amount": {
+      "value": 150,
+      "unit": "g"
+     },
+     "grams": 150,
+     "food": {
+      "source": "usda",
+      "fdcId": 980947,
+      "description": "Stand-in food for \"Creme Fraiche\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 585,
+       "protein": 20,
+       "carbs": 21,
+       "fat": 26
+      }
+     }
+    },
+    {
+     "name": "English Mustard",
+     "quantityText": "1 tbsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tbsp"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 947404,
+      "description": "Stand-in food for \"English Mustard\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 185,
+       "protein": 24,
+       "carbs": 33,
+       "fat": 20
+      }
+     }
+    },
+    {
+     "name": "Beef Stock",
+     "quantityText": "100ml",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 100,
+      "unit": "ml"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 939305,
+      "description": "Stand-in food for \"Beef Stock\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 109,
+       "protein": 20,
+       "carbs": 48,
+       "fat": 39
+      }
+     }
+    },
+    {
+     "name": "Parsley",
+     "quantityText": "Topping",
+     "category": "Produce",
+     "negligible": true
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1551,
+     "protein": 48,
+     "carbs": 122,
+     "fat": 56
+    },
+    "matched": 6,
+    "counted": 10
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52807",
+    "url": "http://www.vegrecipesofindia.com/baingan-bharta-recipe-punjabi-baingan-bharta-recipe/"
+   },
+   "name": "Baingan Bharta",
+   "description": "India · Vegetarian",
+   "tags": [
+    "India",
+    "Vegetarian",
+    "Spicy",
+    "Bun",
+    "Calorific"
+   ],
+   "servings": {
+    "count": 3,
+    "estimated": true
+   },
+   "minutes": 25,
+   "image": "https://www.themealdb.com/images/media/meals/urtpqw1487341253.jpg",
+   "steps": [
+    "Rinse the baingan (eggplant or aubergine) in water. Pat dry with a kitchen napkin. Apply some oil all over and",
+    "keep it for roasting on an open flame. You can also grill the baingan or roast in the oven. But then you won't get",
+    "the smoky flavor of the baingan. Keep the eggplant turning after a 2 to 3 minutes on the flame, so that its evenly",
+    "cooked. You could also embed some garlic cloves in the baingan and then roast it.",
+    "Roast the aubergine till its completely cooked and tender. With a knife check the doneness. The knife should slid",
+    "easily in aubergines without any resistance. Remove the baingan and immerse in a bowl of water till it cools",
+    "down.",
+    "You can also do the dhungar technique of infusing charcoal smoky flavor in the baingan. This is an optional step.",
+    "Use natural charcoal for this method. Heat a small piece of charcoal on flame till it becomes smoking hot and red.",
+    "Make small cuts on the baingan with a knife. Place the red hot charcoal in the same plate where the roasted",
+    "aubergine is kept. Add a few drops of oil on the charcoal. The charcoal would begin to smoke.",
+    "As soon as smoke begins to release from the charcoal, cover the entire plate tightly with a large bowl. Allow the",
+    "charcoal smoke to get infused for 1 to 2 minutes. The more you do, the more smoky the baingan bharta will",
+    "become. I just keep for a minute. Alternatively, you can also do this dhungar method once the baingan bharta is",
+    "cooked, just like the way we do for Dal Tadka.",
+    "Peel the skin from the roasted and smoked eggplant.",
+    "Chop the cooked eggplant finely or you can even mash it.",
+    "In a kadai or pan, heat oil. Then add finely chopped onions and garlic.",
+    "Saute the onions till translucent. Don't brown them.",
+    "Add chopped green chilies and saute for a minute.",
+    "Add the chopped tomatoes and mix it well.",
+    "Bhuno (saute) the tomatoes till the oil starts separating from the mixture.",
+    "Now add the red chili powder. Stir and mix well.",
+    "Add the chopped cooked baingan.",
+    "Stir and mix the chopped baingan very well with the onion­tomato masala mixture.",
+    "Season with salt. Stir and saute for some more 4 to 5 minutes more.",
+    "Finally stir in the coriander leaves with the baingan bharta or garnish it with them. Serve Baingan Bharta with",
+    "phulkas, rotis or chapatis. It goes well even with bread, toasted or grilled bread and plain rice or jeera rice."
+   ],
+   "ingredients": [
+    {
+     "name": "Aubergine",
+     "quantityText": "1 large",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "large"
+     },
+     "grams": 630,
+     "food": {
+      "source": "usda",
+      "fdcId": 963058,
+      "description": "Stand-in food for \"Aubergine\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 197,
+       "protein": 13,
+       "carbs": 42,
+       "fat": 35
+      }
+     }
+    },
+    {
+     "name": "Onion",
+     "quantityText": "½ cup",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "cup"
+     },
+     "grams": 120,
+     "food": {
+      "source": "usda",
+      "fdcId": 984702,
+      "description": "Stand-in food for \"Onion\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 418,
+       "protein": 27,
+       "carbs": 41,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Tomatoes",
+     "quantityText": "1 cup",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "cup"
+     },
+     "grams": 240
+    },
+    {
+     "name": "Garlic",
+     "quantityText": "6 cloves",
+     "category": "Produce",
+     "amount": {
+      "value": 6,
+      "unit": "cloves"
+     },
+     "grams": 18,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"Garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "Green Chilli",
+     "quantityText": "1",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 908526,
+      "description": "Stand-in food for \"Green Chilli\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 569,
+       "protein": 0,
+       "carbs": 31,
+       "fat": 25
+      }
+     }
+    },
+    {
+     "name": "Red Chilli Powder",
+     "quantityText": "¼ teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.25,
+      "unit": "teaspoon"
+     },
+     "grams": 1.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 963723,
+      "description": "Stand-in food for \"Red Chilli Powder\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 482,
+       "protein": 25,
+       "carbs": 18,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Oil",
+     "quantityText": "1.5 tablespoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1.5,
+      "unit": "tablespoon"
+     },
+     "grams": 20.7
+    },
+    {
+     "name": "Coriander Leaves",
+     "quantityText": "1 tablespoon chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "tablespoon chopped"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 997365,
+      "description": "Stand-in food for \"Coriander Leaves\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 108,
+       "protein": 29,
+       "carbs": 26,
+       "fat": 14
+      }
+     }
+    },
+    {
+     "name": "salt",
+     "quantityText": "as required",
+     "category": "Condiments & Spices",
+     "negligible": true
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 624,
+     "protein": 40,
+     "carbs": 108,
+     "fat": 91
+    },
+    "matched": 6,
+    "counted": 8
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52813",
+    "url": "http://www.tablespoon.com/recipes/copycat-kfc-original-style-chicken/97c93d14-9d8c-4bc7-96dc-1e0b37e4fcaa"
+   },
+   "name": "Kentucky Fried Chicken",
+   "description": "United States · Chicken",
+   "tags": [
+    "United States",
+    "Chicken",
+    "Meat",
+    "Spicy"
+   ],
+   "servings": {
+    "count": 2,
+    "estimated": true
+   },
+   "minutes": 50,
+   "image": "https://www.themealdb.com/images/media/meals/40r49m1763197022.jpg",
+   "steps": [
+    "Preheat fryer to 350°F. Thoroughly mix together all the spice mix ingredients.",
+    "Combine spice mix with flour, brown sugar and salt.",
+    "Dip chicken pieces in egg white to lightly coat them, then transfer to flour mixture. Turn a few times and make sure the flour mix is really stuck to the chicken. Repeat with all the chicken pieces.",
+    "Let chicken pieces rest for 5 minutes so crust has a chance to dry a bit.",
+    "Fry chicken in batches. Breasts and wings should take 12-14 minutes, and legs and thighs will need a few more minutes. Chicken pieces are done when a meat thermometer inserted into the thickest part reads 165°F.",
+    "Let chicken drain on a few paper towels when it comes out of the fryer. Serve hot."
+   ],
+   "ingredients": [
+    {
+     "name": "Chicken",
+     "quantityText": "1 whole",
+     "category": "Proteins",
+     "amount": {
+      "value": 1,
+      "unit": "whole"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 971853,
+      "description": "Stand-in food for \"Chicken\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 276,
+       "protein": 9,
+       "carbs": 23,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Oil",
+     "quantityText": "2 quarts neutral frying",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "quarts neutral frying"
+     },
+     "grams": 200
+    },
+    {
+     "name": "Egg White",
+     "quantityText": "1",
+     "category": "Proteins",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 33,
+     "food": {
+      "source": "usda",
+      "fdcId": 989545,
+      "description": "Stand-in food for \"Egg White\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 91,
+       "protein": 1,
+       "carbs": 3,
+       "fat": 37
+      }
+     }
+    },
+    {
+     "name": "Flour",
+     "quantityText": "1 1/2 cups",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 1.5,
+      "unit": "cups"
+     },
+     "grams": 190.8,
+     "food": {
+      "source": "usda",
+      "fdcId": 966430,
+      "description": "Stand-in food for \"Flour\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 279,
+       "protein": 12,
+       "carbs": 2,
+       "fat": 1
+      }
+     }
+    },
+    {
+     "name": "Brown Sugar",
+     "quantityText": "1 tablespoon",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "tablespoon"
+     },
+     "grams": 13.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 926071,
+      "description": "Stand-in food for \"Brown Sugar\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 257,
+       "protein": 24,
+       "carbs": 24,
+       "fat": 6
+      }
+     }
+    },
+    {
+     "name": "Salt",
+     "quantityText": "1 tablespoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tablespoon"
+     },
+     "grams": 18,
+     "food": {
+      "source": "usda",
+      "fdcId": 960558,
+      "description": "Stand-in food for \"Salt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 101,
+       "protein": 20,
+       "carbs": 27,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "paprika",
+     "quantityText": "1 tablespoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tablespoon"
+     },
+     "grams": 7.5
+    },
+    {
+     "name": "onion salt",
+     "quantityText": "2 teaspoons",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 2,
+      "unit": "teaspoons"
+     },
+     "grams": 12,
+     "food": {
+      "source": "usda",
+      "fdcId": 925273,
+      "description": "Stand-in food for \"onion salt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 586,
+       "protein": 17,
+       "carbs": 59,
+       "fat": 1
+      }
+     }
+    },
+    {
+     "name": "chili powder",
+     "quantityText": "1 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "teaspoon"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 998867,
+      "description": "Stand-in food for \"chili powder\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 519,
+       "protein": 22,
+       "carbs": 16,
+       "fat": 1
+      }
+     }
+    },
+    {
+     "name": "black pepper",
+     "quantityText": "1 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "teaspoon"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 962036,
+      "description": "Stand-in food for \"black pepper\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 24,
+       "protein": 21,
+       "carbs": 57,
+       "fat": 9
+      }
+     }
+    },
+    {
+     "name": "celery salt",
+     "quantityText": "1/2 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 936866,
+      "description": "Stand-in food for \"celery salt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 561,
+       "protein": 21,
+       "carbs": 36,
+       "fat": 33
+      }
+     }
+    },
+    {
+     "name": "sage",
+     "quantityText": "1/2 teaspoon",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 957566,
+      "description": "Stand-in food for \"sage\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 217,
+       "protein": 4,
+       "carbs": 28,
+       "fat": 30
+      }
+     }
+    },
+    {
+     "name": "garlic powder",
+     "quantityText": "1/2 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 919506,
+      "description": "Stand-in food for \"garlic powder\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 452,
+       "protein": 4,
+       "carbs": 24,
+       "fat": 16
+      }
+     }
+    },
+    {
+     "name": "allspice",
+     "quantityText": "1/2 teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 1.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 977564,
+      "description": "Stand-in food for \"allspice\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 574,
+       "protein": 12,
+       "carbs": 42,
+       "fat": 3
+      }
+     }
+    },
+    {
+     "name": "oregano",
+     "quantityText": "1/2 teaspoon",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 925439,
+      "description": "Stand-in food for \"oregano\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 504,
+       "protein": 2,
+       "carbs": 32,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "basil",
+     "quantityText": "1/2 teaspoon",
+     "category": "Produce",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 904379,
+      "description": "Stand-in food for \"basil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 532,
+       "protein": 2,
+       "carbs": 22,
+       "fat": 22
+      }
+     }
+    },
+    {
+     "name": "marjoram",
+     "quantityText": "1/2 teaspoon",
+     "category": "Other",
+     "amount": {
+      "value": 0.5,
+      "unit": "teaspoon"
+     },
+     "grams": 2.5,
+     "food": {
+      "source": "usda",
+      "fdcId": 940731,
+      "description": "Stand-in food for \"marjoram\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 52,
+       "protein": 0,
+       "carbs": 35,
+       "fat": 34
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 528,
+     "protein": 22,
+     "carbs": 26,
+     "fat": 23
+    },
+    "matched": 15,
+    "counted": 17
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52819",
+    "url": "https://realfood.tesco.com/recipes/cajun-spiced-fish-tacos.html"
+   },
+   "name": "Cajun spiced fish tacos",
+   "description": "Mexican · Seafood",
+   "tags": [
+    "Mexican",
+    "Seafood",
+    "Spicy",
+    "Fish"
+   ],
+   "servings": {
+    "count": 4,
+    "estimated": true
+   },
+   "minutes": 35,
+   "image": "https://www.themealdb.com/images/media/meals/uvuyxu1503067369.jpg",
+   "steps": [
+    "Cooking in a cajun spice and cayenne pepper marinade makes this fish super succulent and flavoursome. Top with a zesty dressing and serve in a tortilla for a quick, fuss-free main that's delightfully summery.",
+    "On a large plate, mix the cajun spice and cayenne pepper with a little seasoning and use to coat the fish all over.",
+    "Heat a little oil in a frying pan, add in the fish and cook over a medium heat until golden. Reduce the heat and continue frying until the fish is cooked through, about 10 minutes. Cook in batches if you don’t have enough room in the pan.",
+    "Meanwhile, prepare the dressing by combining all the ingredients with a little seasoning.",
+    "Soften the tortillas by heating in the microwave for 5-10 seconds. Pile high with the avocado, lettuce and spring onion, add a spoonful of salsa, top with large flakes of fish and drizzle over the dressing."
+   ],
+   "ingredients": [
+    {
+     "name": "cajun",
+     "quantityText": "2 tbsp",
+     "category": "Other",
+     "amount": {
+      "value": 2,
+      "unit": "tbsp"
+     },
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 900669,
+      "description": "Stand-in food for \"cajun\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 366,
+       "protein": 7,
+       "carbs": 39,
+       "fat": 34
+      }
+     }
+    },
+    {
+     "name": "cayenne pepper",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 5
+    },
+    {
+     "name": "white fish",
+     "quantityText": "4 fillets",
+     "category": "Proteins",
+     "amount": {
+      "value": 4,
+      "unit": "fillets"
+     },
+     "grams": 400,
+     "food": {
+      "source": "usda",
+      "fdcId": 944804,
+      "description": "Stand-in food for \"white fish\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 72,
+       "protein": 13,
+       "carbs": 34,
+       "fat": 3
+      }
+     }
+    },
+    {
+     "name": "vegetable oil",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 4.6,
+     "food": {
+      "source": "usda",
+      "fdcId": 998429,
+      "description": "Stand-in food for \"vegetable oil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 388,
+       "protein": 0,
+       "carbs": 46,
+       "fat": 32
+      }
+     }
+    },
+    {
+     "name": "flour tortilla",
+     "quantityText": "8",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 8,
+      "unit": ""
+     },
+     "grams": 360,
+     "food": {
+      "source": "usda",
+      "fdcId": 909845,
+      "description": "Stand-in food for \"flour tortilla\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 396,
+       "protein": 11,
+       "carbs": 8,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "avocado",
+     "quantityText": "1 sliced",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "sliced"
+     },
+     "grams": 150,
+     "food": {
+      "source": "usda",
+      "fdcId": 948648,
+      "description": "Stand-in food for \"avocado\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 54,
+       "protein": 25,
+       "carbs": 35,
+       "fat": 37
+      }
+     }
+    },
+    {
+     "name": "little gem lettuce",
+     "quantityText": "2 shredded",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "shredded"
+     },
+     "grams": 200,
+     "food": {
+      "source": "usda",
+      "fdcId": 929435,
+      "description": "Stand-in food for \"little gem lettuce\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 272,
+       "protein": 9,
+       "carbs": 47,
+       "fat": 10
+      }
+     }
+    },
+    {
+     "name": "Spring Onions",
+     "quantityText": "4 shredded",
+     "category": "Produce",
+     "amount": {
+      "value": 4,
+      "unit": "shredded"
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 914349,
+      "description": "Stand-in food for \"Spring Onions\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 50,
+       "protein": 13,
+       "carbs": 15,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "salsa",
+     "quantityText": "1 x 300ml",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "x 300ml"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 900629,
+      "description": "Stand-in food for \"salsa\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 111,
+       "protein": 26,
+       "carbs": 39,
+       "fat": 11
+      }
+     }
+    },
+    {
+     "name": "sour cream",
+     "quantityText": "1 pot",
+     "category": "Dairy",
+     "amount": {
+      "value": 1,
+      "unit": "pot"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 974082,
+      "description": "Stand-in food for \"sour cream\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 390,
+       "protein": 5,
+       "carbs": 56,
+       "fat": 24
+      }
+     }
+    },
+    {
+     "name": "lemon",
+     "quantityText": "1",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 85,
+     "food": {
+      "source": "usda",
+      "fdcId": 942177,
+      "description": "Stand-in food for \"lemon\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 376,
+       "protein": 21,
+       "carbs": 53,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "garlic",
+     "quantityText": "1 clove finely chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "clove finely chopped"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 830,
+     "protein": 52,
+     "carbs": 119,
+     "fat": 50
+    },
+    "matched": 11,
+    "counted": 12
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52855",
+    "url": "https://www.bbcgoodfood.com/recipes/banana-pancakes"
+   },
+   "name": "Banana Pancakes",
+   "description": "United States · Dessert",
+   "tags": [
+    "United States",
+    "Dessert",
+    "Breakfast",
+    "Desert",
+    "Sweet"
+   ],
+   "servings": {
+    "count": 4,
+    "estimated": true
+   },
+   "minutes": 15,
+   "image": "https://www.themealdb.com/images/media/meals/sywswr1511383814.jpg",
+   "steps": [
+    "In a bowl, mash the banana with a fork until it resembles a thick purée. Stir in the eggs, baking powder and vanilla.",
+    "Heat a large non-stick frying pan or pancake pan over a medium heat and brush with half the oil. Using half the batter, spoon two pancakes into the pan, cook for 1-2 mins each side, then tip onto a plate. Repeat the process with the remaining oil and batter. Top the pancakes with the pecans and raspberries."
+   ],
+   "ingredients": [
+    {
+     "name": "Banana",
+     "quantityText": "1 large",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "large"
+     },
+     "grams": 168,
+     "food": {
+      "source": "usda",
+      "fdcId": 946048,
+      "description": "Stand-in food for \"Banana\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 172,
+       "protein": 7,
+       "carbs": 47,
+       "fat": 17
+      }
+     }
+    },
+    {
+     "name": "Eggs",
+     "quantityText": "2 medium",
+     "category": "Proteins",
+     "amount": {
+      "value": 2,
+      "unit": "medium"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 921410,
+      "description": "Stand-in food for \"Eggs\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 591,
+       "protein": 26,
+       "carbs": 27,
+       "fat": 37
+      }
+     }
+    },
+    {
+     "name": "Baking Powder",
+     "quantityText": "pinch",
+     "category": "Condiments & Spices",
+     "grams": 0.4,
+     "food": {
+      "source": "usda",
+      "fdcId": 979625,
+      "description": "Stand-in food for \"Baking Powder\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 492,
+       "protein": 20,
+       "carbs": 57,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "Vanilla Extract",
+     "quantityText": "spinkling",
+     "category": "Condiments & Spices",
+     "negligible": true
+    },
+    {
+     "name": "Oil",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 4.6
+    },
+    {
+     "name": "Pecan Nuts",
+     "quantityText": "25g",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 25,
+      "unit": "g"
+     },
+     "grams": 25,
+     "food": {
+      "source": "usda",
+      "fdcId": 909371,
+      "description": "Stand-in food for \"Pecan Nuts\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 72,
+       "protein": 20,
+       "carbs": 1,
+       "fat": 7
+      }
+     }
+    },
+    {
+     "name": "Raspberries",
+     "quantityText": "125g",
+     "category": "Produce",
+     "amount": {
+      "value": 125,
+      "unit": "g"
+     },
+     "grams": 125,
+     "food": {
+      "source": "usda",
+      "fdcId": 925296,
+      "description": "Stand-in food for \"Raspberries\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 333,
+       "protein": 5,
+       "carbs": 37,
+       "fat": 17
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 329,
+     "protein": 12,
+     "carbs": 38,
+     "fat": 22
+    },
+    "matched": 5,
+    "counted": 6
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52893",
+    "url": "https://www.bbcgoodfood.com/recipes/778642/apple-and-blackberry-crumble"
+   },
+   "name": "Apple & Blackberry Crumble",
+   "description": "British · Dessert",
+   "tags": [
+    "British",
+    "Dessert",
+    "Pudding"
+   ],
+   "servings": {
+    "count": 7,
+    "estimated": true
+   },
+   "minutes": 55,
+   "image": "https://www.themealdb.com/images/media/meals/xvsurr1511719182.jpg",
+   "steps": [
+    "Heat oven to 190C/170C fan/gas 5. Tip the flour and sugar into a large bowl. Add the butter, then rub into the flour using your fingertips to make a light breadcrumb texture. Do not overwork it or the crumble will become heavy. Sprinkle the mixture evenly over a baking sheet and bake for 15 mins or until lightly coloured.",
+    "Meanwhile, for the compote, peel, core and cut the apples into 2cm dice. Put the butter and sugar in a medium saucepan and melt together over a medium heat. Cook for 3 mins until the mixture turns to a light caramel. Stir in the apples and cook for 3 mins. Add the blackberries and cinnamon, and cook for 3 mins more. Cover, remove from the heat, then leave for 2-3 mins to continue cooking in the warmth of the pan.",
+    "To serve, spoon the warm fruit into an ovenproof gratin dish, top with the crumble mix, then reheat in the oven for 5-10 mins. Serve with vanilla ice cream."
+   ],
+   "ingredients": [
+    {
+     "name": "Plain Flour",
+     "quantityText": "120g",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 120,
+      "unit": "g"
+     },
+     "grams": 120
+    },
+    {
+     "name": "Caster Sugar",
+     "quantityText": "60g",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 60,
+      "unit": "g"
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 919057,
+      "description": "Stand-in food for \"Caster Sugar\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 539,
+       "protein": 16,
+       "carbs": 44,
+       "fat": 9
+      }
+     }
+    },
+    {
+     "name": "Butter",
+     "quantityText": "60g",
+     "category": "Dairy",
+     "amount": {
+      "value": 60,
+      "unit": "g"
+     },
+     "grams": 60
+    },
+    {
+     "name": "Braeburn Apples",
+     "quantityText": "300g",
+     "category": "Produce",
+     "amount": {
+      "value": 300,
+      "unit": "g"
+     },
+     "grams": 300,
+     "food": {
+      "source": "usda",
+      "fdcId": 939073,
+      "description": "Stand-in food for \"Braeburn Apples\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 567,
+       "protein": 19,
+       "carbs": 14,
+       "fat": 17
+      }
+     }
+    },
+    {
+     "name": "Butter",
+     "quantityText": "30g",
+     "category": "Dairy",
+     "amount": {
+      "value": 30,
+      "unit": "g"
+     },
+     "grams": 30
+    },
+    {
+     "name": "Demerara Sugar",
+     "quantityText": "30g",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 30,
+      "unit": "g"
+     },
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 960652,
+      "description": "Stand-in food for \"Demerara Sugar\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 194,
+       "protein": 2,
+       "carbs": 52,
+       "fat": 37
+      }
+     }
+    },
+    {
+     "name": "Blackberries",
+     "quantityText": "120g",
+     "category": "Produce",
+     "amount": {
+      "value": 120,
+      "unit": "g"
+     },
+     "grams": 120,
+     "food": {
+      "source": "usda",
+      "fdcId": 995249,
+      "description": "Stand-in food for \"Blackberries\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 576,
+       "protein": 11,
+       "carbs": 55,
+       "fat": 17
+      }
+     }
+    },
+    {
+     "name": "Cinnamon",
+     "quantityText": "¼ teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.25,
+      "unit": "teaspoon"
+     },
+     "grams": 0.6,
+     "food": {
+      "source": "usda",
+      "fdcId": 950578,
+      "description": "Stand-in food for \"Cinnamon\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 78,
+       "protein": 18,
+       "carbs": 48,
+       "fat": 31
+      }
+     }
+    },
+    {
+     "name": "Ice Cream",
+     "quantityText": "to serve",
+     "category": "Dairy",
+     "negligible": true
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 396,
+     "protein": 12,
+     "carbs": 21,
+     "fat": 13
+    },
+    "matched": 5,
+    "counted": 8
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52906",
+    "url": "http://www.deliciousmagazine.co.uk/recipes/flamiche-flemish-leek-tart/"
+   },
+   "name": "Flamiche",
+   "description": "France · Vegetarian",
+   "tags": [
+    "France",
+    "Vegetarian",
+    "Tart"
+   ],
+   "servings": {
+    "count": 5,
+    "estimated": true
+   },
+   "minutes": 130,
+   "image": "https://www.themealdb.com/images/media/meals/wssvvs1511785879.jpg",
+   "steps": [
+    "For the pastry, sift the flour and salt into the bowl of a food processor, add the butter and lard, then whizz together briefly until the mixture looks like fine breadcrumbs. Tip the mixture into a bowl, then stir in the cheese and enough of the water for the mixture to come together. Tip out onto a lightly floured surface and knead briefly until smooth. Roll out thinly and line a 23cm x 4cm loose-?bottomed fluted flan tin. Prick the base with a fork. Chill for 20 minutes.",
+    "Melt the 75g butter in a saucepan over a low heat, then add the leeks and the salt. Cover and cook for ?10 minutes until soft. Uncover the pan, increase the heat and cook ?for 2 minutes, stirring occasionally, until the liquid has evaporated. Spoon onto a plate and leave to cool.",
+    "Preheat the oven to 200°C/fan180°C/gas 6. Line the pastry case with baking paper and baking beans or rice and blind bake for 15-20 minutes until the edges are biscuit-coloured. Remove the paper and beans/rice and return the case to the oven for 7-10 minutes until the base is crisp and lightly golden. Remove and set aside. Reduce the oven temperature to 190°C/fan170°C/gas 5.",
+    "Put the crème fraîche into a bowl with the whole egg, egg yolks and nutmeg. Lightly beat together, then season. Stir in the leeks. Spoon ?the mixture into the tart case and bake for 35-40 minutes until set ?and lightly golden. Remove from ?the oven and leave for 10 minutes. Take out of the tin and serve."
+   ],
+   "ingredients": [
+    {
+     "name": "Butter",
+     "quantityText": "75g",
+     "category": "Dairy",
+     "amount": {
+      "value": 75,
+      "unit": "g"
+     },
+     "grams": 75
+    },
+    {
+     "name": "Leek",
+     "quantityText": "1kg",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "kg"
+     },
+     "grams": 1000,
+     "food": {
+      "source": "usda",
+      "fdcId": 955828,
+      "description": "Stand-in food for \"Leek\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 434,
+       "protein": 2,
+       "carbs": 17,
+       "fat": 13
+      }
+     }
+    },
+    {
+     "name": "Salt",
+     "quantityText": "½ tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "tsp"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 960558,
+      "description": "Stand-in food for \"Salt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 101,
+       "protein": 20,
+       "carbs": 27,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "Creme Fraiche",
+     "quantityText": "300ml",
+     "category": "Dairy",
+     "amount": {
+      "value": 300,
+      "unit": "ml"
+     },
+     "grams": 300,
+     "food": {
+      "source": "usda",
+      "fdcId": 980947,
+      "description": "Stand-in food for \"Creme Fraiche\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 585,
+       "protein": 20,
+       "carbs": 21,
+       "fat": 26
+      }
+     }
+    },
+    {
+     "name": "Egg",
+     "quantityText": "1",
+     "category": "Proteins",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 50,
+     "food": {
+      "source": "usda",
+      "fdcId": 983787,
+      "description": "Stand-in food for \"Egg\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 514,
+       "protein": 18,
+       "carbs": 21,
+       "fat": 25
+      }
+     }
+    },
+    {
+     "name": "Egg Yolks",
+     "quantityText": "3",
+     "category": "Proteins",
+     "amount": {
+      "value": 3,
+      "unit": ""
+     },
+     "grams": 51,
+     "food": {
+      "source": "usda",
+      "fdcId": 937955,
+      "description": "Stand-in food for \"Egg Yolks\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 596,
+       "protein": 18,
+       "carbs": 55,
+       "fat": 18
+      }
+     }
+    },
+    {
+     "name": "Nutmeg",
+     "quantityText": "¼ teaspoon",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.25,
+      "unit": "teaspoon"
+     },
+     "grams": 1.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 933251,
+      "description": "Stand-in food for \"Nutmeg\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 255,
+       "protein": 24,
+       "carbs": 1,
+       "fat": 16
+      }
+     }
+    },
+    {
+     "name": "Plain Flour",
+     "quantityText": "225g",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 225,
+      "unit": "g"
+     },
+     "grams": 225
+    },
+    {
+     "name": "Salt",
+     "quantityText": "½ tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 0.5,
+      "unit": "tsp"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 960558,
+      "description": "Stand-in food for \"Salt\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 101,
+       "protein": 20,
+       "carbs": 27,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "Butter",
+     "quantityText": "60g",
+     "category": "Dairy",
+     "amount": {
+      "value": 60,
+      "unit": "g"
+     },
+     "grams": 60
+    },
+    {
+     "name": "Lard",
+     "quantityText": "60g",
+     "category": "Other",
+     "amount": {
+      "value": 60,
+      "unit": "g"
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 903657,
+      "description": "Stand-in food for \"Lard\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 592,
+       "protein": 12,
+       "carbs": 58,
+       "fat": 7
+      }
+     }
+    },
+    {
+     "name": "Cheddar Cheese",
+     "quantityText": "50g",
+     "category": "Dairy",
+     "amount": {
+      "value": 50,
+      "unit": "g"
+     },
+     "grams": 50,
+     "food": {
+      "source": "usda",
+      "fdcId": 949403,
+      "description": "Stand-in food for \"Cheddar Cheese\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 579,
+       "protein": 22,
+       "carbs": 8,
+       "fat": 18
+      }
+     }
+    },
+    {
+     "name": "Water",
+     "quantityText": "2 tbs",
+     "category": "Other",
+     "amount": {
+      "value": 2,
+      "unit": "tbs"
+     },
+     "grams": 30,
+     "food": {
+      "source": "usda",
+      "fdcId": 964713,
+      "description": "Stand-in food for \"Water\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 456,
+       "protein": 21,
+       "carbs": 50,
+       "fat": 25
+      }
+     }
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1489,
+     "protein": 25,
+     "carbs": 65,
+     "fat": 50
+    },
+    "matched": 10,
+    "counted": 13
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52948",
+    "url": "http://www.geniuskitchen.com/recipe/chinese-wontons-20235"
+   },
+   "name": "Wontons",
+   "description": "Chinese · Pork",
+   "tags": [
+    "Chinese",
+    "Pork",
+    "MainMeal"
+   ],
+   "servings": {
+    "count": 3,
+    "estimated": true
+   },
+   "minutes": 35,
+   "image": "https://www.themealdb.com/images/media/meals/1525876468.jpg",
+   "steps": [
+    "Combine pork, garlic, ginger, soy sauce, sesame oil, and vegetables in a bowl.",
+    "Separate wonton skins.",
+    "Place a heaping teaspoon of filling in the center of the wonton.",
+    "Brush water on 2 borders of the skin, covering 1/4 inch from the edge.",
+    "Fold skin over to form a triangle, sealing edges.",
+    "Pinch the two long outside points together.",
+    "Heat oil to 450 degrees and fry 4 to 5 at a time until golden.",
+    "Drain and serve with sauce."
+   ],
+   "ingredients": [
+    {
+     "name": "Pork",
+     "quantityText": "1lb",
+     "category": "Proteins",
+     "amount": {
+      "value": 1,
+      "unit": "lb"
+     },
+     "grams": 453.6,
+     "food": {
+      "source": "usda",
+      "fdcId": 965578,
+      "description": "Stand-in food for \"Pork\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 363,
+       "protein": 6,
+       "carbs": 49,
+       "fat": 11
+      }
+     }
+    },
+    {
+     "name": "Garlic Clove",
+     "quantityText": "3 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 3,
+      "unit": "chopped"
+     },
+     "grams": 9,
+     "food": {
+      "source": "usda",
+      "fdcId": 902888,
+      "description": "Stand-in food for \"Garlic Clove\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 218,
+       "protein": 6,
+       "carbs": 36,
+       "fat": 13
+      }
+     }
+    },
+    {
+     "name": "Ginger",
+     "quantityText": "1 tsp",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 5,
+     "food": {
+      "source": "usda",
+      "fdcId": 952841,
+      "description": "Stand-in food for \"Ginger\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 33,
+       "protein": 25,
+       "carbs": 46,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "Soy Sauce",
+     "quantityText": "1 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 925986,
+      "description": "Stand-in food for \"Soy Sauce\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 385,
+       "protein": 10,
+       "carbs": 17,
+       "fat": 33
+      }
+     }
+    },
+    {
+     "name": "Sesame Seed Oil",
+     "quantityText": "1 tsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tsp"
+     },
+     "grams": 4.6,
+     "food": {
+      "source": "usda",
+      "fdcId": 916053,
+      "description": "Stand-in food for \"Sesame Seed Oil\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 144,
+       "protein": 9,
+       "carbs": 58,
+       "fat": 29
+      }
+     }
+    },
+    {
+     "name": "Carrots",
+     "quantityText": "3 finely chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 3,
+      "unit": "finely chopped"
+     },
+     "grams": 180,
+     "food": {
+      "source": "usda",
+      "fdcId": 956162,
+      "description": "Stand-in food for \"Carrots\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 427,
+       "protein": 29,
+       "carbs": 50,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Celery",
+     "quantityText": "3 finely chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 3,
+      "unit": "finely chopped"
+     },
+     "grams": 120,
+     "food": {
+      "source": "usda",
+      "fdcId": 930103,
+      "description": "Stand-in food for \"Celery\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 347,
+       "protein": 19,
+       "carbs": 42,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "Spring Onions",
+     "quantityText": "6 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 6,
+      "unit": "chopped"
+     },
+     "grams": 90,
+     "food": {
+      "source": "usda",
+      "fdcId": 914349,
+      "description": "Stand-in food for \"Spring Onions\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 50,
+       "protein": 13,
+       "carbs": 15,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "Wonton Skin",
+     "quantityText": "1 Packet",
+     "category": "Other",
+     "amount": {
+      "value": 1,
+      "unit": "Packet"
+     },
+     "grams": 200,
+     "food": {
+      "source": "usda",
+      "fdcId": 933860,
+      "description": "Stand-in food for \"Wonton Skin\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 429,
+       "protein": 24,
+       "carbs": 59,
+       "fat": 36
+      }
+     }
+    },
+    {
+     "name": "Oil",
+     "quantityText": "Fry",
+     "category": "Condiments & Spices"
+    },
+    {
+     "name": "Water",
+     "quantityText": "Bottle",
+     "category": "Other"
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1273,
+     "protein": 55,
+     "carbs": 168,
+     "fat": 72
+    },
+    "matched": 9,
+    "counted": 11
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52963",
+    "url": "https://www.bbcgoodfood.com/recipes/7573/spicy-tomato-baked-eggs"
+   },
+   "name": "Shakshuka",
+   "description": "Egyptian · Vegetarian",
+   "tags": [
+    "Egyptian",
+    "Vegetarian",
+    "Egg",
+    "Brunch",
+    "Breakfast"
+   ],
+   "servings": {
+    "count": 4,
+    "estimated": true
+   },
+   "minutes": 40,
+   "image": "https://www.themealdb.com/images/media/meals/g373701551450225.jpg",
+   "steps": [
+    "Heat the oil in a frying pan that has a lid, then soften the onions, chilli, garlic and coriander stalks for 5 mins until soft. Stir in the tomatoes and sugar, then bubble for 8-10 mins until thick. Can be frozen for 1 month.",
+    "Using the back of a large spoon, make 4 dips in the sauce, then crack an egg into each one. Put a lid on the pan, then cook over a low heat for 6-8 mins, until the eggs are done to your liking. Scatter with the coriander leaves and serve with crusty bread."
+   ],
+   "ingredients": [
+    {
+     "name": "Olive Oil",
+     "quantityText": "1 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 13.8
+    },
+    {
+     "name": "Red Onions",
+     "quantityText": "2 chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "chopped"
+     },
+     "grams": 220,
+     "food": {
+      "source": "usda",
+      "fdcId": 990897,
+      "description": "Stand-in food for \"Red Onions\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 398,
+       "protein": 16,
+       "carbs": 12,
+       "fat": 27
+      }
+     }
+    },
+    {
+     "name": "Red Chilli",
+     "quantityText": "1 finely chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "finely chopped"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 923829,
+      "description": "Stand-in food for \"Red Chilli\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 521,
+       "protein": 12,
+       "carbs": 12,
+       "fat": 18
+      }
+     }
+    },
+    {
+     "name": "Garlic",
+     "quantityText": "1 clove",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "clove"
+     },
+     "grams": 3,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"Garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "Coriander",
+     "quantityText": "Chopped",
+     "category": "Produce"
+    },
+    {
+     "name": "Cherry Tomatoes",
+     "quantityText": "800g",
+     "category": "Produce",
+     "amount": {
+      "value": 800,
+      "unit": "g"
+     },
+     "grams": 800,
+     "food": {
+      "source": "usda",
+      "fdcId": 995285,
+      "description": "Stand-in food for \"Cherry Tomatoes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 318,
+       "protein": 13,
+       "carbs": 36,
+       "fat": 23
+      }
+     }
+    },
+    {
+     "name": "Caster Sugar",
+     "quantityText": "1 tbs",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 12.8,
+     "food": {
+      "source": "usda",
+      "fdcId": 919057,
+      "description": "Stand-in food for \"Caster Sugar\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 539,
+       "protein": 16,
+       "carbs": 44,
+       "fat": 9
+      }
+     }
+    },
+    {
+     "name": "Eggs",
+     "quantityText": "4",
+     "category": "Proteins",
+     "amount": {
+      "value": 4,
+      "unit": ""
+     },
+     "grams": 200,
+     "food": {
+      "source": "usda",
+      "fdcId": 921410,
+      "description": "Stand-in food for \"Eggs\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 591,
+       "protein": 26,
+       "carbs": 27,
+       "fat": 37
+      }
+     }
+    },
+    {
+     "name": "Feta",
+     "quantityText": "Spinkling",
+     "category": "Dairy",
+     "negligible": true
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1188,
+     "protein": 49,
+     "carbs": 94,
+     "fat": 80
+    },
+    "matched": 6,
+    "counted": 8
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52844",
+    "url": "https://www.bbcgoodfood.com/recipes/classic-lasagne"
+   },
+   "name": "Lasagne",
+   "description": "Italian · Pasta",
+   "tags": [
+    "Italian",
+    "Pasta"
+   ],
+   "servings": {
+    "count": 8,
+    "estimated": true
+   },
+   "minutes": 80,
+   "image": "https://www.themealdb.com/images/media/meals/wtsvxx1511296896.jpg",
+   "steps": [
+    "Heat the oil in a large saucepan. Use kitchen scissors to snip the bacon into small pieces, or use a sharp knife to chop it on a chopping board. Add the bacon to the pan and cook for just a few mins until starting to turn golden. Add the onion, celery and carrot, and cook over a medium heat for 5 mins, stirring occasionally, until softened.",
+    "Add the garlic and cook for 1 min, then tip in the mince and cook, stirring and breaking it up with a wooden spoon, for about 6 mins until browned all over.",
+    "Stir in the tomato purée and cook for 1 min, mixing in well with the beef and vegetables. Tip in the chopped tomatoes. Fill each can half full with water to rinse out any tomatoes left in the can, and add to the pan. Add the honey and season to taste. Simmer for 20 mins.",
+    "Heat oven to 200C/180C fan/gas 6. To assemble the lasagne, ladle a little of the ragu sauce into the bottom of the roasting tin or casserole dish, spreading the sauce all over the base. Place 2 sheets of lasagne on top of the sauce overlapping to make it fit, then repeat with more sauce and another layer of pasta. Repeat with a further 2 layers of sauce and pasta, finishing with a layer of pasta.",
+    "Put the crème fraîche in a bowl and mix with 2 tbsp water to loosen it and make a smooth pourable sauce. Pour this over the top of the pasta, then top with the mozzarella. Sprinkle Parmesan over the top and bake for 25–30 mins until golden and bubbling. Serve scattered with basil, if you like."
+   ],
+   "ingredients": [
+    {
+     "name": "Olive Oil",
+     "quantityText": "1 tblsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tblsp"
+     },
+     "grams": 13.8
+    },
+    {
+     "name": "Bacon",
+     "quantityText": "2",
+     "category": "Proteins",
+     "amount": {
+      "value": 2,
+      "unit": ""
+     },
+     "grams": 50,
+     "food": {
+      "source": "usda",
+      "fdcId": 909136,
+      "description": "Stand-in food for \"Bacon\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 488,
+       "protein": 20,
+       "carbs": 33,
+       "fat": 29
+      }
+     }
+    },
+    {
+     "name": "Onion",
+     "quantityText": "1 finely chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "finely chopped"
+     },
+     "grams": 110,
+     "food": {
+      "source": "usda",
+      "fdcId": 984702,
+      "description": "Stand-in food for \"Onion\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 418,
+       "protein": 27,
+       "carbs": 41,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Celery",
+     "quantityText": "1 Stick",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "Stick"
+     },
+     "grams": 113,
+     "food": {
+      "source": "usda",
+      "fdcId": 930103,
+      "description": "Stand-in food for \"Celery\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 347,
+       "protein": 19,
+       "carbs": 42,
+       "fat": 12
+      }
+     }
+    },
+    {
+     "name": "Carrots",
+     "quantityText": "1 medium",
+     "category": "Produce",
+     "amount": {
+      "value": 1,
+      "unit": "medium"
+     },
+     "grams": 60,
+     "food": {
+      "source": "usda",
+      "fdcId": 956162,
+      "description": "Stand-in food for \"Carrots\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 427,
+       "protein": 29,
+       "carbs": 50,
+       "fat": 38
+      }
+     }
+    },
+    {
+     "name": "Garlic",
+     "quantityText": "2 cloves chopped",
+     "category": "Produce",
+     "amount": {
+      "value": 2,
+      "unit": "cloves chopped"
+     },
+     "grams": 6,
+     "food": {
+      "source": "usda",
+      "fdcId": 940510,
+      "description": "Stand-in food for \"Garlic\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 115,
+       "protein": 10,
+       "carbs": 13,
+       "fat": 4
+      }
+     }
+    },
+    {
+     "name": "Minced Beef",
+     "quantityText": "500g",
+     "category": "Proteins",
+     "amount": {
+      "value": 500,
+      "unit": "g"
+     },
+     "grams": 500,
+     "food": {
+      "source": "usda",
+      "fdcId": 971682,
+      "description": "Stand-in food for \"Minced Beef\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 569,
+       "protein": 4,
+       "carbs": 20,
+       "fat": 15
+      }
+     }
+    },
+    {
+     "name": "Tomato Puree",
+     "quantityText": "1 tbls",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": "tbls"
+     },
+     "grams": 15,
+     "food": {
+      "source": "usda",
+      "fdcId": 966418,
+      "description": "Stand-in food for \"Tomato Puree\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 230,
+       "protein": 4,
+       "carbs": 13,
+       "fat": 2
+      }
+     }
+    },
+    {
+     "name": "Chopped Tomatoes",
+     "quantityText": "800g",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 800,
+      "unit": "g"
+     },
+     "grams": 800,
+     "food": {
+      "source": "usda",
+      "fdcId": 934946,
+      "description": "Stand-in food for \"Chopped Tomatoes\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 480,
+       "protein": 1,
+       "carbs": 43,
+       "fat": 8
+      }
+     }
+    },
+    {
+     "name": "Honey",
+     "quantityText": "1 tblsp",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tblsp"
+     },
+     "grams": 21.3,
+     "food": {
+      "source": "usda",
+      "fdcId": 971814,
+      "description": "Stand-in food for \"Honey\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 524,
+       "protein": 20,
+       "carbs": 29,
+       "fat": 8
+      }
+     }
+    },
+    {
+     "name": "Lasagne Sheets",
+     "quantityText": "500g",
+     "category": "Grains & Carbs",
+     "amount": {
+      "value": 500,
+      "unit": "g"
+     },
+     "grams": 500,
+     "food": {
+      "source": "usda",
+      "fdcId": 943096,
+      "description": "Stand-in food for \"Lasagne Sheets\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 438,
+       "protein": 7,
+       "carbs": 0,
+       "fat": 10
+      }
+     }
+    },
+    {
+     "name": "Creme Fraiche",
+     "quantityText": "400ml",
+     "category": "Dairy",
+     "amount": {
+      "value": 400,
+      "unit": "ml"
+     },
+     "grams": 400,
+     "food": {
+      "source": "usda",
+      "fdcId": 980947,
+      "description": "Stand-in food for \"Creme Fraiche\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 585,
+       "protein": 20,
+       "carbs": 21,
+       "fat": 26
+      }
+     }
+    },
+    {
+     "name": "Mozzarella Balls",
+     "quantityText": "125g",
+     "category": "Dairy",
+     "amount": {
+      "value": 125,
+      "unit": "g"
+     },
+     "grams": 125,
+     "food": {
+      "source": "usda",
+      "fdcId": 991291,
+      "description": "Stand-in food for \"Mozzarella Balls\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 354,
+       "protein": 28,
+       "carbs": 37,
+       "fat": 32
+      }
+     }
+    },
+    {
+     "name": "Parmesan Cheese",
+     "quantityText": "50g",
+     "category": "Dairy",
+     "amount": {
+      "value": 50,
+      "unit": "g"
+     },
+     "grams": 50,
+     "food": {
+      "source": "usda",
+      "fdcId": 987452,
+      "description": "Stand-in food for \"Parmesan Cheese\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 465,
+       "protein": 11,
+       "carbs": 55,
+       "fat": 13
+      }
+     }
+    },
+    {
+     "name": "Basil Leaves",
+     "quantityText": "Topping",
+     "category": "Produce",
+     "negligible": true
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1674,
+     "protein": 33,
+     "carbs": 94,
+     "fat": 54
+    },
+    "matched": 13,
+    "counted": 14
+   }
+  },
+  {
+   "schemaVersion": 1,
+   "origin": {
+    "app": "recipe-swipe",
+    "id": "52920",
+    "url": "https://www.bbcgoodfood.com/recipes/3146682/chicken-marengo"
+   },
+   "name": "Chicken Marengo",
+   "description": "France · Chicken",
+   "tags": [
+    "France",
+    "Chicken"
+   ],
+   "servings": {
+    "count": 5,
+    "estimated": true
+   },
+   "minutes": 55,
+   "image": "https://www.themealdb.com/images/media/meals/qpxvuq1511798906.jpg",
+   "steps": [
+    "Heat the oil in a large flameproof casserole dish and stir-fry the mushrooms until they start to soften. Add the chicken legs and cook briefly on each side to colour them a little.",
+    "Pour in the passata, crumble in the stock cube and stir in the olives. Season with black pepper – you shouldn’t need salt. Cover and simmer for 40 mins until the chicken is tender. Sprinkle with parsley and serve with pasta and a salad, or mash and green veg, if you like."
+   ],
+   "ingredients": [
+    {
+     "name": "Olive Oil",
+     "quantityText": "1 tbs",
+     "category": "Condiments & Spices",
+     "amount": {
+      "value": 1,
+      "unit": "tbs"
+     },
+     "grams": 13.8
+    },
+    {
+     "name": "Mushrooms",
+     "quantityText": "300g",
+     "category": "Produce",
+     "amount": {
+      "value": 300,
+      "unit": "g"
+     },
+     "grams": 300,
+     "food": {
+      "source": "usda",
+      "fdcId": 909773,
+      "description": "Stand-in food for \"Mushrooms\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 548,
+       "protein": 26,
+       "carbs": 26,
+       "fat": 5
+      }
+     }
+    },
+    {
+     "name": "Chicken Legs",
+     "quantityText": "4",
+     "category": "Proteins",
+     "amount": {
+      "value": 4,
+      "unit": ""
+     },
+     "grams": 800,
+     "food": {
+      "source": "usda",
+      "fdcId": 906625,
+      "description": "Stand-in food for \"Chicken Legs\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 253,
+       "protein": 19,
+       "carbs": 44,
+       "fat": 21
+      }
+     }
+    },
+    {
+     "name": "Passata",
+     "quantityText": "500g",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 500,
+      "unit": "g"
+     },
+     "grams": 500,
+     "food": {
+      "source": "usda",
+      "fdcId": 903049,
+      "description": "Stand-in food for \"Passata\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 584,
+       "protein": 15,
+       "carbs": 4,
+       "fat": 14
+      }
+     }
+    },
+    {
+     "name": "Chicken Stock Cube",
+     "quantityText": "1",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 1,
+      "unit": ""
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 927196,
+      "description": "Stand-in food for \"Chicken Stock Cube\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 103,
+       "protein": 17,
+       "carbs": 6,
+       "fat": 24
+      }
+     }
+    },
+    {
+     "name": "Black Olives",
+     "quantityText": "100g",
+     "category": "Canned & Dry Goods",
+     "amount": {
+      "value": 100,
+      "unit": "g"
+     },
+     "grams": 100,
+     "food": {
+      "source": "usda",
+      "fdcId": 923758,
+      "description": "Stand-in food for \"Black Olives\" (test data, not USDA)",
+      "per100g": {
+       "kcal": 440,
+       "protein": 2,
+       "carbs": 37,
+       "fat": 34
+      }
+     }
+    },
+    {
+     "name": "Parsley",
+     "quantityText": "Chopped",
+     "category": "Produce"
+    }
+   ],
+   "nutritionSummary": {
+    "perServing": {
+     "kcal": 1426,
+     "protein": 65,
+     "carbs": 99,
+     "fat": 62
+    },
+    "matched": 5,
+    "counted": 7
+   }
+  }
+ ]
+}

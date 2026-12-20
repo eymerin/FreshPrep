@@ -11,7 +11,7 @@ import { persist } from 'zustand/middleware';
 import type { MealTime, StorageType } from '../types';
 import { format } from '../utils/dates';
 
-export type FeatureKey = 'shopping_list' | 'widget' | 'recipe_created';
+export type FeatureKey = 'shopping_list' | 'widget' | 'recipe_created' | 'recipe_imported';
 export type BatchOutcome = 'finished' | 'ate' | 'tossed' | 'expired';
 export type EatSource = 'app' | 'widget';
 
