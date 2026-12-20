@@ -5,8 +5,8 @@
 //   events.ts   FreshPrep records → Hub events (pure)
 //   index.ts    the outbox, and queueing FreshPrep's history into it
 //
-// App code never calls the Hub directly; it only goes through this folder. Nothing here
-// touches the network: connection.ts holds the Hub client (sign-in, sync, receiving recipes),
+// App code never calls the Hub directly; it only goes through this folder. Only
+// connection.ts touches the network (sign-in, sync, receiving recipes, all opt-in),
 // and receive.ts turns incoming recipes into FreshPrep recipes.
 
 import { useActivityStore } from '../../analytics/activity';
