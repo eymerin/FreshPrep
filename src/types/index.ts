@@ -65,6 +65,14 @@ export interface RecipeOrigin {
   url?: string;
 }
 
+/** Set on recipes that arrived from another app through the Hub. */
+export interface HubImport {
+  handoffId: string;
+  importedAt: number; // timestamp
+  /** recipeFingerprint() at import, so an undo can tell whether the recipe was edited since. */
+  fingerprint: string;
+}
+
 export type RecipeDetails = Partial<Pick<Recipe, 'steps' | 'image' | 'minutes'>>;
 
 export interface Recipe {
@@ -80,6 +88,9 @@ export interface Recipe {
   minutes?: number; // total cook time
   /** Where an imported recipe came from, for duplicate checks. */
   origin?: RecipeOrigin;
+  /** The sender estimated `serves` (shown as "est."). */
+  servesEstimated?: boolean;
+  hubImport?: HubImport;
   // standard recipes
   coreIngredients: Ingredient[];
   variants: RecipeVariant[];

@@ -46,3 +46,6 @@ android/app/src/main/assets/capacitor.plugins.json
 ux-audit/results/
 ux-audit/results-before/
 ux-audit/results-*/
+
+# Committed template for .env.local
+!.env.example

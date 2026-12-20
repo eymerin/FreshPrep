@@ -6,8 +6,8 @@
 //   index.ts    the outbox, and queueing FreshPrep's history into it
 //
 // App code never calls the Hub directly; it only goes through this folder. Nothing here
-// touches the network yet: the Hub client that drains the outbox comes with Hub phase 1,
-// along with a "Connect to Hub" setting. Until then nothing calls queueHubEvents().
+// touches the network: connection.ts holds the Hub client (sign-in, sync, receiving recipes),
+// and receive.ts turns incoming recipes into FreshPrep recipes.
 
 import { useActivityStore } from '../../analytics/activity';
 import { useAppStore } from '../../store';

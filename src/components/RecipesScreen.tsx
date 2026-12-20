@@ -2264,7 +2264,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                         {recipe.type === 'composed' ? `${recipe.slots?.length || 0} slot${(recipe.slots?.length || 0) !== 1 ? 's' : ''}` : `${recipe.coreIngredients.length} core ingredient${recipe.coreIngredients.length !== 1 ? 's' : ''}`}
                       </span>
                       {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/75">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
-                      <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
+                      <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4}${recipe.servesEstimated ? ' (est.)' : ''} meals`}</span>
                       {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                     </div>
                   </button>
@@ -2307,7 +2307,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                           {recipe.type === 'composed' ? `${recipe.slots?.length || 0} slot${(recipe.slots?.length || 0) !== 1 ? 's' : ''}` : `${recipe.coreIngredients.length} core ingredient${recipe.coreIngredients.length !== 1 ? 's' : ''}`}
                         </span>
                         {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/75">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
-                        <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4} meals`}</span>
+                        <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4}${recipe.servesEstimated ? ' (est.)' : ''} meals`}</span>
                         {recipe.type === 'composed' && (() => { const range = composedCalRange(recipe); if (!range) return null; return <span className="text-xs text-brand-accent-text">{range.min}–{range.max} cal</span>; })()}
                         {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                       </div>
@@ -2388,7 +2388,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       {/* Meta + arrow */}
                       <div className="flex items-center gap-3 shrink-0 ml-auto">
                         <span className="text-xs text-brand-muted/75">
-                          {recipe.type === 'composed' ? `${recipe.slots?.length ?? 0} slots` : `${recipe.serves ?? 4} meals`}
+                          {recipe.type === 'composed' ? `${recipe.slots?.length ?? 0} slots` : `${recipe.serves ?? 4}${recipe.servesEstimated ? ' est.' : ''} meals`}
                         </span>
                         {perMeal && linked < total && total > 0 && (
                           <span className="text-[10px] text-brand-muted/75">○ {linked}/{total}</span>
