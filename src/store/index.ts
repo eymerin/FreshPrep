@@ -5,7 +5,8 @@ import { SEED_RECIPES, SHELF_LIFE_DAYS } from '../data/seed';
 import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
 import { computeRecipeNutrientsPerServing } from '../utils/nutrition';
 import { cleanRecipeDetails } from '../utils/recipeDetails';
-import { track, trackDaily, BatchOutcome, EatSource } from '../analytics/activity';
+import { track, trackDaily, useActivityStore, BatchOutcome, EatSource } from '../analytics/activity';
+import { useEatUndo, type EatUndo } from './eatUndo';
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -38,6 +39,13 @@ function buildLibraryFromRecipes(recipes: Recipe[]): Record<string, FoodRecord> 
     }
   }
   return lib;
+}
+
+/** False once the meal was unscheduled, swapped or its batch removed: there is nothing left to restore. */
+export function canUndoEat(s: Pick<AppState, 'scheduledMeals' | 'preparedMeals' | 'eatenScheduledIds'>, offer: EatUndo): boolean {
+  return s.eatenScheduledIds.includes(offer.scheduledId)
+    && s.scheduledMeals.some((m) => m.id === offer.scheduledId && m.preparedMealId === offer.preparedMealId)
+    && s.preparedMeals.some((m) => m.id === offer.preparedMealId);
 }
 
 interface AppState {
@@ -107,6 +115,8 @@ interface AppState {
   eatenScheduledIds: string[];
   /** Marks a scheduled meal eaten and takes its serving, together and only once. `at` is when it was eaten (epoch ms). */
   eatScheduledMeal: (scheduledId: string, source?: EatSource, at?: number) => void;
+  /** Takes back the last meal marked eaten in the app, while that's still offered (see eatUndo.ts). */
+  undoEatScheduledMeal: () => void;
 
   // ── Recipes navigation ─────────────────────────────────────
   recipesSelectedId: string | null;
@@ -601,7 +611,8 @@ export const useAppStore = create<AppState>()(
     if (!slot || st.eatenScheduledIds.includes(id)) return;
     const batch = st.preparedMeals.find((m) => m.id === slot.preparedMealId);
     const eatenAt = Math.min(at ?? Date.now(), Date.now());
-    track({
+    const eatenDate = format(new Date(eatenAt));
+    const activityId = track({
       k: 'meal_eaten',
       batchId: slot.preparedMealId,
       recipeId: batch?.recipeId,
@@ -616,8 +627,39 @@ export const useAppStore = create<AppState>()(
       ),
       eatenScheduledIds: [...s.eatenScheduledIds, id],
       mealsEatenAllTime: s.mealsEatenAllTime + 1,
-      mealEatenDates: [...s.mealEatenDates, format(new Date(eatenAt))],
+      mealEatenDates: [...s.mealEatenDates, eatenDate],
     }));
+    // Widget taps are applied when the app opens, long after the tap, so only taps here offer undo.
+    if (source === 'app') {
+      useEatUndo.getState().setOffer({
+        scheduledId: id,
+        preparedMealId: slot.preparedMealId,
+        mealName: batch?.recipeName ?? 'Meal',
+        activityId,
+        eatenDate,
+        tookServing: (batch?.servingsRemaining ?? 0) > 0,
+      });
+    }
+  },
+  undoEatScheduledMeal: () => {
+    const { offer, setOffer } = useEatUndo.getState();
+    if (!offer) return;
+    if (canUndoEat(get(), offer)) {
+      set((s) => {
+        const dateIndex = s.mealEatenDates.lastIndexOf(offer.eatenDate);
+        return {
+          preparedMeals: s.preparedMeals.map((m) =>
+            m.id === offer.preparedMealId && offer.tookServing ? { ...m, servingsRemaining: m.servingsRemaining + 1 } : m
+          ),
+          eatenScheduledIds: s.eatenScheduledIds.filter((x) => x !== offer.scheduledId),
+          mealsEatenAllTime: Math.max(0, s.mealsEatenAllTime - 1),
+          mealEatenDates: s.mealEatenDates.filter((_, i) => i !== dateIndex),
+        };
+      });
+      useActivityStore.getState().remove(offer.activityId);
+    }
+    // Last, because clearing the offer is what lets the Hub hear about the meal.
+    setOffer(null);
   },
 
   recipesSelectedId: null,

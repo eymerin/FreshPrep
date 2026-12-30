@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import NotificationCenter from './NotificationCenter';
+import EatUndoSnackbar from './EatUndoSnackbar';
 import ReceivedNotice from './ReceivedNotice';
 import ProfileScreen from './ProfileScreen';
 import { useAppStore } from '../store';
@@ -275,6 +276,7 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
           <ReceivedNotice onView={viewReceived} onDismiss={closeReceivedNotice} />
           {children}
         </main>
+        <EatUndoSnackbar onUndone={focusPage} />
 
         {/* Mobile bottom nav — hidden on desktop. Main green (light) / deep green (dark) with white icons and labels, matching the top bar. */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-accent dark:bg-brand-raised border-t border-brand-muted/15">

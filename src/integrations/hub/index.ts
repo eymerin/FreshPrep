@@ -11,6 +11,7 @@
 
 import { useActivityStore } from '../../analytics/activity';
 import { useAppStore } from '../../store';
+import { useEatUndo } from '../../store/eatUndo';
 import { createOutbox, createRevisions, type KeyValueStore, type Outbox } from './contracts/index.ts';
 import { buildFreshPrepEvents } from './events';
 
@@ -27,10 +28,15 @@ export function hubOutbox(store: KeyValueStore = localStorage): Outbox {
  *
  * Run it before FreshPrep's activity log trims old entries (13 months or 6,000 entries,
  * whichever comes first); anything trimmed before it's queued can't be sent.
+ *
+ * A meal whose "Marked eaten" can still be undone is left as not eaten until the undo is gone,
+ * because the Hub has no event that takes a meal.eaten back. The next run queues it.
  */
 export function queueHubEvents(outbox: Outbox = hubOutbox(), now: Date = new Date(), revisions: KeyValueStore = localStorage): number {
-  const { events } = useActivityStore.getState();
-  const { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, eatenScheduledIds } = useAppStore.getState();
+  const { offer } = useEatUndo.getState();
+  const events = useActivityStore.getState().events.filter((e) => e.id !== offer?.activityId);
+  const { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, ...app } = useAppStore.getState();
+  const eatenScheduledIds = app.eatenScheduledIds.filter((id) => id !== offer?.scheduledId);
   const snap = { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, eatenScheduledIds };
   return outbox.enqueue(buildFreshPrepEvents(events, snap, now, createRevisions(revisions, REVISIONS_KEY)));
 }

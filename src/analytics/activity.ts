@@ -85,7 +85,10 @@ interface ActivityState {
   backfilled: boolean;
   dismissedTips: Record<string, number>;  // tip id → hidden until (epoch ms)
 
-  log: (e: NewActivityEvent, at?: number) => void;
+  /** Returns the new entry's id. */
+  log: (e: NewActivityEvent, at?: number) => string;
+  /** Takes back an entry whose action was undone. */
+  remove: (id: string) => void;
   // Logs a once-per-local-day event (app opens, feature use).
   logDaily: (e: Extract<NewActivityEvent, { k: 'app_open' } | { k: 'feature_used' }>) => void;
   importBackfill: (events: NewActivityEvent[], ats: number[]) => void;
@@ -108,7 +111,10 @@ export const useActivityStore = create<ActivityState>()(
           events: prune([...s.events, ev], now),
           trackingSince: s.trackingSince ?? now,
         }));
+        return ev.id;
       },
+
+      remove: (id) => set((s) => ({ events: s.events.filter((e) => e.id !== id) })),
 
       logDaily: (e) => {
         const today = format(new Date());
@@ -141,8 +147,8 @@ export const useActivityStore = create<ActivityState>()(
 );
 
 // Convenience for store actions and hooks outside React.
-export function track(e: NewActivityEvent, at?: number) {
-  useActivityStore.getState().log(e, at);
+export function track(e: NewActivityEvent, at?: number): string {
+  return useActivityStore.getState().log(e, at);
 }
 
 export function trackDaily(e: Extract<NewActivityEvent, { k: 'app_open' } | { k: 'feature_used' }>) {
