@@ -756,6 +756,8 @@ function DesktopWeeklyGrid({
   const preparedMeals      = useAppStore((s) => s.preparedMeals);
   const eatenScheduledIds  = useAppStore((s) => s.eatenScheduledIds);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
+  const consumeServing     = useAppStore((s) => s.consumeServing);
+  const markScheduledEaten = useAppStore((s) => s.markScheduledEaten);
   const today = format(new Date());
 
   return (
@@ -846,6 +848,15 @@ function DesktopWeeklyGrid({
                           {isEaten    && <span className="text-[11px] text-brand-accent-text font-medium">✓ Eaten</span>}
                           {isExpiring && <span className="text-[11px] text-amber-400 font-medium">! Expiring</span>}
                         </div>
+                      )}
+                      {isToday && !isEaten && (
+                        <button
+                          onClick={() => { consumeServing(meal.id); markScheduledEaten(scheduled.id); }}
+                          aria-label={`Mark ${meal.recipeName} as eaten`}
+                          className="mt-2 w-full min-h-[32px] text-xs font-medium rounded-lg border border-brand-accent/50 text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
+                        >
+                          Mark eaten
+                        </button>
                       )}
                     </div>
                   );
