@@ -1,6 +1,7 @@
 // Settings → Hub: connect FreshPrep to your Hub account so recipes sent from Recipe Swipe arrive
 // here and your prep and meals show up in the Hub. Hidden unless this build has Hub settings.
 import { useState, type FormEvent } from 'react';
+import { HUB_KEEPS, HUB_SENDS } from '../integrations/hub/sharing';
 import { connectToHub, disconnectFromHub, hubConfigured, syncWithHub, useHubStore, type LastSync } from '../integrations/hub/connection';
 
 function summary(s: LastSync): string {
@@ -71,8 +72,12 @@ export default function HubSettings() {
       ) : (
         <form onSubmit={connect} noValidate className="space-y-3">
           <p className="text-xs text-brand-muted/75">
-            Sign in with your Hub account to receive recipes from Recipe Swipe and send your prep and meals to the Hub.
+            Sign in with your Hub account to receive recipes from Recipe Swipe. FreshPrep also sends the Hub:
           </p>
+          <ul className="list-disc pl-4 space-y-1 text-xs text-brand-muted/75">
+            {HUB_SENDS.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+          <p className="text-xs text-brand-muted/75">{HUB_KEEPS}</p>
           <label className="block">
             <span className="block text-xs text-brand-muted/75 mb-1">Email</span>
             <input type="email" autoComplete="username" inputMode="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className={input} />

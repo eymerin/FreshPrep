@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useAppStore } from '../store';
 import { useActivityStore } from '../analytics/activity';
+import { hubConfigured, useHubStore } from '../integrations/hub/connection';
+import { EXPORT_NOTE, HUB_KEEPS, HUB_SENDS, privacyText } from '../integrations/hub/sharing';
 import { computeAnalytics, MEAL_TIMES, WEEKDAYS } from '../analytics/metrics';
 import { buildCoachTips, dataReadiness, CoachTab, CoachTip } from '../analytics/coach';
 import {
@@ -151,7 +153,7 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
   async function handleExport() {
     const payload = JSON.stringify({
       exportedAt: new Date().toISOString(),
-      note: 'FreshPrep activity history. Created on this device; FreshPrep has never uploaded it.',
+      note: EXPORT_NOTE,
       trackingSince: trackingSince ? new Date(trackingSince).toISOString() : null,
       events,
     }, null, 2);
@@ -409,6 +411,8 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
   const since = trackingSince
     ? new Date(trackingSince).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : null;
+  const connected = useHubStore((s) => !!s.email);
+  const words = privacyText(connected);
   return (
     <div>
       <SectionHead label="Your data" description="How these insights are made." />
@@ -416,19 +420,29 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
         <div className="flex gap-3">
           <Icon d={ICON.shield} size={18} className="text-brand-accent-text shrink-0 mt-0.5" />
           <div className="text-xs text-brand-muted/80 leading-relaxed space-y-1.5">
-            <p className="text-sm font-medium text-brand-muted">Your data stays on this device</p>
+            <p className="text-sm font-medium text-brand-muted">{words.title}</p>
             <p>
               FreshPrep records what you do in the app (preps, schedule changes, meals eaten, batches that expire) and
-              calculates these insights on your phone or computer. There's no account, no server and no analytics service.
-              Nothing is uploaded or shared.
+              calculates these insights on your phone or computer. There are no ads and no analytics service.
             </p>
+            {hubConfigured && (
+              <>
+                <p>{words.hub}</p>
+                <ul className="list-disc pl-4 space-y-1">
+                  {HUB_SENDS.map((line) => <li key={line}>{line}</li>)}
+                </ul>
+                <p>{HUB_KEEPS}</p>
+              </>
+            )}
             <p>
-              The one exception is nutrition search: when you tap Search USDA, the food name you typed is sent to the
-              USDA nutrition database. Nothing else goes with it.
+              When you tap Search USDA, the food name you typed is sent to the USDA nutrition database.
             </p>
+            {Capacitor.isNativePlatform() && (
+              <p>If your phone backs up apps to your Google account, FreshPrep's saved data may be in that backup.</p>
+            )}
             <p className="text-[11px] text-brand-muted/75">
               {eventCount} activity record{eventCount !== 1 ? 's' : ''}{since ? ` since ${since}` : ''}. Kept for up to 13 months.
-              Uninstalling the app or clearing browser data deletes them.
+              Uninstalling the app or clearing browser data deletes them from this device.
             </p>
           </div>
         </div>

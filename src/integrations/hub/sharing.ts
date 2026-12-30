@@ -1,0 +1,24 @@
+// What FreshPrep tells people about where their data goes. Keep every line true to the code:
+//   Hub    events.ts (what's sent) and receive.ts (recipes that arrive)
+//   USDA   utils/usda.ts
+//   phone  the saved stores, and allowBackup in AndroidManifest.xml
+// sharing.test.ts fails when events.ts starts sending a field these lines don't cover.
+
+export const HUB_SENDS = [
+  'Each prep: the recipe’s name, servings, date, and fridge or freezer',
+  'Each meal eaten: the recipe’s name, meal time, date, calories, protein, carbs and fat',
+  'Food that expired or was tossed: the recipe’s name and servings lost',
+  'Your planned meals for today and the next 7 days, with calories',
+  'Your goals: meals a week, calories, protein, carbs and fat',
+];
+
+export const HUB_KEEPS = 'This includes your past activity. Disconnecting stops it, but doesn’t delete what the Hub already has.';
+
+export function privacyText(connected: boolean): { title: string; hub: string } {
+  return connected
+    ? { title: 'Saved on this device, and shared with your Hub', hub: 'You’re connected to the Hub, so FreshPrep also sends it:' }
+    : { title: 'Your data is saved on this device', hub: 'Nothing goes to the Hub unless you connect it in Settings, or you’re signed in to the Hub app on this phone. Once connected, FreshPrep sends it:' };
+}
+
+/** Goes in the exported file, where it can't follow the connection: say what's true either way. */
+export const EXPORT_NOTE = 'FreshPrep activity history, created on this device. If FreshPrep was connected to the Hub, preps, meals and expired food in it were also sent there.';
