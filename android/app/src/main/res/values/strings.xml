@@ -5,6 +5,7 @@
     <string name="package_name">com.freshprep.app</string>
     <string name="custom_url_scheme">com.freshprep.app</string>
     <string name="widget_today_description">Today\'s planned meals. Tap the circle when you\'ve eaten one.</string>
+    <string name="widget_glance_name">Meals ready</string>
     <string name="widget_glance_description">Shows meals ready and your current streak</string>
     <string name="widget_shopping_description">Shopping list you can check off at the store</string>
     <string name="widget_today_name">Meals</string>
