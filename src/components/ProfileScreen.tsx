@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useAppStore } from '../store';
 import InsightsContent from './InsightsContent';
+import HubSettings from './HubSettings';
+import { hubConfigured } from '../integrations/hub/connection';
 import type { CoachTab } from '../analytics/coach';
 
 // ── Reusable sub-components ───────────────────────────────────
@@ -92,6 +94,7 @@ function SettingsTab() {
     { id: 'prep', label: 'Prep' },
     { id: 'app', label: 'App' },
     { id: 'notifications', label: 'Notifications' },
+    ...(hubConfigured ? [{ id: 'hub', label: 'Hub' }] : []),
   ];
 
   return (
@@ -196,6 +199,13 @@ function SettingsTab() {
           </div>
         </div>
       </div>
+
+      {/* Hub connection (only in builds with Hub settings) */}
+      {hubConfigured && (
+        <div className={`pt-4 border-t border-brand-muted/10 ${activeSection !== 'hub' ? 'lg:hidden' : ''}`}>
+          <HubSettings />
+        </div>
+      )}
 
       {/* Notification settings */}
       <div className={`space-y-4 pt-4 border-t border-brand-muted/10 ${activeSection !== 'notifications' ? 'lg:hidden' : ''}`}>

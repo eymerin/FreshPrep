@@ -1,0 +1,298 @@
+// Vendored from hub-contracts v1.0.0 (C:\dev\hub\packages\contracts\src\client.ts).
+// Do not edit here. Change the source, then run: node C:\dev\hub\scripts\vendor.mjs
+// The Hub client every app uses: sign in with the Hub account, send queued events, and send or
+// receive handoffs. No dependencies (plain fetch against Supabase's REST endpoints), so the same
+// code runs in Vite, Expo and, with types stripped, plain JavaScript.
+//
+// Each app keeps its own Hub session, separate from any account it already has (Recipe Swipe's
+// community account, Brobot's anonymous one). Nothing here runs on its own: the app decides
+// when to sync (on open, after a change, from a "Sync now" button).
+
+import { CONTRACTS_VERSION, type AppId, type KeyValueStore, type Outbox } from './index.ts';
+
+export type HubConfig = {
+  /** https://<ref>.supabase.co */
+  url: string;
+  /** The project's publishable key (never a secret key). */
+  publishableKey: string;
+  app: AppId;
+  appVersion?: string;
+  /** Where the session lives (localStorage, AsyncStorage-backed shim, ...). */
+  storage: KeyValueStore;
+  fetch?: typeof fetch;
+  now?: () => number;
+};
+
+export type HubSession = { accessToken: string; refreshToken: string; expiresAt: number; email: string };
+
+export type HandoffStatusName = 'pending' | 'delivered' | 'imported' | 'rejected' | 'undone';
+export type HandoffSummary = {
+  id: string;
+  from: AppId;
+  to: AppId;
+  kind: 'recipe' | 'reminder';
+  originId: string;
+  status: HandoffStatusName;
+  rejectReason: string | null;
+  importedRef: string | null;
+  undoRequested: boolean;
+  undoOutcome: 'removed' | 'kept' | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type IncomingHandoff = HandoffSummary & { payload: Record<string, unknown> };
+export type UndoRequest = { id: string; originId: string; kind: 'recipe' | 'reminder'; importedRef: string | null };
+
+export class HubError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = 'HubError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** True when the sender should show the item as already in the other app. */
+export function isInReceiver(s: Pick<HandoffSummary, 'status' | 'undoRequested' | 'undoOutcome'> | null | undefined): boolean {
+  if (!s) return false;
+  if (s.status === 'pending' || s.status === 'delivered') return true;
+  if (s.status === 'imported') return !s.undoRequested || s.undoOutcome === 'kept';
+  return false;
+}
+
+/** Supabase Auth's error codes, in words a person can act on. */
+export function hubAuthMessage(code: string, fallback: string): string {
+  switch (code) {
+    case 'invalid_credentials':
+      return 'That email and password don’t match your Hub account.';
+    case 'email_not_confirmed':
+      return 'Confirm your Hub account first: open the link in the email, then sign in.';
+    case 'over_request_rate_limit':
+      return 'Too many attempts. Wait a few minutes and try again.';
+    case 'network':
+      return 'Couldn’t reach the Hub. Check your connection.';
+    default:
+      return fallback || 'Couldn’t sign in to the Hub.';
+  }
+}
+
+export type ReceiveHandlers = {
+  /**
+   * Store an incoming handoff. Must be safe to call twice for the same handoff id (a lost ack
+   * means it is delivered again): return the existing local id in that case.
+   */
+  importItem(h: IncomingHandoff): Promise<{ ref: string } | { rejected: string }> | { ref: string } | { rejected: string };
+  /** The sender took it back after import. Remove it unless it has been edited here. */
+  undoItem(u: UndoRequest): Promise<'removed' | 'kept'> | 'removed' | 'kept';
+  /** The sender took it back while we were importing it: remove what was just stored. */
+  discard(ref: string, h: IncomingHandoff): Promise<void> | void;
+};
+
+export type ReceiveResult = { imported: number; rejected: number; undone: number; kept: number };
+export type EventSyncResult = { sent: number; rejected: number; remaining: number };
+
+const SESSION_KEY = (app: string) => `hub-session:${app}`;
+const REFRESH_MARGIN_S = 60;
+
+export function createHubClient(cfg: HubConfig) {
+  const doFetch = cfg.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const now = cfg.now ?? (() => Date.now());
+  const base = cfg.url.replace(/\/+$/, '');
+
+  const read = (): HubSession | null => {
+    try {
+      const raw = cfg.storage.getItem(SESSION_KEY(cfg.app));
+      return raw ? (JSON.parse(raw) as HubSession) : null;
+    } catch {
+      return null;
+    }
+  };
+  const write = (s: HubSession | null) => cfg.storage.setItem(SESSION_KEY(cfg.app), s ? JSON.stringify(s) : '');
+
+  async function request(path: string, init: { method: string; body?: unknown; token?: string }): Promise<{ status: number; data: Record<string, unknown> }> {
+    let res: Response;
+    try {
+      res = await doFetch(`${base}${path}`, {
+        method: init.method,
+        headers: {
+          apikey: cfg.publishableKey,
+          'Content-Type': 'application/json',
+          ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+          ...(path.startsWith('/functions/') ? { 'x-app-version': cfg.appVersion ?? '', 'x-contracts-version': CONTRACTS_VERSION } : {}),
+        },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      });
+    } catch {
+      throw new HubError('Couldn’t reach the Hub. Check your connection.', 0, 'network');
+    }
+    const text = await res.text();
+    let data: Record<string, unknown> = {};
+    try {
+      data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    } catch {
+      data = { error: text.slice(0, 200) };
+    }
+    return { status: res.status, data };
+  }
+
+  function sessionFrom(data: Record<string, unknown>, fallbackEmail: string): HubSession {
+    const user = (data.user ?? {}) as { email?: string; is_anonymous?: boolean };
+    if (user.is_anonymous) throw new HubError('The Hub needs an email account.', 403, 'anonymous');
+    const expiresIn = Number(data.expires_in) || 3600;
+    return {
+      accessToken: String(data.access_token),
+      refreshToken: String(data.refresh_token),
+      expiresAt: Number(data.expires_at) || Math.floor(now() / 1000) + expiresIn,
+      email: user.email ?? fallbackEmail,
+    };
+  }
+
+  async function refresh(s: HubSession): Promise<HubSession> {
+    const { status, data } = await request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refreshToken } });
+    if (status !== 200) {
+      write(null); // the refresh token is spent or revoked: sign in again
+      throw new HubError('Your Hub sign-in expired. Sign in again.', 401, 'session_expired');
+    }
+    const next = sessionFrom(data, s.email);
+    write(next);
+    return next;
+  }
+
+  async function token(force = false): Promise<string> {
+    const s = read();
+    if (!s) throw new HubError('Sign in to the Hub first.', 401, 'signed_out');
+    if (force || s.expiresAt - REFRESH_MARGIN_S <= now() / 1000) return (await refresh(s)).accessToken;
+    return s.accessToken;
+  }
+
+  /** POST to an edge function, refreshing the session once if the token was rejected. */
+  async function fn(name: string, body: unknown): Promise<Record<string, unknown>> {
+    let res = await request(`/functions/v1/${name}`, { method: 'POST', body, token: await token() });
+    if (res.status === 401) res = await request(`/functions/v1/${name}`, { method: 'POST', body, token: await token(true) });
+    if (res.status >= 200 && res.status < 300) return res.data;
+    const message = typeof res.data.error === 'string' ? res.data.error : `The Hub answered ${res.status}`;
+    throw new HubError(message, res.status, res.status === 401 ? 'signed_out' : 'hub_error');
+  }
+
+  const handoffs = (body: Record<string, unknown>) => fn('handoffs', { app: cfg.app, ...body });
+
+  async function inbox(): Promise<{ handoffs: IncomingHandoff[]; undos: UndoRequest[] }> {
+    const data = await handoffs({ action: 'inbox' });
+    return { handoffs: (data.handoffs as IncomingHandoff[]) ?? [], undos: (data.undos as UndoRequest[]) ?? [] };
+  }
+
+  return {
+    app: cfg.app,
+
+    session: read,
+    isSignedIn: () => read() !== null,
+
+    async signIn(email: string, password: string): Promise<HubSession> {
+      const { status, data } = await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email.trim(), password } });
+      if (status !== 200) {
+        const code = String(data.error_code ?? data.code ?? data.error ?? 'sign_in_failed');
+        const msg = String(data.msg ?? data.error_description ?? data.message ?? '');
+        throw new HubError(hubAuthMessage(code, msg), status, code);
+      }
+      const s = sessionFrom(data, email.trim());
+      write(s);
+      return s;
+    },
+
+    async signOut(): Promise<void> {
+      const s = read();
+      write(null);
+      if (s) await request('/auth/v1/logout?scope=local', { method: 'POST', token: s.accessToken }).catch(() => undefined);
+    },
+
+    /**
+     * Sends everything queued in the outbox, oldest first, in batches. Delivered and rejected
+     * events are both acknowledged (rejections show on the Hub's Connections screen, and a bad
+     * event must never block the queue). Stops at the first failure and leaves the rest queued.
+     */
+    async syncEvents(outbox: Outbox, opts: { batchSize?: number; maxBatches?: number } = {}): Promise<EventSyncResult> {
+      const size = Math.min(opts.batchSize ?? 100, 500);
+      let sent = 0;
+      let rejected = 0;
+      for (let i = 0; i < (opts.maxBatches ?? 50); i++) {
+        const batch = outbox.pending(size);
+        if (!batch.length) break;
+        const data = await fn('ingest-events', { events: batch });
+        const accepted = (data.accepted as string[]) ?? [];
+        const bad = ((data.rejected as { id?: string }[]) ?? []).map((r) => r.id).filter((id): id is string => !!id);
+        outbox.ack([...accepted, ...bad]);
+        sent += accepted.length;
+        rejected += bad.length;
+        if (accepted.length + bad.length === 0) break; // nothing acknowledged: don't spin
+      }
+      return { sent, rejected, remaining: outbox.size() };
+    },
+
+    // ── Sending ────────────────────────────────────────────────────────────────
+    async sendHandoff(h: { to: AppId; kind: 'recipe' | 'reminder'; originId: string; payload: unknown }) {
+      const data = await handoffs({ action: 'create', to: h.to, kind: h.kind, originId: h.originId, payload: h.payload });
+      return { handoff: data.handoff as HandoffSummary, duplicate: data.duplicate === true };
+    },
+    async undoHandoff(h: { to: AppId; originId: string }): Promise<HandoffSummary | null> {
+      return ((await handoffs({ action: 'undo', to: h.to, originId: h.originId })).handoff as HandoffSummary | null) ?? null;
+    },
+    async handoffStatuses(h: { to: AppId; originIds: string[] }): Promise<Record<string, HandoffSummary>> {
+      const out: Record<string, HandoffSummary> = {};
+      for (let i = 0; i < h.originIds.length; i += 500) {
+        const data = await handoffs({ action: 'status', to: h.to, originIds: h.originIds.slice(i, i + 500) });
+        Object.assign(out, data.statuses as Record<string, HandoffSummary>);
+      }
+      return out;
+    },
+
+    // ── Receiving ──────────────────────────────────────────────────────────────
+    inbox,
+
+    /** Pulls the inbox, imports or rejects each item, answers undos, and acknowledges it all. */
+    async receiveHandoffs(handlers: ReceiveHandlers): Promise<ReceiveResult> {
+      const result: ReceiveResult = { imported: 0, rejected: 0, undone: 0, kept: 0 };
+      const { handoffs: items, undos } = await inbox();
+
+      const acks: { id: string; outcome: 'imported' | 'rejected'; ref?: string; reason?: string }[] = [];
+      const refs = new Map<string, { ref: string; h: IncomingHandoff }>();
+      for (const h of items) {
+        let r: { ref: string } | { rejected: string };
+        try {
+          r = await handlers.importItem(h);
+        } catch (e) {
+          r = { rejected: `Couldn’t import: ${e instanceof Error ? e.message : String(e)}`.slice(0, 500) };
+        }
+        if ('ref' in r) {
+          acks.push({ id: h.id, outcome: 'imported', ref: r.ref });
+          refs.set(h.id, { ref: r.ref, h });
+        } else {
+          acks.push({ id: h.id, outcome: 'rejected', reason: r.rejected.slice(0, 500) || 'Rejected' });
+        }
+      }
+      for (let i = 0; i < acks.length; i += 200) {
+        const data = await handoffs({ action: 'ack', results: acks.slice(i, i + 200) });
+        for (const r of (data.results as { id: string; status: string }[]) ?? []) {
+          const mine = refs.get(r.id);
+          if (r.status === 'undone' && mine) {
+            await handlers.discard(mine.ref, mine.h); // taken back while we imported it
+            result.undone++;
+          } else if (r.status === 'imported') result.imported++;
+          else if (r.status === 'rejected') result.rejected++;
+        }
+      }
+
+      const answers: { id: string; outcome: 'removed' | 'kept' }[] = [];
+      for (const u of undos) answers.push({ id: u.id, outcome: await handlers.undoItem(u) });
+      for (let i = 0; i < answers.length; i += 200) await handoffs({ action: 'undo_ack', results: answers.slice(i, i + 200) });
+      for (const a of answers) {
+        if (a.outcome === 'removed') result.undone++;
+        else result.kept++;
+      }
+      return result;
+    },
+  };
+}
+
+export type HubClient = ReturnType<typeof createHubClient>;

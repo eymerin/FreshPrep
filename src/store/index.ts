@@ -50,6 +50,8 @@ interface AppState {
   /** Steps, photo URL and cook time. Empty values are removed rather than stored. */
   updateRecipeDetails: (id: string, details: RecipeDetails) => void;
   deleteRecipe: (id: string) => void;
+  /** Adds a recipe received through the Hub; library entries are only added, never overwritten. */
+  importHubRecipe: (recipe: Recipe, libraryAdds: Record<string, FoodRecord>) => void;
 
   addCoreIngredient: (recipeId: string, name: string, quantity: string, category?: string, nutrition?: IngredientNutrition) => void;
   updateCoreIngredient: (recipeId: string, ingId: string, name: string, quantity: string) => void;
@@ -226,6 +228,14 @@ export const useAppStore = create<AppState>()(
       preparedMeals: s.preparedMeals.filter((m) => m.recipeId !== id),
       recipesSelectedId: s.recipesSelectedId === id ? null : s.recipesSelectedId,
     }));
+  },
+
+  importHubRecipe: (recipe, libraryAdds) => {
+    set((s) => ({
+      recipes: [...s.recipes, recipe],
+      ingredientLibrary: { ...libraryAdds, ...s.ingredientLibrary },
+    }));
+    trackDaily({ k: 'feature_used', feature: 'recipe_imported' });
   },
 
   addCoreIngredient: (recipeId, name, quantity, category, nutrition) => {
