@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import { PreparedMeal, MealTime } from '../types';
+import { unscheduledServings } from '../utils/servings';
 import { formatDisplay, addDays, format, getDayLabel } from '../utils/dates';
 
 const MEAL_TIMES: MealTime[] = ['breakfast', 'lunch', 'snack', 'dinner'];
@@ -13,12 +14,12 @@ function getWeekDates(): string[] {
 // ── Schedule modal ────────────────────────────────────────────
 function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => void }) {
   const scheduledMeals = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const scheduleMeal = useAppStore((s) => s.scheduleMeal);
 
   const weekDates = getWeekDates();
 
-  const alreadyAssigned = scheduledMeals.filter((s) => s.preparedMealId === meal.id).length;
-  const servingsLeft = meal.servingsRemaining - alreadyAssigned;
+  const servingsLeft = unscheduledServings(meal, scheduledMeals, eatenScheduledIds);
 
   // Build list of unassigned slots (slots with no meal scheduled yet)
   const unassignedSlots: { date: string; mealTime: MealTime }[] = [];
@@ -95,7 +96,7 @@ type MealFilter = 'all' | 'fridge' | 'frozen' | 'expiring' | 'unscheduled';
 function MealCard({
   meal,
   viewMode,
-  assignedCount,
+  unassigned,
   onSchedule,
   onRemove,
   confirmRemoveId,
@@ -103,14 +104,13 @@ function MealCard({
 }: {
   meal: PreparedMeal;
   viewMode: 'card' | 'list';
-  assignedCount: number;
+  unassigned: number;
   onSchedule: () => void;
   // How the rest of the batch ended: eaten outside the schedule, or thrown out.
   onRemove: (outcome: 'ate' | 'tossed') => void;
   confirmRemoveId: string | null;
   setConfirmRemoveId: (id: string | null) => void;
 }) {
-  const unassigned = meal.servingsRemaining - assignedCount;
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
   const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
   const getExpirationDate  = useAppStore((s) => s.getExpirationDate);
@@ -308,6 +308,7 @@ function MealCard({
 export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string) => void } = {}) {
   const preparedMeals      = useAppStore((s) => s.preparedMeals);
   const scheduledMeals     = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds  = useAppStore((s) => s.eatenScheduledIds);
   const removePreparedMeal = useAppStore((s) => s.removePreparedMeal);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
   const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
@@ -342,9 +343,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     return s === 'expiring' || s === 'expired';
   });
 
-  function assignedCount(mealId: string) {
-    return scheduledMeals.filter((s) => s.preparedMealId === mealId).length;
-  }
+  const unscheduled = (m: PreparedMeal) => unscheduledServings(m, scheduledMeals, eatenScheduledIds);
 
   const sortedAll = [...available].sort((a, b) => {
     if (sortMode === 'urgency') {
@@ -359,10 +358,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   const fridgeCount      = available.filter((m) => m.storage === 'refrigerated').length;
   const frozenCount      = available.filter((m) => m.storage === 'frozen').length;
   const expiringCount    = expiringSoon.length;
-  const unscheduledCount = available.filter((m) => {
-    const assigned = assignedCount(m.id);
-    return m.servingsRemaining - assigned > 0;
-  }).length;
+  const unscheduledCount = available.filter((m) => unscheduled(m) > 0).length;
 
   const filterChips: { id: MealFilter; label: string; count: number }[] = [
     { id: 'all',         label: 'All',         count: available.length },
@@ -377,7 +373,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     if (f === 'fridge')      return m.storage === 'refrigerated';
     if (f === 'frozen')      return m.storage === 'frozen';
     if (f === 'expiring')    return expiringSoon.includes(m);
-    if (f === 'unscheduled') return m.servingsRemaining - assignedCount(m.id) > 0;
+    if (f === 'unscheduled') return unscheduled(m) > 0;
     return true;
   };
   const mobileFiltered = activeFilters.length === 0
@@ -395,8 +391,8 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     if (freshnessFilter === 'fresh' && freshness !== 'fresh') return false;
     if (freshnessFilter === 'expiring' && freshness !== 'expiring') return false;
     if (freshnessFilter === 'expired' && freshness !== 'expired') return false;
-    if (scheduleFilter === 'unscheduled' && !(m.servingsRemaining - assignedCount(m.id) > 0)) return false;
-    if (scheduleFilter === 'scheduled' && m.servingsRemaining - assignedCount(m.id) > 0) return false;
+    if (scheduleFilter === 'unscheduled' && unscheduled(m) === 0) return false;
+    if (scheduleFilter === 'scheduled' && unscheduled(m) > 0) return false;
     return true;
   });
 
@@ -409,7 +405,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
           {([
             { label: 'Meals',       value: available.length },
             { label: 'Servings',    value: available.reduce((n, m) => n + m.servingsRemaining, 0) },
-            { label: 'Unscheduled', value: available.reduce((n, m) => n + Math.max(0, m.servingsRemaining - assignedCount(m.id)), 0), filter: 'unscheduled' as MealFilter },
+            { label: 'Unscheduled', value: available.reduce((n, m) => n + unscheduled(m), 0), filter: 'unscheduled' as MealFilter },
           ]).map((stat) => {
             const highlight = stat.filter && stat.value > 0;
             const body = (
@@ -417,12 +413,12 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <span className={`block text-[28px] leading-none font-bold tracking-tight tabular-nums ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted'}`}>
                   {stat.value}
                 </span>
-                <span className={`block mt-1.5 text-[11px] font-semibold uppercase tracking-wider ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted/80'}`}>
+                <span className={`block mt-1.5 text-[11px] font-semibold uppercase tracking-normal min-[380px]:tracking-wider ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted/80'}`}>
                   {stat.label}
                 </span>
               </>
             );
-            const tile = `rounded-xl px-3.5 py-3 text-left ${highlight ? 'bg-brand-accent dark:bg-brand-raised' : 'bg-brand-raised dark:bg-brand-surface'}`;
+            const tile = `rounded-xl px-2.5 min-[380px]:px-3.5 py-3 text-left ${highlight ? 'bg-brand-accent dark:bg-brand-raised' : 'bg-brand-raised dark:bg-brand-surface'}`;
             return highlight ? (
               <button key={stat.label} onClick={() => setActiveFilters([stat.filter!])} className={`${tile} hover:opacity-90 transition-opacity`}>
                 {body}
@@ -565,8 +561,8 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 key={meal.id}
                 meal={meal}
                 viewMode={viewMode}
-                assignedCount={assignedCount(meal.id)}
-                onSchedule={() => assignedCount(meal.id) < meal.servingsRemaining && setSchedulingMeal(meal)}
+                unassigned={unscheduled(meal)}
+                onSchedule={() => unscheduled(meal) > 0 && setSchedulingMeal(meal)}
                 onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
                 confirmRemoveId={confirmRemoveId}
                 setConfirmRemoveId={setConfirmRemoveId}
@@ -587,8 +583,8 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                   key={meal.id}
                   meal={meal}
                   viewMode="card"
-                  assignedCount={assignedCount(meal.id)}
-                  onSchedule={() => assignedCount(meal.id) < meal.servingsRemaining && setSchedulingMeal(meal)}
+                  unassigned={unscheduled(meal)}
+                  onSchedule={() => unscheduled(meal) > 0 && setSchedulingMeal(meal)}
                   onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
                   confirmRemoveId={confirmRemoveId}
                   setConfirmRemoveId={setConfirmRemoveId}
