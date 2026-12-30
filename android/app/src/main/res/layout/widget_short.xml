@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One line, for widgets under 100dp tall -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetRoot"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp">
+
+    <ImageView
+        style="@style/WidgetIcon"
+        android:contentDescription="@string/app_name" />
+
+    <TextView
+        android:id="@+id/widget_line"
+        style="@style/WidgetText.Main" />
+
+    <TextView
+        android:id="@+id/widget_line_detail"
+        style="@style/WidgetText.Detail" />
+
+</LinearLayout>

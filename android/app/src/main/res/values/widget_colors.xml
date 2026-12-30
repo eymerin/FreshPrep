@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark palette (widgets use dark regardless of system): Radix sageDark / greenDark / amberDark, raised = green 12 (#193B2D), as in src/index.css -->
-    <color name="widget_bg">#202221</color>
-    <color name="widget_surface">#272A29</color>
-    <color name="widget_raised">#193B2D</color>
-    <color name="widget_accent">#30A46C</color>
-    <color name="widget_warm">#FFC53D</color>
-    <color name="widget_text">#ADB5B2</color>
-    <color name="widget_text_sec">#717D79</color>
-    <color name="widget_eaten">#30A46C</color>
+    <!-- Light palette, as in src/index.css. Dark is in values-night. Text pairs are at least 4.5:1 on widget_bg. -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_raised">#DAF0DA</color>
+    <color name="widget_accent">#167827</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_warm">#9A5A00</color>
+    <color name="widget_text">#1A211E</color>
+    <color name="widget_text_sec">#5F6563</color>
 </resources>

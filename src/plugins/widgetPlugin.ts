@@ -1,27 +1,24 @@
 import { registerPlugin } from '@capacitor/core';
 
 export interface WidgetPayload {
-  todayMealsJson: string;    // [{mealTime, name, eaten, scheduledId}]
+  mealsByDateJson: string;   // buildMealsByDate()
   inventoryCount: number;
   streak: number;
 }
 
-export interface ShoppingItem {
-  key: string;
-  name: string;
-  quantity: string;
-  grabbed: boolean;
-}
-
-export interface WidgetSyncResult {
-  pendingEatenIds: string[];    // scheduled meal IDs marked eaten from widget
-  grabbedKeys: string[];        // shopping item keys checked from widget
+export interface WidgetPending {
+  /** Scheduled meal id → when it was tapped (epoch ms). */
+  pendingEaten: Record<string, number>;
+  /** Shopping item key → checked or not, as last set on the widget. */
+  shoppingChanges: Record<string, boolean>;
 }
 
 export interface FreshPrepWidgetPlugin {
   updateWidgetData(data: WidgetPayload): Promise<void>;
   updateShoppingList(data: { itemsJson: string }): Promise<void>;
-  syncFromWidget(): Promise<WidgetSyncResult>;
+  /** Reads what was tapped on the widgets. It stays queued until clearApplied. */
+  syncFromWidget(): Promise<WidgetPending>;
+  clearApplied(applied: { eatenIds: string[]; shoppingChanges: Record<string, boolean> }): Promise<void>;
 }
 
 const FreshPrepWidget = registerPlugin<FreshPrepWidgetPlugin>('FreshPrepWidget');

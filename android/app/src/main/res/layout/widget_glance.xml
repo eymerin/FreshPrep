@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/glance_root"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="horizontal"
-    android:padding="12dp"
+    android:clipToOutline="true"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
     android:gravity="center_vertical">
 
     <!-- Meals ready -->
@@ -29,11 +31,11 @@
             android:layout_height="wrap_content"
             android:text="meals ready"
             android:textColor="@color/widget_text_sec"
-            android:textSize="10sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Divider — explicit start/end margins, compatible with API 22+ -->
-    <View
+    <!-- Divider. An ImageView because widgets can't contain a plain View. -->
+    <ImageView
         android:layout_width="1dp"
         android:layout_height="32dp"
         android:layout_marginStart="8dp"
@@ -61,7 +63,7 @@
             android:layout_height="wrap_content"
             android:text="week streak"
             android:textColor="@color/widget_text_sec"
-            android:textSize="10sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
 </LinearLayout>

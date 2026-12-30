@@ -100,7 +100,8 @@ interface AppState {
   calendarSubTab: 'daily' | 'weekly';
   setCalendarSubTab: (tab: 'daily' | 'weekly') => void;
   eatenScheduledIds: string[];
-  markScheduledEaten: (scheduledId: string, source?: EatSource) => void;
+  /** Marks a scheduled meal eaten and takes its serving, together and only once. `at` is when it was eaten (epoch ms). */
+  eatScheduledMeal: (scheduledId: string, source?: EatSource, at?: number) => void;
 
   // ── Recipes navigation ─────────────────────────────────────
   recipesSelectedId: string | null;
@@ -125,7 +126,6 @@ interface AppState {
   // ── Prep ───────────────────────────────────────────────────
   preparedMeals: PreparedMeal[];
   logPrepEvent: (event: PrepEvent) => void;
-  consumeServing: (mealId: string) => void;
   // outcome: how a batch with servings left ended. Ignored when it is used up.
   removePreparedMeal: (mealId: string, outcome?: 'ate' | 'tossed') => void;
 
@@ -545,23 +545,29 @@ export const useAppStore = create<AppState>()(
   calendarSubTab: 'daily',
   setCalendarSubTab: (tab) => set({ calendarSubTab: tab }),
   eatenScheduledIds: [],
-  markScheduledEaten: (id, source = 'app') => {
+  eatScheduledMeal: (id, source = 'app', at) => {
     const st = get();
     const slot = st.scheduledMeals.find((m) => m.id === id);
-    const batch = slot ? st.preparedMeals.find((m) => m.id === slot.preparedMealId) : undefined;
+    // Taps can arrive twice, or from both the widget and the app: one meal is one serving.
+    if (!slot || st.eatenScheduledIds.includes(id)) return;
+    const batch = st.preparedMeals.find((m) => m.id === slot.preparedMealId);
+    const eatenAt = Math.min(at ?? Date.now(), Date.now());
     track({
       k: 'meal_eaten',
-      batchId: slot?.preparedMealId,
+      batchId: slot.preparedMealId,
       recipeId: batch?.recipeId,
-      date: slot?.date,
-      mealTime: slot?.mealTime,
+      date: slot.date,
+      mealTime: slot.mealTime,
       source,
-    });
+    }, eatenAt);
     if (source === 'widget') trackDaily({ k: 'feature_used', feature: 'widget' });
     set((s) => ({
+      preparedMeals: s.preparedMeals.map((m) =>
+        m.id === slot.preparedMealId ? { ...m, servingsRemaining: Math.max(0, m.servingsRemaining - 1) } : m
+      ),
       eatenScheduledIds: [...s.eatenScheduledIds, id],
       mealsEatenAllTime: s.mealsEatenAllTime + 1,
-      mealEatenDates: [...s.mealEatenDates, format(new Date())],
+      mealEatenDates: [...s.mealEatenDates, format(new Date(eatenAt))],
     }));
   },
 
@@ -728,14 +734,6 @@ export const useAppStore = create<AppState>()(
       prepEventDates: s.prepEventDates.includes(today) ? s.prepEventDates : [...s.prepEventDates, today],
     }));
 
-  },
-
-  consumeServing: (mealId) => {
-    set((s) => ({
-      preparedMeals: s.preparedMeals.map((m) =>
-        m.id === mealId ? { ...m, servingsRemaining: Math.max(0, m.servingsRemaining - 1) } : m
-      ),
-    }));
   },
 
   removePreparedMeal: (mealId, outcome) => {

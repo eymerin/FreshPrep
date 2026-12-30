@@ -676,7 +676,7 @@ All state lives in a single Zustand store, persisted to localStorage (`freshprep
 | `eatenScheduledIds` | `string[]` | IDs of scheduled meals marked eaten |
 | `onboardingComplete` | `boolean` | Whether onboarding has been completed |
 | `userPrefs` | `UserPrefs \| null` | Preferences from onboarding |
-| `mealsEatenAllTime` | `number` | Running total — increments on `markScheduledEaten` |
+| `mealsEatenAllTime` | `number` | Running total — increments on `eatScheduledMeal` |
 | `prepSessionsLogged` | `number` | Running total — increments on `logPrepEvent` and `markPrepComplete` |
 | `mealEatenDates` | `string[]` | YYYY-MM-DD appended per meal eaten; may duplicate within a day |
 | `insightsTipSeen` | `boolean` | Whether the header tooltip has been shown and dismissed |
@@ -691,10 +691,11 @@ All state lives in a single Zustand store, persisted to localStorage (`freshprep
 
 ### Side Effects
 
-**`markScheduledEaten(id)`**
+**`eatScheduledMeal(id, source, at)`** — does nothing if the meal is already eaten or no longer scheduled
+- Takes one serving off the meal's batch
 - Appends `id` to `eatenScheduledIds`
 - Increments `mealsEatenAllTime` by 1
-- Appends `format(new Date())` to `mealEatenDates`
+- Appends the date it was eaten to `mealEatenDates` (the day of the tap, for a widget mark applied later)
 
 **`logPrepEvent(event)`**
 - Creates `PreparedMeal` from event

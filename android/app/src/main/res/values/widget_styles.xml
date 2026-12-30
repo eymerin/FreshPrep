@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="widget_radius">16dp</dimen>
+
+    <!-- Shared by the widgets and their previews -->
+    <style name="WidgetRoot">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_bg</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="WidgetHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+    <style name="WidgetIcon">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:src">@mipmap/ic_launcher</item>
+    </style>
+    <style name="WidgetText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/widget_text</item>
+    </style>
+    <style name="WidgetText.Main">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="WidgetText.Row">
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="WidgetText.RowDone">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/widget_text_sec</item>
+    </style>
+    <style name="WidgetText.Detail">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:maxWidth">140dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/widget_text_sec</item>
+    </style>
+    <style name="WidgetText.Count">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/widget_accent</item>
+    </style>
+    <style name="WidgetRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+    <!-- 24dp circle inside a 48dp target -->
+    <style name="WidgetCheck">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:src">@drawable/widget_check_off</item>
+    </style>
+    <style name="WidgetCheck.Done">
+        <item name="android:src">@drawable/widget_check_on</item>
+    </style>
+</resources>

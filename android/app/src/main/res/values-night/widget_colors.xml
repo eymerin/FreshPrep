@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Radix sageDark / greenDark / amberDark, raised = green 12, as in src/index.css -->
+    <color name="widget_bg">#202221</color>
+    <color name="widget_raised">#193B2D</color>
+    <color name="widget_accent">#3DD68C</color>
+    <color name="widget_on_accent">#101211</color>
+    <color name="widget_warm">#FFCA16</color>
+    <color name="widget_text">#ECEEED</color>
+    <color name="widget_text_sec">#ADB5B2</color>
+</resources>

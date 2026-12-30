@@ -1,53 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:orientation="vertical"
-    android:padding="10dp">
+    android:id="@android:id/background"
+    style="@style/WidgetRoot"
+    android:clipToOutline="true">
 
-    <!-- Header -->
     <LinearLayout
-        android:id="@+id/shopping_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="8dp">
+        style="@style/WidgetHeader">
+
+        <ImageView
+            style="@style/WidgetIcon"
+            android:contentDescription="@string/app_name" />
+
         <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Shopping List"
-            android:textColor="@color/widget_text"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:id="@+id/widget_title"
+            style="@style/WidgetText.Main"
+            android:text="@string/widget_shopping_name" />
+
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Open app →"
-            android:textColor="@color/widget_accent"
-            android:textSize="10sp" />
+            android:id="@+id/widget_count"
+            style="@style/WidgetText.Count" />
     </LinearLayout>
 
-    <!-- Items list -->
     <ListView
-        android:id="@+id/shopping_list"
+        android:id="@+id/widget_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:divider="@null"
-        android:dividerHeight="0dp" />
+        android:dividerHeight="0dp"
+        android:visibility="gone" />
 
-    <!-- Empty state -->
+    <!-- Shown instead of the list when there is nothing to list -->
     <TextView
-        android:id="@+id/shopping_empty"
+        android:id="@+id/widget_message"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:gravity="center"
-        android:text="No items in plan"
-        android:textColor="@color/widget_text_sec"
-        android:textSize="12sp" />
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:text="@string/widget_shopping_empty"
+        android:textColor="@color/widget_text"
+        android:textSize="14sp" />
 
 </LinearLayout>

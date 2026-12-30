@@ -373,17 +373,11 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const scheduledMeals = useAppStore((s) => s.scheduledMeals);
   const preparedMeals = useAppStore((s) => s.preparedMeals);
   const unscheduleMeal = useAppStore((s) => s.unscheduleMeal);
-  const consumeServing = useAppStore((s) => s.consumeServing);
   const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
-  const markScheduledEaten = useAppStore((s) => s.markScheduledEaten);
+  const eatScheduledMeal = useAppStore((s) => s.eatScheduledMeal);
   const [assignTarget, setAssignTarget] = useState<MealTime | null>(null);
   const [swapTarget, setSwapTarget] = useState<string | null>(null);
   const today = format(new Date());
-
-  function markEaten(scheduledId: string, preparedMealId: string) {
-    consumeServing(preparedMealId);
-    markScheduledEaten(scheduledId);
-  }
 
   const mealsEatenAllTime  = useAppStore((s) => s.mealsEatenAllTime);
   const prepSessionsLogged = useAppStore((s) => s.prepSessionsLogged);
@@ -458,7 +452,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                   ) : (
                     <div className="flex gap-2 mt-3">
                       <button
-                        onClick={() => markEaten(scheduled.id, meal.id)}
+                        onClick={() => eatScheduledMeal(scheduled.id)}
                         className="flex-1 text-xs py-1.5 bg-brand-accent text-white rounded-lg hover:bg-brand-accent/80 transition-colors font-medium"
                       >
                         Mark as Eaten
@@ -756,8 +750,7 @@ function DesktopWeeklyGrid({
   const preparedMeals      = useAppStore((s) => s.preparedMeals);
   const eatenScheduledIds  = useAppStore((s) => s.eatenScheduledIds);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
-  const consumeServing     = useAppStore((s) => s.consumeServing);
-  const markScheduledEaten = useAppStore((s) => s.markScheduledEaten);
+  const eatScheduledMeal   = useAppStore((s) => s.eatScheduledMeal);
   const today = format(new Date());
 
   return (
@@ -851,7 +844,7 @@ function DesktopWeeklyGrid({
                       )}
                       {isToday && !isEaten && (
                         <button
-                          onClick={() => { consumeServing(meal.id); markScheduledEaten(scheduled.id); }}
+                          onClick={() => eatScheduledMeal(scheduled.id)}
                           aria-label={`Mark ${meal.recipeName} as eaten`}
                           className="mt-2 w-full min-h-[32px] text-xs font-medium rounded-lg border border-brand-accent/50 text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
                         >

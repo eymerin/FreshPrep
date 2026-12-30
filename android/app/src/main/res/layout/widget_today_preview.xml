@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample content for the widget picker (Android 12 and later) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetRoot"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        style="@style/WidgetHeader">
+
+        <ImageView
+            style="@style/WidgetIcon"
+            android:contentDescription="@string/app_name" />
+
+        <TextView
+            style="@style/WidgetText.Main"
+            android:text="@string/widget_today_name" />
+
+        <TextView
+            style="@style/WidgetText.Count"
+            android:text="2 left" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/WidgetRow">
+
+        <ImageView
+            style="@style/WidgetCheck.Done"
+            android:contentDescription="@null" />
+
+        <TextView
+            style="@style/WidgetText.RowDone"
+            android:text="Overnight oats" />
+
+        <TextView
+            style="@style/WidgetText.Detail"
+            android:text="Breakfast · 320 cal" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/WidgetRow">
+
+        <ImageView
+            style="@style/WidgetCheck"
+            android:contentDescription="@null" />
+
+        <TextView
+            style="@style/WidgetText.Row"
+            android:text="Turkey chili" />
+
+        <TextView
+            style="@style/WidgetText.Detail"
+            android:text="Lunch · 450 cal" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/WidgetRow">
+
+        <ImageView
+            style="@style/WidgetCheck"
+            android:contentDescription="@null" />
+
+        <TextView
+            style="@style/WidgetText.Row"
+            android:text="Salmon rice bowl" />
+
+        <TextView
+            style="@style/WidgetText.Detail"
+            android:text="Dinner · 540 cal" />
+    </LinearLayout>
+</LinearLayout>

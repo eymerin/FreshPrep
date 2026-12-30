@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row"
+    style="@style/WidgetRow">
+
+    <ImageView
+        android:id="@+id/row_check"
+        style="@style/WidgetCheck" />
+
+    <TextView
+        android:id="@+id/row_name"
+        style="@style/WidgetText.Row" />
+
+    <TextView
+        android:id="@+id/row_detail"
+        style="@style/WidgetText.Detail" />
+</LinearLayout>

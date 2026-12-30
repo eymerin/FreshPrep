@@ -24,34 +24,41 @@
 
         </activity>
 
-        <!-- Today's Schedule widget -->
+        <!-- Meals widget. Clock and time zone changes redraw it, so it shows the right day. -->
         <receiver
             android:name=".TodayWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_today_description">
+            android:label="@string/widget_today_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_info" />
         </receiver>
 
-        <!-- Widget action receiver (mark eaten + toggle shopping) -->
+        <!-- Shopping widget taps -->
         <receiver
             android:name=".WidgetActionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.freshprep.app.ACTION_MARK_EATEN" />
-                <action android:name="com.freshprep.app.ACTION_TOGGLE_SHOPPING" />
-            </intent-filter>
-        </receiver>
+            android:exported="false" />
+
+        <!-- Meals widget taps. A list row can only have one kind of click, so this invisible
+             activity either marks a meal eaten or opens the app, then closes. -->
+        <activity
+            android:name=".WidgetClickActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- Shopping List widget -->
         <receiver
             android:name=".ShoppingWidgetProvider"
             android:exported="true"
-            android:label="@string/widget_shopping_description">
+            android:label="@string/widget_shopping_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -59,12 +66,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_shopping_info" />
         </receiver>
-
-        <!-- RemoteViewsService for shopping list items -->
-        <service
-            android:name=".ShoppingWidgetService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <!-- Quick Glance widget -->
         <receiver

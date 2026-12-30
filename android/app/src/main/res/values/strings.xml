@@ -4,7 +4,25 @@
     <string name="title_activity_main">FreshPrep</string>
     <string name="package_name">com.freshprep.app</string>
     <string name="custom_url_scheme">com.freshprep.app</string>
-    <string name="widget_today_description">Shows today\'s scheduled meals at a glance</string>
+    <string name="widget_today_description">Today\'s planned meals. Tap the circle when you\'ve eaten one.</string>
     <string name="widget_glance_description">Shows meals ready and your current streak</string>
     <string name="widget_shopping_description">Shopping list you can check off at the store</string>
+    <string name="widget_today_name">Meals</string>
+    <string name="widget_shopping_name">Shopping list</string>
+    <string name="widget_all_eaten">All eaten</string>
+    <string name="widget_meals_none">Nothing planned today. Tap to plan a meal.</string>
+    <string name="widget_meals_none_short">Nothing planned</string>
+    <string name="widget_meals_no_data">Open FreshPrep to load today\'s meals.</string>
+    <string name="widget_meals_error">Couldn\'t load your meals. Tap to open FreshPrep.</string>
+    <string name="widget_open_app">Open FreshPrep</string>
+    <string name="widget_mark_eaten">Mark %1$s as eaten</string>
+    <string name="widget_eaten">%1$s, eaten</string>
+    <string name="widget_shopping_empty">Nothing to buy yet. Plan a meal in FreshPrep to fill this list.</string>
+    <string name="widget_shopping_empty_short">Nothing to buy</string>
+    <string name="widget_shopping_done">All checked off</string>
+    <string name="widget_left">%1$d left</string>
+    <string name="widget_left_to_buy">%1$d left to buy</string>
+    <string name="widget_calories">%1$d cal</string>
+    <string name="widget_checked">Checked</string>
+    <string name="widget_not_checked">Not checked</string>
 </resources>
