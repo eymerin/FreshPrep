@@ -94,4 +94,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To sign in through the Hub app when it's on this phone. -->
+    <queries>
+        <package android:name="com.eymerin.hub" />
+    </queries>
 </manifest>

@@ -9,6 +9,7 @@ import android.webkit.WebSettings;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
 
+import com.eymerin.hublink.HubLinkPlugin;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -17,6 +18,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Register plugins before super.onCreate() initialises the bridge
         registerPlugin(WidgetPlugin.class);
+        registerPlugin(HubLinkPlugin.class);
 
         super.onCreate(savedInstanceState);
         matchBars(getResources().getConfiguration());
