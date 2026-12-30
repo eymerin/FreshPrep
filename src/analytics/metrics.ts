@@ -1,6 +1,7 @@
 // Pure functions that turn the activity log + current app state into metrics.
 // No React, no storage: easy to reason about and to test in isolation.
 
+import { unscheduledServings } from '../utils/servings';
 import type { ActivityEvent } from './activity';
 import type { MealTime, PreparedMeal, ScheduledMeal, UserPrefs, NotificationSettings, StorageType } from '../types';
 import { SHELF_LIFE_DAYS } from '../data/seed';
@@ -15,6 +16,7 @@ export interface Snapshot {
   events: ActivityEvent[];
   preparedMeals: PreparedMeal[];
   scheduledMeals: ScheduledMeal[];
+  eatenScheduledIds: string[];
   mealEatenDates: string[];
   userPrefs: UserPrefs | null;
   notificationSettings: NotificationSettings;
@@ -263,10 +265,10 @@ export function computeThisWeek(snap: Snapshot): ThisWeek {
   const servings = available.reduce((n, m) => n + m.servingsRemaining, 0);
   const perDay = target / 7;
   const coverageDays = servings > 0 ? Math.round(servings / perDay) : 0;
-  const assigned = (id: string) => snap.scheduledMeals.filter((s) => s.preparedMealId === id && s.date >= today).length;
+  const upcoming = snap.scheduledMeals.filter((s) => s.date >= today);
   const expiringUnscheduled = available.reduce((n, m) => {
     const left = differenceInDays(addDays(parseISO(m.prepDate), SHELF_LIFE_DAYS[m.storage]), snap.now);
-    return left >= 0 && left <= 1 ? n + Math.max(0, m.servingsRemaining - assigned(m.id)) : n;
+    return left >= 0 && left <= 1 ? n + unscheduledServings(m, upcoming, snap.eatenScheduledIds) : n;
   }, 0);
   return {
     eaten: snap.mealEatenDates.filter((d) => week.includes(d)).length,

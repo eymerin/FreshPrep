@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAppStore } from '../store';
 import { MealTime, PreparedMeal, NutrientInfo } from '../types';
+import { unscheduledServings } from '../utils/servings';
 import { addDays, computeWeekStreak, format, formatDisplay, getDayLabel, getMondayOfWeek, parseISO } from '../utils/dates';
 
 type Tab = 'plan' | 'prep' | 'schedule' | 'meals' | 'recipes';
@@ -31,12 +32,13 @@ function mealSubtitle(meal: PreparedMeal): string | null {
 function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: MealTime; onClose: () => void }) {
   const preparedMeals = useAppStore((s) => s.preparedMeals);
   const scheduledMeals = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const scheduleMeal = useAppStore((s) => s.scheduleMeal);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
 
   const available = preparedMeals.filter((m) => {
     if (m.servingsRemaining <= 0 || getFreshnessStatus(m) === 'expired') return false;
-    return m.servingsRemaining - scheduledMeals.filter((s) => s.preparedMealId === m.id).length > 0;
+    return unscheduledServings(m, scheduledMeals, eatenScheduledIds) > 0;
   });
 
   return (
@@ -57,7 +59,7 @@ function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: Meal
               <p className="text-sm font-medium text-brand-muted">{meal.recipeName}</p>
               {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75">{mealSubtitle(meal)}</p>}
               <p className="text-xs text-brand-muted/75 mt-0.5">
-                {meal.servingsRemaining - scheduledMeals.filter((s) => s.preparedMealId === meal.id).length} unscheduled
+                {unscheduledServings(meal, scheduledMeals, eatenScheduledIds)} unscheduled
               </p>
             </button>
           ))}
@@ -70,6 +72,7 @@ function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: Meal
 function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onClose: () => void }) {
   const preparedMeals      = useAppStore((s) => s.preparedMeals);
   const scheduledMeals     = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds  = useAppStore((s) => s.eatenScheduledIds);
   const swapScheduledMeal  = useAppStore((s) => s.swapScheduledMeal);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
   const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
@@ -77,7 +80,7 @@ function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onCl
   const available = preparedMeals
     .filter((m) => {
       if (m.servingsRemaining <= 0 || getFreshnessStatus(m) === 'expired') return false;
-      return m.servingsRemaining - scheduledMeals.filter((s) => s.preparedMealId === m.id).length > 0;
+      return unscheduledServings(m, scheduledMeals, eatenScheduledIds) > 0;
     })
     .sort((a, b) => getDaysRemaining(a) - getDaysRemaining(b)); // expiring first
 
@@ -628,6 +631,7 @@ function InventorySidebar({
 }) {
   const preparedMeals    = useAppStore((s) => s.preparedMeals);
   const scheduledMeals   = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const scheduleMeal     = useAppStore((s) => s.scheduleMeal);
   const getDaysRemaining = useAppStore((s) => s.getDaysRemaining);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
@@ -635,8 +639,7 @@ function InventorySidebar({
   const available = preparedMeals
     .filter((m) => {
       if (m.servingsRemaining <= 0) return false;
-      const assigned = scheduledMeals.filter(s => s.preparedMealId === m.id).length;
-      return m.servingsRemaining - assigned > 0;
+      return unscheduledServings(m, scheduledMeals, eatenScheduledIds) > 0;
     })
     .sort((a, b) => getDaysRemaining(a) - getDaysRemaining(b));
 
@@ -753,6 +756,8 @@ function DesktopWeeklyGrid({
   const preparedMeals      = useAppStore((s) => s.preparedMeals);
   const eatenScheduledIds  = useAppStore((s) => s.eatenScheduledIds);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
+  const consumeServing     = useAppStore((s) => s.consumeServing);
+  const markScheduledEaten = useAppStore((s) => s.markScheduledEaten);
   const today = format(new Date());
 
   return (
@@ -843,6 +848,15 @@ function DesktopWeeklyGrid({
                           {isEaten    && <span className="text-[11px] text-brand-accent-text font-medium">✓ Eaten</span>}
                           {isExpiring && <span className="text-[11px] text-amber-400 font-medium">! Expiring</span>}
                         </div>
+                      )}
+                      {isToday && !isEaten && (
+                        <button
+                          onClick={() => { consumeServing(meal.id); markScheduledEaten(scheduled.id); }}
+                          aria-label={`Mark ${meal.recipeName} as eaten`}
+                          className="mt-2 w-full min-h-[32px] text-xs font-medium rounded-lg border border-brand-accent/50 text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
+                        >
+                          Mark eaten
+                        </button>
                       )}
                     </div>
                   );

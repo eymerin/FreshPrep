@@ -110,6 +110,7 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
   const userPrefs            = useAppStore((s) => s.userPrefs);
   const preparedMeals        = useAppStore((s) => s.preparedMeals);
   const scheduledMeals       = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const notificationSettings = useAppStore((s) => s.notificationSettings);
   const events        = useActivityStore((s) => s.events);
   const trackingSince = useActivityStore((s) => s.trackingSince);
@@ -122,8 +123,8 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
   const isNative = Capacitor.isNativePlatform();
 
   const analytics = useMemo(() => computeAnalytics({
-    events, preparedMeals, scheduledMeals, mealEatenDates, userPrefs, notificationSettings, isNative, now: new Date(),
-  }), [events, preparedMeals, scheduledMeals, mealEatenDates, userPrefs, notificationSettings, isNative]);
+    events, preparedMeals, scheduledMeals, eatenScheduledIds, mealEatenDates, userPrefs, notificationSettings, isNative, now: new Date(),
+  }), [events, preparedMeals, scheduledMeals, eatenScheduledIds, mealEatenDates, userPrefs, notificationSettings, isNative]);
 
   const tips = useMemo(() => {
     const now = Date.now();
