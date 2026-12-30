@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "ux:audit": "playwright test -c ux-audit && node ux-audit/report.mjs"
+    "ux:audit": "playwright test -c ux-audit && playwright test -c ux-audit/hub.config.ts && node ux-audit/report.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^5.7.8",

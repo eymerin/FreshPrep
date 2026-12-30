@@ -217,13 +217,39 @@ test.describe('Weekly loop (protected areas)', () => {
         await j.tap(page.getByRole('button', { name: /Add meal/ }).nth(dow * 4 + 1), '+ Add meal (today, Lunch)');
       }
       await j.tap(visible(page.getByRole('button').filter({ hasText: 'Rice Bowl' })), 'Pick Rice Bowl');
-      const eat = page.getByRole('button', { name: 'Mark as Eaten' }).filter({ visible: true });
+      // Daily says "Mark as Eaten"; today's cells in the weekly grid are named after the meal.
+      const eat = page.getByRole('button', { name: /^Mark (as eaten|Rice Bowl as eaten)$/i }).filter({ visible: true });
       if (!(await eat.count())) {
         j.note('Mark as Eaten is not available in the Weekly view; switched to Daily.');
         await j.tap(visible(page.getByRole('button', { name: 'Daily', exact: true })), 'Daily view');
       }
-      await j.tap(visible(page.getByRole('button', { name: 'Mark as Eaten' })), 'Mark as Eaten');
+      await j.tap(eat.first(), 'Mark as Eaten');
     });
+  });
+
+  test('eat-from-weekly', async ({ page, open }, info) => {
+    test.skip(info.project.name !== 'desktop', 'The weekly grid with Mark eaten is desktop only.');
+    await open('heavy');
+    const j = new Journey(page, info, 'eat-from-weekly', 'heavy',
+      'With a full week scheduled, mark today\'s lunch eaten without leaving the weekly view.', 2);
+    const left = () => page.evaluate(() => {
+      const { state } = JSON.parse(localStorage.getItem('freshprep-store')!);
+      return { eaten: state.eatenScheduledIds ?? [],
+        servings: Object.fromEntries(state.preparedMeals.map((m: { id: string; servingsRemaining: number }) => [m.id, m.servingsRemaining])) };
+    });
+    const done = await j.run(async () => {
+      await j.tap(nav(page, 'Schedule'), 'Schedule tab');
+      const buttons = page.getByRole('button', { name: /^Mark .+ as eaten$/ }).filter({ visible: true });
+      await expect(buttons).toHaveCount(2); // today's lunch and dinner; no other day
+      const before = await left();
+      await j.tap(buttons.first(), 'Mark eaten (today, Lunch)');
+      await expect(buttons).toHaveCount(1);
+      await expect(page.getByText('✓ Eaten').filter({ visible: true })).toHaveCount(1);
+      const after = await left();
+      expect(after.eaten).toEqual(['sm-0-lunch']);
+      expect(after.servings).toEqual({ ...before.servings, 'pm-bowl': before.servings['pm-bowl'] - 1 });
+    });
+    expect(done).toBe(true);
   });
 
   test('log-prep-manually', async ({ page, open }, info) => {

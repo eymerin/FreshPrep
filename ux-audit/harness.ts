@@ -238,15 +238,20 @@ export class Journey {
     return result;
   }
 
-  /** Run the scripted steps; if the UI blocks the path, record it as not completed instead of failing. */
-  async run(body: () => Promise<void>) {
+  /**
+   * Run the scripted steps; if the UI blocks the path, record it as not completed instead of failing.
+   * Returns whether it completed, for specs that should fail when it didn't.
+   */
+  async run(body: () => Promise<void>): Promise<boolean> {
     try {
       await body();
       await this.finish(true);
+      return true;
     } catch (e) {
       this.note(`Could not complete: ${String((e as Error).message).split('\n')[0].slice(0, 200)}`);
       try { await this.page.screenshot({ path: path.join(this.dir, '99-blocked.png') }); } catch { /* */ }
       await this.finish(false);
+      return false;
     }
   }
 }
@@ -321,7 +326,8 @@ function writeResult(name: string, data: unknown) {
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
 export const test = base.extend<{
-  open: (persona: Persona) => Promise<void>;
+  /** `extra` adds localStorage keys to the persona's own, such as a Hub sign-in. */
+  open: (persona: Persona, extra?: Record<string, unknown>) => Promise<void>;
   consoleErrors: string[];
 }>({
   consoleErrors: async ({ page }, use) => {
@@ -335,13 +341,13 @@ export const test = base.extend<{
     if (!process.env.UX_ALLOW_NETWORK) {
       await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1|\[::1\])/, (r) => r.abort());
     }
-    await use(async (persona) => {
+    await use(async (persona, extra = {}) => {
       await page.addInitScript((seed) => {
         if (sessionStorage.getItem('ux-seeded')) return;
         localStorage.clear();
         for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
         sessionStorage.setItem('ux-seeded', '1');
-      }, seedFor(persona));
+      }, { ...seedFor(persona), ...extra });
       await page.goto('/');
       if (persona === 'new') {
         await expect(page.getByRole('button', { name: 'Get Started' })).toBeVisible();
