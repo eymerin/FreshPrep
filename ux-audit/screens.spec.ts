@@ -1,4 +1,4 @@
-import { test, visible, nav, profileEntry, scanScreen, Persona, NavLabel } from './harness';
+import { test, expect, visible, nav, profileEntry, scanScreen, Persona, NavLabel } from './harness';
 import type { Page } from '@playwright/test';
 
 // Scan every page in its key states (AUDIT_PLAN.md §6).
@@ -79,6 +79,16 @@ test('plan, shopping and overlays', async ({ page, open, consoleErrors }, info) 
     await alerts.first().click();
     await scanScreen(page, info, 'Notification center', 'heavy', 'overlay list', consoleErrors);
   }
+});
+
+test('hub stays hidden without Hub settings', async ({ page, open }) => {
+  test.skip(!!process.env.UX_BASE_URL, 'Only the audit\'s own server is known to have no Hub settings.');
+  await open('onboarded');
+  await profileEntry(page).click();
+  await visible(page.getByRole('button', { name: /^settings$/i })).click();
+  await expect(visible(page.getByText('Daily Nutrition Goals'))).toBeVisible();
+  await expect(page.getByText('Hub', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Connect to Hub' })).toHaveCount(0);
 });
 
 test('onboarding', async ({ page, open, consoleErrors }, info) => {

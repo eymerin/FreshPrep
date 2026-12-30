@@ -183,3 +183,35 @@ Same scripted journeys, run against `fix/recipe-editor` with `UX_BASE_URL`. Mobi
 - **Editor targets.** Visible targets under 24 px on the editor screens went from 28–31 to 16, all of them tag chips (item 6).
 - **New accessibility issues.** None beyond the app's existing white-on-green primary buttons (item 7).
 - **Found during re-measuring.** The row's "Done" and the editor's "Done" shared a label, so the script tapped the wrong one and left the recipe. The row button is now "Save".
+
+## Rerun on master with the Hub and Mark eaten (2026-12-30, 5f5d04e)
+
+- All 24 older journey runs completed. Taps, fields, scrolling and accessibility counts match the 2026-12-16 run. The only screen differences are the new Mark eaten buttons.
+- With Mark eaten, `schedule-and-eat` on desktop drops from 5 taps to 4, its minimum (item 10).
+
+| New journey | Minimum | Phone | Desktop |
+|---|---|---|---|
+| connect-hub | 5 | 5 | 6 |
+| open-received-recipe | 2 | 2, 443 px of scrolling | 2 |
+| sync-take-back | 3 | 3 | 4 |
+| disconnect-hub | 3 | 3 | 4 |
+| eat-from-weekly | 2 | not on phones | 2 |
+
+**Fixed**
+
+- Taking a recipe back in Recipe Swipe deleted it here even when it was waiting in the prep queue, so it could no longer be marked as prepped.
+- "New" was the last tag, and cards show three, so 16 of the 20 test recipes hid it.
+- When the Hub sign-in expired, the sign-in form came back with no reason given.
+- The sign-in error text was below 4.5:1 contrast.
+
+**Open, needs a decision**
+
+- Received recipes go to the end of the list, which is a scroll on phones and longer with more recipes. Nothing outside Settings says one arrived.
+- The list marks estimated servings "(est.)", but the recipe editor shows the number alone.
+- Mark eaten has no undo, in Weekly or Daily.
+- White text on the green buttons is 3.15:1 in dark mode. This is a known color choice.
+
+**Reading the numbers**
+
+- The two "unnamed" controls on the sign-in form are a counting error: the script misses labels wrapped around a field. axe finds no missing label there.
+- The phone "target-size" results on Hub screens are controls partly scrolled under a bar.

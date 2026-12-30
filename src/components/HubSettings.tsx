@@ -81,7 +81,8 @@ export default function HubSettings() {
             <span className="block text-xs text-brand-muted/75 mb-1">Password</span>
             <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
           </label>
-          {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+          {/* lastError while signed out says why the connection ended, such as an expired sign-in. */}
+          {(error ?? lastError) && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error ?? lastError}</p>}
           <button type="submit" disabled={busy} className={`${button} w-full bg-brand-accent text-white disabled:opacity-50`}>
             {busy ? 'Connecting…' : 'Connect to Hub'}
           </button>

@@ -174,3 +174,17 @@ All results go to `ux-audit/results/REPORT.md`. Network requests that leave loca
 1. Fix the two broken selectors and add the 5 new journeys, `screens.spec.ts`, the `heavy` seed and `report.mjs` (from the skill template).
 2. Smoke-run one journey, then run the full suite in the background (estimate: 5–10 minutes).
 3. Write `FINDINGS.md` with ranked recommendations, before/after effort and wireframes, then stop for you to choose what to implement.
+
+## 9. Added 2026-12-30: Hub, received recipes, Mark eaten
+
+`npm run ux:audit` now runs twice on the same port. The main audit runs with no Hub settings, like the public site, and checks that the Hub stays hidden. Then `hub.config.ts` starts a server with made-up Hub settings, and `fakeHub.ts` answers every Hub request inside the browser.
+
+| Journey | Persona | Min. steps |
+|---|---|---|
+| connect-hub | onboarded | 5 |
+| open-received-recipe | onboarded, connected | 2 |
+| sync-take-back | onboarded, connected | 3 |
+| disconnect-hub | onboarded, connected | 3 |
+| eat-from-weekly (desktop only) | heavy | 2 |
+
+These five fail the run when their path is blocked. The 12 older journeys only record it, so check the "Done" column in `REPORT.md`: a passing run alone doesn't prove they completed.

@@ -10,6 +10,7 @@ const PORT = Number(process.env.UX_PORT ?? 5279);
 
 export default defineConfig({
   testDir: '.',
+  testIgnore: 'hub.spec.ts', // needs a build with Hub settings: see hub.config.ts
   outputDir: 'results/artifacts',
   fullyParallel: false,
   workers: 1,
@@ -30,6 +31,8 @@ export default defineConfig({
   webServer: process.env.UX_BASE_URL ? undefined : {
     command: `npm run dev -- --port ${PORT} --strictPort`,
     cwd: '..',
+    // Audit what the public site ships: no Hub settings, even if .env.local has them.
+    env: { VITE_HUB_URL: '', VITE_HUB_PUBLISHABLE_KEY: '' },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 60_000,
