@@ -27,6 +27,8 @@ export class FakeHub {
   acks: Json[] = [];
   undoAcks: Json[] = [];
   eventsReceived = 0;
+  /** The type of every event received, in order. */
+  eventTypes: string[] = [];
   /** Requests to anything but localhost and the made-up addresses. Should stay empty. */
   strays: string[] = [];
 
@@ -40,8 +42,12 @@ export class FakeHub {
     await page.route(`${FAKE_HUB_URL}/**`, (r) => this.answer(r));
   }
 
-  /** The recipe arrives at the next sync. */
-  send() { this.inbox.push(sent); }
+  /** The recipe arrives at the next sync, with others after it when `count` is more than 1. */
+  send(count = 1) {
+    this.inbox.push(sent, ...golden.recipes.slice(1, count).map((payload, i) => ({
+      ...sent, id: `handoff-${i + 2}`, originId: (payload.origin as { id: string }).id, payload: { ...payload, image: IMAGE_URL },
+    })));
+  }
 
   private answer(route: Route) {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -62,6 +68,7 @@ export class FakeHub {
     if (url.pathname === '/functions/v1/ingest-events') {
       const ids = (body.events as { id: string }[]).map((e) => e.id);
       this.eventsReceived += ids.length;
+      this.eventTypes.push(...(body.events as { type: string }[]).map((e) => e.type));
       return reply(200, { accepted: ids, rejected: [] });
     }
     if (url.pathname === '/functions/v1/handoffs') {

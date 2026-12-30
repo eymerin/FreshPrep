@@ -17,8 +17,8 @@ const test = base.extend<{ hub: FakeHub }>({
 });
 test.skip(!!process.env.UX_BASE_URL, 'These need the audit\'s own server, which has made-up Hub settings.');
 
-// On phones the recipe editor's own "Saved" status stays in the page behind Profile.
-const status = (page: Page) => page.getByRole('status').filter({ visible: true, hasNotText: /^Saved/ });
+// On phones the recipe editor's own "Saved" status and the new recipes notice stay in the page behind Profile.
+const status = (page: Page) => page.getByRole('status').filter({ visible: true, hasNotText: /^Saved|new recipe/ });
 
 /** The taps to Settings -> Hub: desktop has one more, for its Hub section tab. */
 async function goToHub(page: Page, tap: (l: ReturnType<typeof visible>, label: string) => Promise<void>) {
@@ -154,4 +154,106 @@ test('hub sign-in expired', async ({ page, open, hub, consoleErrors }, info) => 
   await expect(page.getByRole('button', { name: 'Connect to Hub' })).toBeVisible();
   await scanScreen(page, info, 'Hub sign-in expired', 'onboarded', 'settings (sign-in form)', consoleErrors);
   await expect(page.getByRole('alert')).toContainText('Your Hub sign-in expired. Sign in again.');
+});
+
+// ── New recipes notice, and undoing Mark eaten ──────────────────────────────
+
+/** Phones here are as narrow as common Android ones get. */
+async function narrow(page: Page, mobile: boolean) {
+  if (mobile) await page.setViewportSize({ width: 360, height: 740 });
+}
+/** What Android does when the app comes back to the front: it syncs. */
+const returnToApp = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+async function expectTouchSize(l: ReturnType<typeof visible>) {
+  const box = (await l.boundingBox())!;
+  expect(Math.min(Math.round(box.width), Math.round(box.height))).toBeGreaterThanOrEqual(44);
+}
+async function scanBoth(page: Page, info: Parameters<typeof scanScreen>[1], name: string, errors: string[], own: RegExp) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    const scan = await scanScreen(page, info, `${name} ${colorScheme}`, 'heavy', 'notice', errors);
+    expect(scan.horizontalOverflowPx).toBe(0);
+    expect(scan.details.filter((d) => own.test(d.html)), `${name} ${colorScheme}`).toEqual([]);
+  }
+}
+
+test('new recipes notice', async ({ page, open, hub, consoleErrors }, info) => {
+  await narrow(page, info.project.name === 'mobile');
+  hub.send(5);
+  await open('heavy', connected());
+  const notice = page.getByRole('status').filter({ hasText: '5 new recipes from Recipe Swipe' });
+  await expect(notice).toBeVisible();
+  await page.reload();
+  await expect(notice, 'it survives a restart').toBeVisible();
+  const view = page.getByRole('button', { name: 'View new recipes' });
+  await expectTouchSize(view);
+  await expectTouchSize(page.getByRole('button', { name: 'Dismiss new recipes notice' }));
+  await scanBoth(page, info, 'New recipes notice', consoleErrors, /new recipe/);
+
+  await view.click();
+  await expect(notice).toHaveCount(0);
+  const cards = page.locator('main button:has(p)').filter({ visible: true });
+  const marked = cards.filter({ has: page.getByText('New', { exact: true }) });
+  await expect(marked).toHaveCount(5);
+  await expect(cards.first(), 'new recipes come first').toContainText(SENT_NAME);
+  await scanBoth(page, info, 'Recipes marked New', consoleErrors, />New</);
+
+  await cards.first().click();
+  await page.locator('main').getByRole('button', { name: 'Recipes', exact: true }).click(); // back
+  await expect(marked, 'opening one clears its mark').toHaveCount(4);
+  await page.reload();
+  await expect(page.getByText('new recipes from'), 'seen notices stay away').toHaveCount(0);
+  await nav(page, 'Recipes').click();
+  await expect(marked).toHaveCount(4);
+});
+
+test('dismissed notice stays away', async ({ page, open, hub }) => {
+  hub.send(2);
+  await open('onboarded', connected());
+  await page.getByRole('button', { name: 'Dismiss new recipes notice' }).click();
+  await expect(page.locator('main')).toBeFocused();
+  await page.reload();
+  await expect(visible(page.getByText('FreshPrep'))).toBeVisible();
+  await expect(page.getByText(/new recipes? from/)).toHaveCount(0);
+});
+
+test('undo mark eaten', async ({ page, open, hub, consoleErrors }, info) => {
+  await narrow(page, info.project.name === 'mobile');
+  await open('heavy', connected());
+  await expect.poll(() => hub.eventTypes).toContain('goal.synced');
+  const saved = () => page.evaluate(() => {
+    const { preparedMeals, eatenScheduledIds, mealsEatenAllTime, mealEatenDates } = JSON.parse(localStorage.getItem('freshprep-store')!).state;
+    const eaten = JSON.parse(localStorage.getItem('freshprep-activity')!).state.events.filter((e: { k: string }) => e.k === 'meal_eaten').length;
+    return { preparedMeals, eatenScheduledIds: eatenScheduledIds ?? [], mealsEatenAllTime, mealEatenDates, eaten };
+  });
+  const before = await saved();
+  const eatenEvents = () => hub.eventTypes.filter((t) => t === 'meal.eaten').length;
+  const sentBefore = eatenEvents();
+  const mark = visible(page.getByRole('button', { name: /^mark .*eaten$/i }));
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
+
+  await mark.click();
+  await expect(page.getByRole('status').getByText(/^Marked .+ eaten$/)).toBeVisible();
+  await expectTouchSize(undo);
+  expect(await saved()).not.toEqual(before);
+  await undo.hover(); // holds it open while the scans run
+  await scanBoth(page, info, 'Undo mark eaten', consoleErrors, /Marked|Undo/);
+  await returnToApp(page); // a sync while it can still be undone
+  await page.waitForTimeout(500);
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect(page.locator('main')).toBeFocused();
+  expect(await saved()).toEqual(before);
+  await returnToApp(page);
+  await page.waitForTimeout(500);
+  expect(eatenEvents(), 'the Hub never hears of it').toBe(sentBefore);
+
+  await page.mouse.move(0, 0);
+  await mark.click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(5000);
+  await expect(undo).toBeVisible();
+  await expect(undo).toHaveCount(0, { timeout: 2500 });
+  await returnToApp(page);
+  await expect.poll(eatenEvents).toBe(sentBefore + 1);
 });
