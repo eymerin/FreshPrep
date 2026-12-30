@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAppStore } from '../../store';
-import { createHubClient, HubError, type HubClient, type IncomingHandoff, type ReceiveResult, type UndoRequest } from './contracts/client.ts';
+import { capacitorHubLink, createHubClient, HubError, type HubClient, type IncomingHandoff, type ReceiveResult, type UndoRequest } from './contracts/client.ts';
 import { hubOutbox, queueHubEvents } from './index';
 import { exchangeToRecipe, isEditedSinceImport } from './receive';
 
@@ -103,6 +103,12 @@ export async function connectToHub(email: string, password: string): Promise<voi
   await syncWithHub();
 }
 
+/** Signs in through the Hub app when it's on this phone and signed in. Setting the email starts the first sync. */
+async function connectThroughHubApp(): Promise<void> {
+  const session = await hubClient().connectFromHub(capacitorHubLink());
+  if (session) useHubStore.setState({ email: session.email, lastError: null });
+}
+
 export async function disconnectFromHub(): Promise<void> {
   await hubClient().signOut();
   useHubStore.setState({ email: null, lastSync: null, lastError: null });
@@ -132,11 +138,19 @@ export function syncWithHub(): Promise<void> {
   return running;
 }
 
-/** While connected: sync when FreshPrep opens and whenever it comes back to the foreground. */
+/** Connect through the Hub app if possible. While connected: sync when FreshPrep opens and whenever it comes back to the foreground. */
 export function useHubAutoSync(): void {
   const email = useHubStore((s) => s.email);
   useEffect(() => {
-    if (!hubConfigured || !email) return;
+    if (!hubConfigured) return;
+    if (!email) {
+      void connectThroughHubApp();
+      const onReturn = () => {
+        if (document.visibilityState === 'visible') void connectThroughHubApp();
+      };
+      document.addEventListener('visibilitychange', onReturn);
+      return () => document.removeEventListener('visibilitychange', onReturn);
+    }
     void syncWithHub();
     const onVisible = () => {
       if (document.visibilityState === 'visible') void syncWithHub();

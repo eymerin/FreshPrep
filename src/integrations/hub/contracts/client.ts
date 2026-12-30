@@ -134,10 +134,37 @@ export function habitReminderHandlers(store: HabitReminderStore): ReceiveHandler
   };
 }
 
+/**
+ * How an app asks the Hub app on the same phone for its single-use connection code (Android only:
+ * HubLink.java, or the hub-link module in Recipe Swipe).
+ */
+export type HubLink = {
+  /** This app's code, or null: no Hub here, nobody signed in to it, or it didn't recognize this app. */
+  claim(): Promise<string | null>;
+  /** The code was spent, so the Hub can forget it. */
+  done(): Promise<void>;
+};
+
+type NativeBridge = { isNativePlatform?(): boolean; nativePromise?(plugin: string, method: string, options: object): Promise<{ code?: string } | undefined> };
+
+/** The link in the Capacitor apps, through HubLinkPlugin.java. On the web it finds nothing. */
+export function capacitorHubLink(): HubLink {
+  const ask = async (method: string) => {
+    const cap = (globalThis as { Capacitor?: NativeBridge }).Capacitor;
+    return cap?.isNativePlatform?.() && cap.nativePromise ? cap.nativePromise('HubLink', method, {}) : undefined;
+  };
+  return {
+    claim: async () => (await ask('claim'))?.code ?? null,
+    done: async () => void (await ask('done')),
+  };
+}
+
 export type ReceiveResult = { imported: number; rejected: number; undone: number; kept: number };
 export type EventSyncResult = { sent: number; rejected: number; remaining: number };
 
 const SESSION_KEY = (app: string) => `hub-session:${app}`;
+// Set when someone disconnects the app themselves, so it doesn't reconnect behind their back.
+const OFF_KEY = (app: string) => `hub-session:${app}:off`;
 const REFRESH_MARGIN_S = 60;
 
 export function createHubClient(cfg: HubConfig) {
@@ -155,7 +182,7 @@ export function createHubClient(cfg: HubConfig) {
   };
   const write = (s: HubSession | null) => cfg.storage.setItem(SESSION_KEY(cfg.app), s ? JSON.stringify(s) : '');
 
-  async function request(path: string, init: { method: string; body?: unknown; token?: string }): Promise<{ status: number; data: Record<string, unknown> }> {
+  async function request(path: string, init: { method: string; body?: unknown; token?: string; prefer?: string }): Promise<{ status: number; data: Record<string, unknown> }> {
     let res: Response;
     try {
       res = await doFetch(`${base}${path}`, {
@@ -164,6 +191,7 @@ export function createHubClient(cfg: HubConfig) {
           apikey: cfg.publishableKey,
           'Content-Type': 'application/json',
           ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+          ...(init.prefer ? { Prefer: init.prefer } : {}),
           ...(path.startsWith('/functions/') ? { 'x-app-version': cfg.appVersion ?? '', 'x-contracts-version': CONTRACTS_VERSION } : {}),
         },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -220,6 +248,40 @@ export function createHubClient(cfg: HubConfig) {
     throw new HubError(message, res.status, res.status === 401 ? 'signed_out' : 'hub_error');
   }
 
+  /**
+   * Marks this app as connected on the Hub's Connections screen. ingest-events does it whenever
+   * events arrive; this covers an app with none to send. Leaves last_error alone. Only an expired
+   * sign-in is thrown: the status is a nicety, and must not fail a sync that had nothing to do.
+   */
+  async function reportConnected(): Promise<void> {
+    const body = { app: cfg.app, last_sync_at: new Date(now()).toISOString(), app_version: cfg.appVersion ?? null, contracts_version: CONTRACTS_VERSION };
+    const send = async (force: boolean) => request('/rest/v1/app_connections?on_conflict=user_id,app', {
+      method: 'POST', body, token: await token(force), prefer: 'resolution=merge-duplicates,return=minimal',
+    });
+    try {
+      if ((await send(false)).status === 401) await send(true);
+    } catch (e) {
+      if (e instanceof HubError && e.status === 401) throw e;
+    }
+  }
+
+  let connecting: Promise<HubSession | null> | null = null;
+  async function connectOnce(link: HubLink): Promise<HubSession | null> {
+    if (read() || cfg.storage.getItem(OFF_KEY(cfg.app))) return null;
+    const code = await link.claim().catch(() => null);
+    if (!code) return null;
+    const { status, data } = await request('/functions/v1/connect-app', { method: 'POST', body: { app: cfg.app, code } });
+    if (status === 200) {
+      await link.done().catch(() => undefined);
+      if (read()) return null; // signed in by hand meanwhile
+      const s = sessionFrom(data, '');
+      write(s);
+      return s;
+    }
+    if (status === 400 || status === 410) await link.done().catch(() => undefined); // no good: the Hub makes a new one
+    return null;
+  }
+
   const handoffs = (body: Record<string, unknown>) => fn('handoffs', { app: cfg.app, ...body });
 
   async function inbox(): Promise<{ handoffs: IncomingHandoff[]; undos: UndoRequest[] }> {
@@ -242,12 +304,26 @@ export function createHubClient(cfg: HubConfig) {
       }
       const s = sessionFrom(data, email.trim());
       write(s);
+      cfg.storage.setItem(OFF_KEY(cfg.app), '');
       return s;
     },
+
+    /**
+     * Signs in with the Hub app's help, with nothing to type. The new session, or null when there's
+     * nothing to do (already signed in, disconnected on purpose, no Hub on this phone). Never
+     * throws, so call it on every open and whenever the app comes back to the front.
+     */
+    connectFromHub(link: HubLink): Promise<HubSession | null> {
+      connecting ??= connectOnce(link).catch(() => null).finally(() => { connecting = null; });
+      return connecting;
+    },
+
+    reportConnected,
 
     async signOut(): Promise<void> {
       const s = read();
       write(null);
+      cfg.storage.setItem(OFF_KEY(cfg.app), '1');
       if (s) await request('/auth/v1/logout?scope=local', { method: 'POST', token: s.accessToken }).catch(() => undefined);
     },
 
@@ -260,6 +336,7 @@ export function createHubClient(cfg: HubConfig) {
       const size = Math.min(opts.batchSize ?? 100, 500);
       let sent = 0;
       let rejected = 0;
+      if (!outbox.size()) await reportConnected();
       for (let i = 0; i < (opts.maxBatches ?? 50); i++) {
         const batch = outbox.pending(size);
         if (!batch.length) break;
