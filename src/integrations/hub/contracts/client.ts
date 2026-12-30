@@ -1,4 +1,4 @@
-// Vendored from hub-contracts v1.0.0 (C:\dev\hub\packages\contracts\src\client.ts).
+// Vendored from hub-contracts v1.2.0 (C:\dev\hub\packages\contracts\src\client.ts).
 // Do not edit here. Change the source, then run: node C:\dev\hub\scripts\vendor.mjs
 // The Hub client every app uses: sign in with the Hub account, send queued events, and send or
 // receive handoffs. No dependencies (plain fetch against Supabase's REST endpoints), so the same
@@ -8,7 +8,10 @@
 // community account, Brobot's anonymous one). Nothing here runs on its own: the app decides
 // when to sync (on open, after a change, from a "Sync now" button).
 
-import { CONTRACTS_VERSION, type AppId, type KeyValueStore, type Outbox } from './index.ts';
+import {
+  CONTRACTS_VERSION, habitReminderId, localDate, validateBrobotContext, validateReminderHandoff,
+  type AppId, type BrobotContext, type KeyValueStore, type Outbox, type ReminderHandoff,
+} from './index.ts';
 
 export type HubConfig = {
   /** https://<ref>.supabase.co */
@@ -89,6 +92,47 @@ export type ReceiveHandlers = {
   /** The sender took it back while we were importing it: remove what was just stored. */
   discard(ref: string, h: IncomingHandoff): Promise<void> | void;
 };
+
+/** Where Brobot keeps the reminders that came from Hub habits. */
+export type HabitReminderStore = {
+  /** The originId saved with this reminder, or null when there is no such reminder. */
+  originOf(reminderId: string): string | null;
+  /**
+   * Add the reminder, or update the one with this id: its name, days and originId change, and
+   * everything else (the time, the log) stays as it is.
+   */
+  save(r: { id: string; originId: string; name: string; days: number[] }): void;
+  remove(reminderId: string): void;
+};
+
+/**
+ * What Brobot passes to receiveHandoffs(). A habit that changes arrives as a new handoff for the
+ * same habit, followed by an undo of the old one, so an undo only removes the reminder when it
+ * names the handoff the reminder was last saved from.
+ */
+export function habitReminderHandlers(store: HabitReminderStore): ReceiveHandlers {
+  const removeIfFrom = (reminderId: string, originId: string) => {
+    if (store.originOf(reminderId) === originId) store.remove(reminderId);
+  };
+  return {
+    importItem(h) {
+      if (h.kind !== 'reminder') return { rejected: 'Brobot only takes reminders' };
+      const errors = validateReminderHandoff(h.payload);
+      if (errors.length) return { rejected: `Reminder is not valid: ${errors.join('; ')}`.slice(0, 500) };
+      const p = h.payload as ReminderHandoff;
+      const id = habitReminderId(p.habitId);
+      store.save({ id, originId: h.originId, name: p.name, days: [...p.days].sort((a, b) => a - b) });
+      return { ref: id };
+    },
+    undoItem(u) {
+      if (u.importedRef) removeIfFrom(u.importedRef, u.originId);
+      return 'removed';
+    },
+    discard(ref, h) {
+      removeIfFrom(ref, h.originId);
+    },
+  };
+}
 
 export type ReceiveResult = { imported: number; rejected: number; undone: number; kept: number };
 export type EventSyncResult = { sent: number; rejected: number; remaining: number };
@@ -228,6 +272,21 @@ export function createHubClient(cfg: HubConfig) {
         if (accepted.length + bad.length === 0) break; // nothing acknowledged: don't spin
       }
       return { sent, rejected, remaining: outbox.size() };
+    },
+
+    /**
+     * Brobot only: the small summary of the other apps for today (see BrobotContext). Null when
+     * the Hub doesn't offer it yet or answers with something this version can't read. Throws
+     * like every other call when signed out or offline; chat should carry on without it.
+     */
+    async brobotContext(today: string = localDate(new Date(now()))): Promise<BrobotContext | null> {
+      try {
+        const { context } = await fn('brobot-context', { app: cfg.app, today });
+        return validateBrobotContext(context).length ? null : (context as BrobotContext);
+      } catch (e) {
+        if (e instanceof HubError && e.status === 404) return null; // not deployed
+        throw e;
+      }
     },
 
     // ── Sending ────────────────────────────────────────────────────────────────

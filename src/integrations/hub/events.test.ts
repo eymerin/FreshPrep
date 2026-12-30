@@ -23,6 +23,27 @@ const log: ActivityEvent[] = [
 
 const now = new Date(2026, 11, 16);
 
+describe('mealPlanEvents', () => {
+  const planned = (scheduledMeals: FreshPrepSnapshot['scheduledMeals'], eatenScheduledIds: string[] = []) =>
+    buildFreshPrepEvents([], { ...snap, scheduledMeals, eatenScheduledIds }, new Date(2026, 11, 16)).filter((e) => e.type === 'meals.planned');
+
+  it('sends today and the week ahead in meal order, eaten or not', () => {
+    const meals = planned([
+      { id: 's2', date: '2026-12-16', mealTime: 'dinner', preparedMealId: 'b1' },
+      { id: 's1', date: '2026-12-16', mealTime: 'lunch', preparedMealId: 'b1' },
+      { id: 's0', date: '2026-12-15', mealTime: 'lunch', preparedMealId: 'b1' }, // yesterday
+      { id: 's3', date: '2026-12-16', mealTime: 'snack', preparedMealId: 'gone' }, // its batch was deleted
+    ], ['s1']);
+    for (const e of meals) expect(validateEvent(e)).toEqual([]);
+    expect(meals).toHaveLength(8);
+    expect(meals[0].payload).toEqual({ date: '2026-12-16', meals: [
+      { name: 'Turkey Bolognese', mealTime: 'lunch', kcal: 378, eaten: true },
+      { name: 'Turkey Bolognese', mealTime: 'dinner', kcal: 378, eaten: false },
+    ] });
+    expect(meals[1].payload).toEqual({ date: '2026-12-17', meals: [] });
+  });
+});
+
 describe('buildFreshPrepEvents', () => {
   const events = buildFreshPrepEvents(log, snap, now);
 

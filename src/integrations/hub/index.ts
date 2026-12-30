@@ -11,10 +11,11 @@
 
 import { useActivityStore } from '../../analytics/activity';
 import { useAppStore } from '../../store';
-import { createOutbox, type KeyValueStore, type Outbox } from './contracts/index.ts';
+import { createOutbox, createRevisions, type KeyValueStore, type Outbox } from './contracts/index.ts';
 import { buildFreshPrepEvents } from './events';
 
 export const OUTBOX_KEY = 'freshprep-hub-outbox';
+export const REVISIONS_KEY = 'freshprep-hub-revisions';
 
 export function hubOutbox(store: KeyValueStore = localStorage): Outbox {
   return createOutbox(store, OUTBOX_KEY);
@@ -27,8 +28,9 @@ export function hubOutbox(store: KeyValueStore = localStorage): Outbox {
  * Run it before FreshPrep's activity log trims old entries (13 months or 6,000 entries,
  * whichever comes first); anything trimmed before it's queued can't be sent.
  */
-export function queueHubEvents(outbox: Outbox = hubOutbox()): number {
+export function queueHubEvents(outbox: Outbox = hubOutbox(), now: Date = new Date(), revisions: KeyValueStore = localStorage): number {
   const { events } = useActivityStore.getState();
-  const { recipes, preparedMeals, userPrefs, nutritionGoals } = useAppStore.getState();
-  return outbox.enqueue(buildFreshPrepEvents(events, { recipes, preparedMeals, userPrefs, nutritionGoals }));
+  const { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, eatenScheduledIds } = useAppStore.getState();
+  const snap = { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, eatenScheduledIds };
+  return outbox.enqueue(buildFreshPrepEvents(events, snap, now, createRevisions(revisions, REVISIONS_KEY)));
 }

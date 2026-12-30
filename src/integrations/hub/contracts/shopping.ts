@@ -1,4 +1,4 @@
-// Vendored from hub-contracts v1.0.0 (C:\dev\hub\packages\contracts\src\shopping.ts).
+// Vendored from hub-contracts v1.2.0 (C:\dev\hub\packages\contracts\src\shopping.ts).
 // Do not edit here. Change the source, then run: node C:\dev\hub\scripts\vendor.mjs
 // Shopping-list categories, shared by every app that sends recipes to FreshPrep.
 // Source of truth: this file. FreshPrep's src/utils/categorize.ts started as the same code.

@@ -5,7 +5,7 @@
 // translating the whole history again produces the same ids and the outbox skips them.
 
 import type { ActivityEvent } from '../../analytics/activity';
-import type { NutritionGoals, PreparedMeal, Recipe, UserPrefs } from '../../types';
+import type { NutritionGoals, PreparedMeal, Recipe, ScheduledMeal, UserPrefs } from '../../types';
 import { localDate, makeEvent, type AnyHubEvent, type Macros } from './contracts/index.ts';
 
 const APP = 'freshprep' as const;
@@ -15,7 +15,13 @@ export type FreshPrepSnapshot = {
   preparedMeals: Pick<PreparedMeal, 'id' | 'recipeName' | 'nutrientsPerServing'>[];
   userPrefs: Pick<UserPrefs, 'mealsPerWeek'> | null;
   nutritionGoals: NutritionGoals;
+  scheduledMeals?: ScheduledMeal[];
+  eatenScheduledIds?: string[];
 };
+
+/** Makes an event key from a record and what it now says. The app's comes from createRevisions, so going back to an earlier value is sent too. */
+export type Revise = (record: string, content: unknown) => string;
+const byContent: Revise = (record, content) => `${record}:${JSON.stringify(content)}`;
 
 function macros(n: PreparedMeal['nutrientsPerServing']): Macros | undefined {
   return n ? { kcal: n.calories, protein: n.protein, carbs: n.carbs, fat: n.fat } : undefined;
@@ -67,20 +73,41 @@ export function activityToEvents(e: ActivityEvent, snap: FreshPrepSnapshot): Any
   }
 }
 
-/** FreshPrep's goals as the Hub mirrors them. Same goals → same id, so unchanged goals aren't resent. */
-export function goalEvent(snap: FreshPrepSnapshot, now: Date = new Date()): AnyHubEvent | null {
+const MEAL_ORDER = ['breakfast', 'lunch', 'snack', 'dinner'];
+
+/** Each day's planned meals, today and the week ahead. A day with none is sent too, so a cleared plan clears there. */
+export function mealPlanEvents(snap: FreshPrepSnapshot, now: Date = new Date(), revise: Revise = byContent): AnyHubEvent[] {
+  const { scheduledMeals, eatenScheduledIds = [] } = snap;
+  if (!scheduledMeals) return [];
+  return Array.from({ length: 8 }, (_, i) => {
+    const date = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+    const meals = scheduledMeals
+      .filter((s) => s.date === date)
+      .sort((a, b) => MEAL_ORDER.indexOf(a.mealTime) - MEAL_ORDER.indexOf(b.mealTime))
+      .flatMap((s) => {
+        const meal = snap.preparedMeals.find((m) => m.id === s.preparedMealId);
+        if (!meal) return [];
+        const kcal = meal.nutrientsPerServing?.calories;
+        return [{ name: meal.recipeName, mealTime: s.mealTime, ...(kcal != null ? { kcal } : {}), eaten: eatenScheduledIds.includes(s.id) }];
+      });
+    return makeEvent(APP, 'meals.planned', revise(`plan:${date}`, meals), now, { date, meals });
+  });
+}
+
+/** FreshPrep's goals as the Hub mirrors them. Unchanged goals aren't resent. */
+export function goalEvent(snap: FreshPrepSnapshot, now: Date = new Date(), revise: Revise = byContent): AnyHubEvent | null {
   if (!snap.userPrefs) return null;
   const payload = {
     app: APP,
     mealsPerWeek: snap.userPrefs.mealsPerWeek,
     nutritionGoals: { ...snap.nutritionGoals },
   };
-  return makeEvent(APP, 'goal.synced', JSON.stringify(payload), now, payload);
+  return makeEvent(APP, 'goal.synced', revise('goal', payload), now, payload);
 }
 
 /** Everything FreshPrep knows, as Hub events. Safe to call repeatedly (ids are stable). */
-export function buildFreshPrepEvents(activity: ActivityEvent[], snap: FreshPrepSnapshot, now: Date = new Date()): AnyHubEvent[] {
-  const events = activity.flatMap((e) => activityToEvents(e, snap));
-  const goal = goalEvent(snap, now);
+export function buildFreshPrepEvents(activity: ActivityEvent[], snap: FreshPrepSnapshot, now: Date = new Date(), revise: Revise = byContent): AnyHubEvent[] {
+  const events = [...activity.flatMap((e) => activityToEvents(e, snap)), ...mealPlanEvents(snap, now, revise)];
+  const goal = goalEvent(snap, now, revise);
   return goal ? [...events, goal] : events;
 }

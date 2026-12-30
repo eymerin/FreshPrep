@@ -1,4 +1,4 @@
-// Vendored from hub-contracts v1.0.0 (C:\dev\hub\packages\contracts\src\index.ts).
+// Vendored from hub-contracts v1.2.0 (C:\dev\hub\packages\contracts\src\index.ts).
 // Do not edit here. Change the source, then run: node C:\dev\hub\scripts\vendor.mjs
 // hub-contracts: the shared language between the Hub and every connected app.
 //
@@ -9,7 +9,7 @@
 // Versioning: adding an optional field is a patch or minor bump. Renaming or removing a
 // field, or changing what one means, needs SCHEMA_VERSION 2.
 
-export const CONTRACTS_VERSION = '1.0.0';
+export const CONTRACTS_VERSION = '1.2.0';
 export const SCHEMA_VERSION = 1;
 
 export type AppId = 'brobot' | 'skilltrainer' | 'freshprep' | 'recipe-swipe' | 'hub';
@@ -39,7 +39,8 @@ export type WorkoutDayResolved = {
   winsTotal?: number;
 };
 export type MoodRecorded = { date: string; mood: number; energy: number; confidence: 'low' | 'medium' | 'high' };
-export type ReminderDefined = { reminderId: string; name: string; days: number[] };
+/** `times` is when it goes off, by weekday: { "1": "06:40" } (since 1.2). */
+export type ReminderDefined = { reminderId: string; name: string; days: number[]; times?: Record<string, string> };
 export type ReminderRemoved = { reminderId: string };
 export type ReminderOutcome = { reminderId: string; date: string; doneAt?: string };
 
@@ -74,6 +75,14 @@ export type MealEaten = {
   scheduledFor?: string;
   nutrientsPerServing?: Macros;
 };
+/**
+ * What's on one day's plan, eaten or not (since 1.2). The newest one for a date replaces the
+ * earlier ones, so an emptied day is sent as an empty list.
+ */
+export type MealsPlanned = {
+  date: string;
+  meals: { name: string; mealTime: 'breakfast' | 'lunch' | 'snack' | 'dinner'; kcal?: number; eaten: boolean }[];
+};
 export type MealExpired = { preparedMealId: string; recipeId: string; recipeName: string; servingsLost: number };
 export type RecipeImported = { recipeId: string; origin: RecipeOrigin };
 
@@ -82,7 +91,14 @@ export type RecipeSaved = { recipeId: string; name: string };
 
 // Goals each app already holds; the Hub mirrors them and never edits them.
 export type GoalSynced =
-  | { app: 'brobot'; workoutDays: number[] }
+  | {
+      app: 'brobot';
+      workoutDays: number[];
+      /** When he checks in, by weekday: { "1": "16:45" } (since 1.2). */
+      checkinTimes?: Record<string, string>;
+      /** The routine up next, whatever day that turns out to be (since 1.2). */
+      nextWorkout?: { name: string; minutes: number } | null;
+    }
   | { app: 'skilltrainer'; routines: { name: string; scheduledDays: number[] }[] }
   | {
       app: 'freshprep';
@@ -107,6 +123,7 @@ export type EventMap = {
   'practice.milestone_unlocked': PracticeMilestoneUnlocked;
   'prep.completed': PrepCompleted;
   'meal.eaten': MealEaten;
+  'meals.planned': MealsPlanned;
   'meal.expired': MealExpired;
   'recipe.imported': RecipeImported;
   'recipe.saved': RecipeSaved;
@@ -129,6 +146,7 @@ const REQUIRED: { [K in EventType]: string[] } = {
   'practice.milestone_unlocked': ['milestoneId', 'name'],
   'prep.completed': ['prepEventId', 'recipeId', 'recipeName', 'servings', 'storage', 'prepDate'],
   'meal.eaten': [],
+  'meals.planned': ['date', 'meals'],
   'meal.expired': ['preparedMealId', 'recipeId', 'recipeName', 'servingsLost'],
   'recipe.imported': ['recipeId', 'origin'],
   'recipe.saved': ['recipeId', 'name'],
@@ -344,6 +362,32 @@ export function createOutbox(store: KeyValueStore, key: string, opts: { remember
   };
 }
 
+// ── Revisions ────────────────────────────────────────────────────────────────
+
+/**
+ * Tells one state of a record from the next, for events that say how something stands now (a
+ * plan, a schedule). Putting the content in the event id isn't enough: moving a reminder from 8
+ * to 9 and back to 8 would make the first id again, and the outbox would drop it. The same
+ * content gives the same key; a change, even back to an old value, gives a new one.
+ */
+export function createRevisions(store: KeyValueStore, key: string): (record: string, content: unknown) => string {
+  return (record, content) => {
+    let all: Record<string, { n: number; content: string }> = {};
+    try {
+      all = JSON.parse(store.getItem(key) ?? '{}') ?? {};
+    } catch {
+      // Unreadable: start over. The time below keeps new keys apart from old ones.
+    }
+    const text = JSON.stringify(content);
+    const last = all[record];
+    if (last?.content === text) return `${record}#${last.n}`;
+    const n = Math.max(Date.now(), (last?.n ?? 0) + 1);
+    all[record] = { n, content: text };
+    store.setItem(key, JSON.stringify(all));
+    return `${record}#${n}`;
+  };
+}
+
 // ── Recipe handoff (Recipe Swipe → FreshPrep) ────────────────────────────────
 
 export type RecipeOrigin = { app: string; id: string; url?: string };
@@ -406,6 +450,92 @@ export function validateExchangeRecipe(r: unknown): string[] {
       if (ing?.amount && !(ing.amount.value > 0)) errors.push(`ingredients[${i}].amount.value must be positive`);
       if (ing?.grams !== undefined && !(ing.grams >= 0)) errors.push(`ingredients[${i}].grams must not be negative`);
     });
+  }
+  return errors;
+}
+
+// ── Reminder handoff (Hub → Brobot) ──────────────────────────────────────────
+
+/**
+ * A Hub habit that Brobot should remind about. Sent only for habits the person opted in, one by
+ * one. There is no time: Brobot picks it, and it stays Brobot's to change.
+ */
+export type ReminderHandoff = {
+  schemaVersion: number;
+  habitId: string;
+  name: string;
+  /** Weekdays it's due, 0 = Sunday, in order. */
+  days: number[];
+};
+
+export const REMINDER_NAME_MAX = 60;
+const HABIT_REMINDER_PREFIX = 'hub-';
+
+/**
+ * The id Brobot must give the reminder it makes for a Hub habit. Because it is fixed, importing
+ * twice updates one reminder, and the Hub knows that reminder's events are about its own habit.
+ */
+export const habitReminderId = (habitId: string): string => HABIT_REMINDER_PREFIX + habitId.toLowerCase();
+
+/** The Hub habit a reminder came from, or null for one of Brobot's own. */
+export function habitIdOfReminder(reminderId: string): string | null {
+  const id = reminderId.startsWith(HABIT_REMINDER_PREFIX) ? reminderId.slice(HABIT_REMINDER_PREFIX.length) : '';
+  return UUID_RE.test(id) ? id : null;
+}
+
+/** Problems that would stop Brobot from importing it, or an empty list. */
+export function validateReminderHandoff(r: unknown): string[] {
+  if (!r || typeof r !== 'object') return ['reminder is not an object'];
+  const errors: string[] = [];
+  const x = r as Partial<ReminderHandoff>;
+  if (x.schemaVersion !== SCHEMA_VERSION) errors.push(`schemaVersion must be ${SCHEMA_VERSION}`);
+  if (typeof x.habitId !== 'string' || !UUID_RE.test(x.habitId)) errors.push('habitId must be a UUID');
+  if (typeof x.name !== 'string' || !x.name.trim()) errors.push('name is required');
+  else if (x.name.length > REMINDER_NAME_MAX) errors.push(`name must be at most ${REMINDER_NAME_MAX} characters`);
+  const days = x.days;
+  if (!Array.isArray(days) || !days.length || new Set(days).size !== days.length || !days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) {
+    errors.push('days must list weekdays from 0 to 6, each once');
+  }
+  return errors;
+}
+
+// ── Context for Brobot (Hub → Brobot) ────────────────────────────────────────
+
+/**
+ * The little Brobot may know about the other apps, so it can mention it in chat: two counts for
+ * this week and which way the weight trend is going. Nothing else belongs here. No weigh-ins, no
+ * recipe or routine names, no mood. Brobot passes this to a language model, so adding a field is
+ * a privacy decision, not only a format change.
+ *
+ * A part is null when the Hub can't say (that app isn't connected, or hasn't synced lately). Null
+ * is not zero: say nothing about it.
+ */
+export type BrobotContext = {
+  schemaVersion: number;
+  /** The local day it describes. Drop it once that day is over. */
+  asOf: string;
+  /** Monday of that week. Counts run from here to asOf. */
+  weekStart: string;
+  prep: { servings: number } | null;
+  practice: { sessions: number } | null;
+  /** Change in the 7-day average over about a week, in kg to one decimal. */
+  weight: { direction: 'down' | 'steady' | 'up'; changeKg: number } | null;
+};
+
+/** Problems with a context, or an empty list. */
+export function validateBrobotContext(c: unknown): string[] {
+  if (!c || typeof c !== 'object') return ['context is not an object'];
+  const errors: string[] = [];
+  const x = c as Partial<BrobotContext>;
+  const day = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const count = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
+  if (x.schemaVersion !== SCHEMA_VERSION) errors.push(`schemaVersion must be ${SCHEMA_VERSION}`);
+  if (!day(x.asOf)) errors.push('asOf must be YYYY-MM-DD');
+  if (!day(x.weekStart)) errors.push('weekStart must be YYYY-MM-DD');
+  if (x.prep !== null && !count(x.prep?.servings)) errors.push('prep must be null or have a servings count');
+  if (x.practice !== null && !count(x.practice?.sessions)) errors.push('practice must be null or have a sessions count');
+  if (x.weight !== null && (!['down', 'steady', 'up'].includes(x.weight?.direction as string) || !Number.isFinite(x.weight?.changeKg))) {
+    errors.push('weight must be null or have a direction and changeKg');
   }
   return errors;
 }
