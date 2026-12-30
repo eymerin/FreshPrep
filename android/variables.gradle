@@ -1,7 +1,9 @@
 ext {
     minSdkVersion = 22
     compileSdkVersion = 34
-    targetSdkVersion = 34
+    // Play Protect blocks apps that target a version much older than the phone's. SystemBars.java
+    // handles what 35 and up change about layout.
+    targetSdkVersion = 36
     androidxActivityVersion = '1.8.0'
     androidxAppCompatVersion = '1.7.0'
     androidxCoordinatorLayoutVersion = '1.2.0'

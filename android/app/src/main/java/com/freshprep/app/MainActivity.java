@@ -1,5 +1,7 @@
 package com.freshprep.app;
 
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebSettings;
@@ -17,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
 
         super.onCreate(savedInstanceState);
+        matchBars(getResources().getConfiguration());
 
         // Enable prefers-color-scheme in WebView
         WebSettings settings = getBridge().getWebView().getSettings();
@@ -31,5 +34,17 @@ public class MainActivity extends BridgeActivity {
                 );
             }
         }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        matchBars(newConfig);
+    }
+
+    /** The app follows the phone's light or dark setting. These are --brand-bg in src/index.css. */
+    private void matchBars(Configuration config) {
+        boolean night = SystemBars.isNight(config);
+        SystemBars.apply(getWindow(), Color.parseColor(night ? "#101211" : "#FFFFFF"), !night);
     }
 }
