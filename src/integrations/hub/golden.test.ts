@@ -53,11 +53,11 @@ function importAll(): Recipe[] {
 
 beforeEach(() => {
   // A clean FreshPrep with an empty ingredient library, so macros come from the sender alone.
-  store.setState({ recipes: [], ingredientLibrary: {}, planEntries: [], pendingPreps: [], preparedMeals: [] });
+  store.setState({ recipes: [], ingredientLibrary: {}, planEntries: [], pendingPreps: [], preparedMeals: [], unopenedRecipeIds: [], receivedNoticeIds: [] });
 });
 
 describe('20 golden recipes from Recipe Swipe', () => {
-  it('import cleanly: standard, tagged New, nothing lost', () => {
+  it('import cleanly: standard, marked New, nothing lost', () => {
     expect(recipes).toHaveLength(20);
     const imported = importAll();
     imported.forEach((r, i) => {
@@ -65,7 +65,7 @@ describe('20 golden recipes from Recipe Swipe', () => {
       expect(r.type).toBe('standard');
       expect(r.variants).toEqual([]);
       expect(r.name).toBe(x.name);
-      expect(r.tags).toContain('New');
+      expect(store.getState().unopenedRecipeIds).toContain(r.id);
       expect(r.serves).toBe(x.servings.count);
       expect(!!r.servesEstimated).toBe(x.servings.estimated);
       expect(r.origin).toMatchObject({ app: 'recipe-swipe', id: x.origin.id });
@@ -152,8 +152,9 @@ describe('import rules', () => {
       return ('ref' in r && r.ref) || '';
     };
     const [ra, rb, rc]: string[] = [ref(a!), ref(b!), ref(c!)];
-    // Removing the "New" tag is not an edit.
-    store.getState().updateRecipeTags(ra, []);
+    // Opening it or changing its tags is not an edit.
+    store.getState().setRecipesSelectedId(ra);
+    store.getState().updateRecipeTags(ra, ['quick']);
     // Changing an amount is.
     const ing = store.getState().recipes.find((r) => r.id === rb)!.coreIngredients[0];
     store.getState().updateCoreIngredient(rb, ing.id, ing.name, '999 g');
@@ -176,9 +177,9 @@ describe('import rules', () => {
     expect(store.getState().recipes.map((x) => x.id)).toEqual([id]);
   });
 
-  it('puts New first, because recipe cards only show three tags', () => {
+  it('drops a sender’s own New tag, which would never go away', () => {
     const r = handlers.importItem(handoff({ ...recipes[0], tags: ['a', 'b', 'New', 'c'] }));
-    expect(store.getState().recipes.find((x) => 'ref' in r && x.id === r.ref)!.tags).toEqual(['New', 'a', 'b', 'c']);
+    expect(store.getState().recipes.find((x) => 'ref' in r && x.id === r.ref)!.tags).toEqual(['a', 'b', 'c']);
   });
 
   it('rejects what it can’t use, with a reason', () => {

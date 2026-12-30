@@ -52,6 +52,11 @@ interface AppState {
   deleteRecipe: (id: string) => void;
   /** Adds a recipe received through the Hub; library entries are only added, never overwritten. */
   importHubRecipe: (recipe: Recipe, libraryAdds: Record<string, FoodRecord>) => void;
+  /** Received recipes not opened yet: marked New and listed first. */
+  unopenedRecipeIds: string[];
+  /** Received recipes the "new recipes" notice is about. Emptied once it was dismissed or the list was seen. */
+  receivedNoticeIds: string[];
+  dismissReceivedNotice: () => void;
 
   addCoreIngredient: (recipeId: string, name: string, quantity: string, category?: string, nutrition?: IngredientNutrition) => void;
   updateCoreIngredient: (recipeId: string, ingId: string, name: string, quantity: string) => void;
@@ -192,6 +197,43 @@ interface AppState {
 }
 
 
+// Older saved data, brought up to the current version. Exported for tests.
+export function migrateStore(persisted: any, storedVersion: number) {
+  if (storedVersion < 3) {
+    return {
+      ...persisted,
+      recipes: SEED_RECIPES,
+      ingredientLibrary: buildLibraryFromRecipes(SEED_RECIPES),
+    };
+  }
+  if (storedVersion < 4) {
+    // Remove seeded demo data — users now start with a clean slate
+    return {
+      ...persisted,
+      preparedMeals: [],
+      scheduledMeals: [],
+      eatenScheduledIds: [],
+      mealEatenDates: [],
+      mealsEatenAllTime: 0,
+      prepSessionsLogged: 0,
+      unlockedMessageIds: [],
+      pendingCelebrations: [],
+      prepEventDates: [],
+    };
+  }
+  if (storedVersion < 5 && persisted.recipes) {
+    // Received recipes used to carry a "New" tag that never went away. The mark that clears
+    // when a recipe is opened replaces it, and recipes from before it don't count as new.
+    return {
+      ...persisted,
+      recipes: (persisted.recipes as Recipe[]).map((r) =>
+        r.hubImport ? { ...r, tags: r.tags?.filter((t) => t !== 'New') } : r
+      ),
+    };
+  }
+  return persisted;
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -227,6 +269,8 @@ export const useAppStore = create<AppState>()(
       recipes: s.recipes.filter((r) => r.id !== id),
       preparedMeals: s.preparedMeals.filter((m) => m.recipeId !== id),
       recipesSelectedId: s.recipesSelectedId === id ? null : s.recipesSelectedId,
+      unopenedRecipeIds: s.unopenedRecipeIds.filter((x) => x !== id),
+      receivedNoticeIds: s.receivedNoticeIds.filter((x) => x !== id),
     }));
   },
 
@@ -234,9 +278,14 @@ export const useAppStore = create<AppState>()(
     set((s) => ({
       recipes: [...s.recipes, recipe],
       ingredientLibrary: { ...libraryAdds, ...s.ingredientLibrary },
+      unopenedRecipeIds: [...s.unopenedRecipeIds, recipe.id],
+      receivedNoticeIds: [...s.receivedNoticeIds, recipe.id],
     }));
     trackDaily({ k: 'feature_used', feature: 'recipe_imported' });
   },
+  unopenedRecipeIds: [],
+  receivedNoticeIds: [],
+  dismissReceivedNotice: () => set({ receivedNoticeIds: [] }),
 
   addCoreIngredient: (recipeId, name, quantity, category, nutrition) => {
     const ing: Ingredient = { id: uid(), name, quantity, ...(category ? { category } : {}), ...(nutrition ? { nutrition } : {}) };
@@ -572,7 +621,11 @@ export const useAppStore = create<AppState>()(
   },
 
   recipesSelectedId: null,
-  setRecipesSelectedId: (id) => set({ recipesSelectedId: id }),
+  setRecipesSelectedId: (id) => set((s) => ({
+    recipesSelectedId: id,
+    unopenedRecipeIds: s.unopenedRecipeIds.filter((x) => x !== id),
+    receivedNoticeIds: s.receivedNoticeIds.filter((x) => x !== id),
+  })),
 
   // ── Shopping list UI state ─────────────────────────────────
   shoppingGrabbed: [],
@@ -902,32 +955,8 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'freshprep-store',
-      version: 4,
-      migrate: (persisted: any, storedVersion: number) => {
-        if (storedVersion < 3) {
-          return {
-            ...persisted,
-            recipes: SEED_RECIPES,
-            ingredientLibrary: buildLibraryFromRecipes(SEED_RECIPES),
-          };
-        }
-        if (storedVersion < 4) {
-          // Remove seeded demo data — users now start with a clean slate
-          return {
-            ...persisted,
-            preparedMeals: [],
-            scheduledMeals: [],
-            eatenScheduledIds: [],
-            mealEatenDates: [],
-            mealsEatenAllTime: 0,
-            prepSessionsLogged: 0,
-            unlockedMessageIds: [],
-            pendingCelebrations: [],
-            prepEventDates: [],
-          };
-        }
-        return persisted;
-      },
+      version: 5,
+      migrate: migrateStore,
     }
   )
 );

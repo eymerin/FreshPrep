@@ -1942,8 +1942,22 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
 
 // ── Recipe list view ──────────────────────────────────────────
 
+/** On received recipes until they're opened. */
+function NewBadge() {
+  return <span className="inline-block align-middle mr-1.5 px-1.5 py-0.5 rounded-full bg-brand-warm text-brand-muted dark:text-brand-bg text-[11px] font-bold leading-none">New</span>;
+}
+
 function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
-  const recipes   = useAppStore((s) => s.recipes);
+  const allRecipes  = useAppStore((s) => s.recipes);
+  const unopenedIds = useAppStore((s) => s.unopenedRecipeIds);
+  const dismissReceivedNotice = useAppStore((s) => s.dismissReceivedNotice);
+  // Received recipes come first until they're opened, rather than at the end of the list.
+  const recipes = useMemo(() => [
+    ...allRecipes.filter((r) => unopenedIds.includes(r.id)),
+    ...allRecipes.filter((r) => !unopenedIds.includes(r.id)),
+  ], [allRecipes, unopenedIds]);
+  // Coming here on your own shows the new recipes too, so the notice has done its job.
+  useEffect(() => dismissReceivedNotice(), [dismissReceivedNotice]);
   const addRecipe = useAppStore((s) => s.addRecipe);
   const [showNewForm, setShowNewForm] = useState(false);
   const [newName, setNewName]     = useState('');
@@ -2246,7 +2260,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                     className="w-full bg-brand-surface rounded-lg border border-brand-muted/15 p-4 text-left hover:bg-brand-muted/5 transition-colors">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-medium text-brand-muted text-sm">{recipe.name}</p>
+                        <p className="font-medium text-brand-muted text-sm">{unopenedIds.includes(recipe.id) && <NewBadge />}{recipe.name}</p>
                         {recipe.description && <p className="text-xs text-brand-muted/75 mt-0.5 truncate">{recipe.description}</p>}
                       </div>
                       <span className="text-brand-muted/75 text-xs shrink-0">→</span>
@@ -2289,7 +2303,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       className="w-full bg-brand-surface rounded-lg border border-brand-muted/15 p-4 text-left hover:bg-brand-muted/5 transition-colors">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="font-medium text-brand-muted text-sm">{recipe.name}</p>
+                          <p className="font-medium text-brand-muted text-sm">{unopenedIds.includes(recipe.id) && <NewBadge />}{recipe.name}</p>
                           {recipe.description && <p className="text-xs text-brand-muted/75 mt-0.5 truncate">{recipe.description}</p>}
                         </div>
                         <span className="text-brand-muted/75 text-xs shrink-0">→</span>
@@ -2340,7 +2354,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       className="w-full bg-brand-surface rounded-lg border border-brand-muted/15 px-4 py-2.5 text-left hover:bg-brand-muted/5 transition-colors flex items-center gap-4">
                       {/* Name + description */}
                       <div className="min-w-0" style={{ width: '28%' }}>
-                        <p className="font-medium text-brand-muted text-sm truncate">{recipe.name}</p>
+                        <p className="font-medium text-brand-muted text-sm truncate">{unopenedIds.includes(recipe.id) && <NewBadge />}{recipe.name}</p>
                         {recipe.description && <p className="text-xs text-brand-muted/75 truncate">{recipe.description}</p>}
                       </div>
                       {/* Tags */}

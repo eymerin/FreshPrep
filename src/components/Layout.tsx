@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import NotificationCenter from './NotificationCenter';
+import ReceivedNotice from './ReceivedNotice';
 import ProfileScreen from './ProfileScreen';
 import { useAppStore } from '../store';
 
@@ -193,6 +194,23 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
   const markInsightsTipSeen = useAppStore((s) => s.markInsightsTipSeen);
   const unreadCount = useAppStore((s) => s.appNotifications.filter(n => !n.read).length);
 
+  const dismissReceivedNotice = useAppStore((s) => s.dismissReceivedNotice);
+  const setRecipesSelectedId  = useAppStore((s) => s.setRecipesSelectedId);
+  const mainRef = useRef<HTMLElement>(null);
+
+  // For buttons that disappear when pressed, so keyboard focus isn't lost.
+  const focusPage = () => mainRef.current?.focus({ preventScroll: true });
+  function closeReceivedNotice() {
+    dismissReceivedNotice();
+    focusPage();
+  }
+  function viewReceived() {
+    setRecipesSelectedId(null);
+    onTabChange('recipes');
+    closeReceivedNotice();
+    window.scrollTo(0, 0);
+  }
+
   useEffect(() => {
     if (insightsTipSeen) return;
     const t = setTimeout(markInsightsTipSeen, 4000);
@@ -253,7 +271,10 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
         {showNotifications && <NotificationCenter onClose={() => setShowNotifications(false)} onNavigate={(tab) => { setShowNotifications(false); onTabChange(tab as Tab); }} />}
         {showProfile && <ProfileScreen onClose={() => setShowProfile(false)} onNavigate={(tab) => { setShowProfile(false); onTabChange(tab as Tab); }} />}
 
-        <main className="flex-1 p-6 pb-24 w-full lg:p-10 lg:pb-10 lg:max-w-none">{children}</main>
+        <main ref={mainRef} tabIndex={-1} className="flex-1 p-6 pb-24 w-full lg:p-10 lg:pb-10 lg:max-w-none focus:outline-none">
+          <ReceivedNotice onView={viewReceived} onDismiss={closeReceivedNotice} />
+          {children}
+        </main>
 
         {/* Mobile bottom nav — hidden on desktop. Main green (light) / deep green (dark) with white icons and labels, matching the top bar. */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-accent dark:bg-brand-raised border-t border-brand-muted/15">

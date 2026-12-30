@@ -1,8 +1,8 @@
 // Incoming recipe handoffs → FreshPrep recipes (pure; the store and the Hub client do the rest).
 //
 // Rules from the plan (ECOSYSTEM_PLAN.md §5.1):
-// - Every import is a `standard` recipe with no variants, tagged "New", with "est." shown when
-//   the sender estimated the servings.
+// - Every import is a `standard` recipe with no variants, with "est." shown when the sender
+//   estimated the servings. The store marks it New until it's opened (unopenedRecipeIds).
 // - Ingredient library precedence: when FreshPrep's library already knows an ingredient, its
 //   per-100 g values win; otherwise the sender's food is used and added to the library.
 // - Undo after import removes the recipe only if it hasn't been edited (and isn't in use).
@@ -12,8 +12,6 @@ import { categorizeIngredient, CATEGORY_ORDER } from '../../utils/categorize';
 import { cleanRecipeDetails } from '../../utils/recipeDetails';
 import { formatAmount, parseQuantity } from '../../utils/quantity';
 import { validateExchangeRecipe, type ExchangeIngredient, type ExchangeRecipe } from './contracts/index.ts';
-
-export const NEW_TAG = 'New';
 
 export type ImportContext = {
   library: Record<string, FoodRecord>;
@@ -85,8 +83,8 @@ export function exchangeToRecipe(payload: unknown, ctx: ImportContext): ImportRe
   }
   if (!coreIngredients.length) return { ok: false, reason: 'The recipe has no ingredients FreshPrep can use' };
 
-  // New goes first: recipe cards only show the first three tags.
-  const tags = [...new Set([NEW_TAG, ...x.tags.map((t) => t.trim()).filter(Boolean)])];
+  // A "New" tag would stay forever and look like the New mark, which goes away once opened.
+  const tags = [...new Set(x.tags.map((t) => t.trim()).filter((t) => t && t !== 'New'))];
   const recipe = cleanRecipeDetails({
     id: ctx.newId(),
     name: x.name.trim(),
@@ -109,7 +107,7 @@ export function exchangeToRecipe(payload: unknown, ctx: ImportContext): ImportRe
 
 /**
  * What counts as "edited": name, description, servings, ingredients, variants and cooking details.
- * Tags don't count, so removing the "New" tag or adding your own isn't an edit.
+ * Tags don't count, so adding or removing one isn't an edit.
  */
 export function recipeFingerprint(r: Recipe): string {
   return JSON.stringify([
