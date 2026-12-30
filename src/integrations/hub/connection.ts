@@ -58,10 +58,10 @@ export const useHubStore = create<HubState>()(
   ),
 );
 
-/** Recipes in a plan, prepped, or scheduled are in use: an undo never removes those. */
+/** Recipes in a plan, waiting to be prepped, prepped, or scheduled are in use: an undo never removes those. */
 function inUse(recipeId: string): boolean {
   const s = useAppStore.getState();
-  return s.planEntries.some((e) => e.recipeId === recipeId) || s.preparedMeals.some((m) => m.recipeId === recipeId);
+  return [s.planEntries, s.pendingPreps, s.preparedMeals].some((list) => list.some((x) => x.recipeId === recipeId));
 }
 
 function uid() {

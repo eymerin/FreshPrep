@@ -85,7 +85,8 @@ export function exchangeToRecipe(payload: unknown, ctx: ImportContext): ImportRe
   }
   if (!coreIngredients.length) return { ok: false, reason: 'The recipe has no ingredients FreshPrep can use' };
 
-  const tags = [...new Set([...x.tags.map((t) => t.trim()).filter(Boolean), NEW_TAG])];
+  // New goes first: recipe cards only show the first three tags.
+  const tags = [...new Set([NEW_TAG, ...x.tags.map((t) => t.trim()).filter(Boolean)])];
   const recipe = cleanRecipeDetails({
     id: ctx.newId(),
     name: x.name.trim(),

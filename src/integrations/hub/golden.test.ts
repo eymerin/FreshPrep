@@ -53,7 +53,7 @@ function importAll(): Recipe[] {
 
 beforeEach(() => {
   // A clean FreshPrep with an empty ingredient library, so macros come from the sender alone.
-  store.setState({ recipes: [], ingredientLibrary: {}, planEntries: [], preparedMeals: [] });
+  store.setState({ recipes: [], ingredientLibrary: {}, planEntries: [], pendingPreps: [], preparedMeals: [] });
 });
 
 describe('20 golden recipes from Recipe Swipe', () => {
@@ -165,6 +165,20 @@ describe('import rules', () => {
     expect(undo(rc)).toBe('kept');
     expect(undo('already-gone')).toBe('removed');
     expect(store.getState().recipes.map((r) => r.id).sort()).toEqual([rb, rc].sort());
+  });
+
+  it('undo keeps a recipe waiting in the prep queue', () => {
+    const r = handlers.importItem(handoff(recipes[0]));
+    const id = ('ref' in r && r.ref) || '';
+    // Finishing the shopping list clears the plan and queues the recipe to be prepped.
+    store.getState().addPendingPreps([{ id: 'pp', recipeId: id, recipeName: recipes[0].name, servings: 4 }]);
+    expect(handlers.undoItem({ id: 'u', originId: recipes[0].origin.id, kind: 'recipe', importedRef: id })).toBe('kept');
+    expect(store.getState().recipes.map((x) => x.id)).toEqual([id]);
+  });
+
+  it('puts New first, because recipe cards only show three tags', () => {
+    const r = handlers.importItem(handoff({ ...recipes[0], tags: ['a', 'b', 'New', 'c'] }));
+    expect(store.getState().recipes.find((x) => 'ref' in r && x.id === r.ref)!.tags).toEqual(['New', 'a', 'b', 'c']);
   });
 
   it('rejects what it can’t use, with a reason', () => {
