@@ -1,486 +1,165 @@
-import { useState, useRef, useEffect } from 'react';
-import { Capacitor } from '@capacitor/core';
+// Profile: who you are, Settings, and Insights. On phones it covers the app and Settings is a page
+// of its own; on desktop the settings list sits beside whatever is open.
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store';
-import { allowNotifications, notificationsAllowed } from '../hooks/useExpiryNotifications';
 import { useBackClose } from '../hooks/back';
-import { useTips } from '../store/tips';
+import type { CoachAction } from '../analytics/coach';
 import InsightsContent from './InsightsContent';
-import HubSettings from './HubSettings';
-import { hubConfigured } from '../integrations/hub/connection';
-import type { CoachTab } from '../analytics/coach';
+import { PAGE_TITLES, SettingsDetail, SettingsList, type SettingsPage } from './SettingsPages';
+import { card, Icon, LinkRow } from './SettingsUI';
 
-// ── Reusable sub-components ───────────────────────────────────
+type View = 'profile' | 'settings' | SettingsPage;
+const TITLES: Record<View, string> = { profile: 'Profile', settings: 'Settings', ...PAGE_TITLES };
+const GEAR = 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.88 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z';
+const BARS = 'M6 20v-6M12 20V4M18 20V10';
 
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${checked ? 'bg-brand-accent' : 'bg-brand-muted/40'}`}
-    >
-      <span
-        className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow-sm transition-all duration-200 ${checked ? 'left-5' : 'left-1'}`}
-      />
-    </button>
-  );
+function BackIcon() {
+  return <Icon d="m15 18-6-6 6-6" size={24} />;
 }
 
-function Chips<T extends string | number>({ options, value, onChange }: {
-  options: { v: T; label: string }[]; value: T; onChange: (v: T) => void;
-}) {
-  return (
-    <div className="flex gap-1.5 flex-wrap">
-      {options.map(o => (
-        <button key={String(o.v)} onClick={() => onChange(o.v)}
-          className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-            value === o.v ? 'bg-brand-accent text-white' : 'bg-brand-raised text-brand-muted/80 hover:text-brand-muted'
-          }`}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
+function Identity() {
+  const profile = useAppStore((s) => s.userProfile);
+  const update = useAppStore((s) => s.updateUserProfile);
+  const mealsEaten = useAppStore((s) => s.mealsEatenAllTime);
+  const [name, setName] = useState(profile.name);
 
-function GoalInput({ label, value, unit, onChange }: {
-  label: string; value: number | null; unit: string; onChange: (v: number | null) => void;
-}) {
+  const initials = name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+  const joined = new Date(profile.joinedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  function save() {
+    const trimmed = name.trim();
+    if (trimmed !== profile.name) update({ name: trimmed });
+  }
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide">{label}</p>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="number" min="0" step="1"
-          value={value ?? ''}
-          onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))}
-          placeholder="Optional"
-          className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 text-center"
-        />
-        <span className="text-xs text-brand-muted/75 shrink-0">{unit}</span>
+    <div className={`${card} flex items-center gap-4 px-4 py-4`}>
+      <div aria-hidden="true" className="w-16 h-16 rounded-full bg-brand-accent flex items-center justify-center text-2xl font-semibold text-white shrink-0">{initials}</div>
+      <div className="flex-1 min-w-0">
+        <div className="relative -mt-2">
+          <input value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            aria-label="Your name" placeholder="Add your name" autoComplete="name"
+            className="peer w-full min-h-[44px] pr-7 bg-transparent text-lg font-semibold text-brand-muted placeholder:text-brand-muted/75 truncate focus:outline-none border-b-2 border-transparent focus:border-brand-accent" />
+          <Icon d="m16.9 4.5 2.6 2.6M4 20l1-4L16.2 4.8a1.8 1.8 0 0 1 2.6 0l.4.4a1.8 1.8 0 0 1 0 2.6L8 19l-4 1Z" size={16}
+            className="absolute right-1 top-1/2 -translate-y-1/2 text-brand-muted/75 pointer-events-none peer-focus:hidden" />
+        </div>
+        <p className="text-xs text-brand-muted/80">Member since {joined}</p>
+        <p className="mt-1.5 text-sm text-brand-muted/80">
+          <span className="text-[22px] leading-none font-display font-extrabold tracking-tight text-brand-muted">{mealsEaten.toLocaleString('en-US')}</span> meals eaten
+        </p>
       </div>
     </div>
   );
 }
 
-// ── Avatar ────────────────────────────────────────────────────
+export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClose: () => void; pageMode?: boolean; onNavigate?: (tab: string) => void }) {
+  // What is open, the last on top, with how far each page was scrolled when it was left.
+  const [stack, setStack] = useState<{ view: View; scroll: number }[]>([{ view: 'profile', scroll: 0 }]);
+  const view = stack[stack.length - 1].view;
+  const root = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const detailTitle = useRef<HTMLHeadingElement>(null);
+  const cameFrom = useRef<View | null>(null);
 
-function Avatar({ name, size = 'lg' }: { name: string; size?: 'sm' | 'lg' }) {
-  const initials = name.trim()
-    ? name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()
-    : '?';
-  const dim = size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-9 h-9 text-sm';
-  return (
-    <div className={`${dim} rounded-full bg-brand-accent flex items-center justify-center font-semibold text-white shrink-0`}>
-      {initials}
-    </div>
-  );
-}
+  const page = () => scroller.current ?? document.scrollingElement!;
 
-/** The phone's own notification about expiring food. It asks for permission only when turned on. */
-function PhoneExpiry() {
-  const settings = useAppStore(s => s.notificationSettings);
-  const update   = useAppStore(s => s.updateNotificationSettings);
-  const [blocked, setBlocked] = useState(false);
-  const on = !!settings.phoneExpiry;
+  function open(next: View) {
+    if (next === view) return;
+    const here = { view, scroll: page().scrollTop };
+    cameFrom.current = null;
+    // On desktop the list stays in sight, so pages replace each other instead of piling up.
+    if (pageMode) setStack(next === 'profile' ? [{ view: next, scroll: 0 }] : [stack[0], { view: next, scroll: 0 }]);
+    else setStack([...stack.slice(0, -1), here, { view: next, scroll: 0 }]);
+  }
+  function back() {
+    cameFrom.current = view;
+    setStack((s) => s.slice(0, -1));
+  }
+  const nested = stack.length > 1;
+  useBackClose(onClose, !pageMode);
+  useBackClose(back, nested);
 
-  // Turned on here, but blocked in the phone's settings since.
+  // Each page opens at its top with its title focused. Going back returns to the same spot and row.
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) { first.current = false; return; }
+    page().scrollTop = stack[stack.length - 1].scroll;
+    const row = cameFrom.current && root.current?.querySelector<HTMLElement>(`[data-opens="${cameFrom.current}"]`);
+    (row || (pageMode && nested ? detailTitle.current : title.current))?.focus({ preventScroll: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
+  // The phone version covers the app: nothing behind it scrolls or takes focus.
   useEffect(() => {
-    if (on) void notificationsAllowed().then(ok => setBlocked(!ok));
-  }, [on]);
+    if (pageMode || !root.current) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const behind = [...root.current.parentElement!.children].filter((el): el is HTMLElement => el !== root.current && !(el as HTMLElement).inert);
+    document.body.style.overflow = 'hidden';
+    behind.forEach((el) => { el.inert = true; });
+    title.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = '';
+      behind.forEach((el) => { el.inert = false; });
+      opener?.focus({ preventScroll: true });
+    };
+  }, [pageMode]);
 
-  async function change(next: boolean) {
-    setBlocked(false);
-    if (next && !(await allowNotifications())) { setBlocked(true); return; }
-    update({ phoneExpiry: next });
+  // Coach actions open the setting they are about, or another tab.
+  function onCoach(action: CoachAction) {
+    if (action.tab === 'settings') open(action.page ?? 'settings');
+    else onNavigate?.(action.tab);
   }
-
-  return (
-    <div className="space-y-3 pl-1">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-brand-muted">Phone notification</p>
-          <p className="text-xs text-brand-muted/75 mt-0.5">Once a day at most, also when FreshPrep is closed</p>
-        </div>
-        <Toggle label="Phone notification for expiring meals" checked={on && !blocked} onChange={v => void change(v)} />
-      </div>
-      {blocked && (
-        <p role="alert" className="text-xs text-brand-warm-text">Your phone is blocking FreshPrep's notifications. Allow them in the phone's settings, then turn this on.</p>
-      )}
-      {on && !blocked && (
-        <div className="space-y-1.5">
-          <p className="text-xs text-brand-muted/75">Time</p>
-          <Chips
-            options={[{ v: 7, label: '7am' }, { v: 8, label: '8am' }, { v: 10, label: '10am' }, { v: 12, label: 'Noon' }, { v: 18, label: '6pm' }, { v: 20, label: '8pm' }]}
-            value={settings.preferredHour}
-            onChange={v => update({ preferredHour: v })}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Settings tab ──────────────────────────────────────────────
-
-function SettingsTab() {
-  const goals        = useAppStore(s => s.nutritionGoals);
-  const updateGoals  = useAppStore(s => s.updateNutritionGoals);
-  const userPrefs    = useAppStore(s => s.userPrefs);
-  const updatePrefs  = useAppStore(s => s.updateUserPrefs);
-  const measureUnit  = useAppStore(s => s.measurementUnit);
-  const setMeasure   = useAppStore(s => s.setMeasurementUnit);
-  const notifSettings = useAppStore(s => s.notificationSettings);
-  const updateNotif  = useAppStore(s => s.updateNotificationSettings);
-  const tipsSeen     = useTips(s => s.seen.length > 0);
-  const showTips     = useTips(s => s.showAgain);
-  const [activeSection, setActiveSection] = useState('nutrition');
-
-  const mealTypeOptions = ['breakfast', 'lunch', 'snack', 'dinner'] as const;
-
-  const settingsSections = [
-    { id: 'nutrition', label: 'Nutrition' },
-    { id: 'prep', label: 'Prep' },
-    { id: 'app', label: 'App' },
-    { id: 'notifications', label: 'Notifications' },
-    ...(hubConfigured ? [{ id: 'hub', label: 'Hub' }] : []),
-  ];
-
-  return (
-    <div className="space-y-6 p-4">
-      {/* Desktop sub-nav */}
-      <div className="hidden lg:flex gap-1 bg-brand-bg rounded-lg p-1 mb-5">
-        {settingsSections.map(s => (
-          <button
-            key={s.id}
-            onClick={() => setActiveSection(s.id)}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              activeSection === s.id
-                ? 'bg-brand-surface text-brand-muted shadow-sm'
-                : 'text-brand-muted/75 hover:text-brand-muted'
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Daily nutrition goals — shown always on mobile; on desktop only when activeSection === 'nutrition' */}
-      <div className={`space-y-3 ${activeSection !== 'nutrition' ? 'lg:hidden' : ''}`}>
-        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Daily Nutrition Goals</p>
-        <div className="grid grid-cols-2 gap-3">
-          <GoalInput label="Calories" value={goals.calories} unit="kcal" onChange={v => updateGoals({ calories: v })} />
-          <GoalInput label="Protein"  value={goals.protein}  unit="g"    onChange={v => updateGoals({ protein: v })} />
-          <GoalInput label="Carbs"    value={goals.carbs}    unit="g"    onChange={v => updateGoals({ carbs: v })} />
-          <GoalInput label="Fat"      value={goals.fat}      unit="g"    onChange={v => updateGoals({ fat: v })} />
-        </div>
-      </div>
-
-      {/* Prep preferences */}
-      {userPrefs && (
-        <div className={`space-y-4 pt-4 border-t border-brand-muted/10 ${activeSection !== 'prep' ? 'lg:hidden' : ''}`}>
-          <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Prep Preferences</p>
-
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium text-brand-muted">Meals per week</p>
-            <Chips
-              options={[...new Set([3, 5, 7, 10, 14, 21, userPrefs.mealsPerWeek])].sort((a, b) => a - b).map(v => ({ v, label: String(v) }))}
-              value={userPrefs.mealsPerWeek}
-              onChange={v => updatePrefs({ mealsPerWeek: v })}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium text-brand-muted">Meal types</p>
-            <div className="flex gap-2 flex-wrap">
-              {mealTypeOptions.map(mt => {
-                const active = userPrefs.mealTypes.includes(mt as any);
-                return (
-                  <button key={mt} onClick={() => {
-                    const updated = active
-                      ? userPrefs.mealTypes.filter(t => t !== mt)
-                      : [...userPrefs.mealTypes, mt as any];
-                    if (updated.length > 0) updatePrefs({ mealTypes: updated as any });
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors ${
-                    active ? 'bg-brand-accent text-white' : 'bg-brand-raised text-brand-muted/80'
-                  }`}>
-                    {mt}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium text-brand-muted">Prep frequency</p>
-            <Chips
-              options={[
-                { v: '1x' as const, label: 'Once a week' },
-                { v: '2x' as const, label: 'Twice a week' },
-                { v: 'flexible' as const, label: 'Flexible' },
-              ]}
-              value={userPrefs.prepFrequency}
-              onChange={v => updatePrefs({ prepFrequency: v })}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* App preferences */}
-      <div className={`space-y-3 pt-4 border-t border-brand-muted/10 ${activeSection !== 'app' ? 'lg:hidden' : ''}`}>
-        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">App Preferences</p>
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-brand-muted">Measurement units</p>
-          <div className="flex gap-1 bg-brand-bg rounded-lg p-0.5">
-            {(['imperial', 'metric'] as const).map(u => (
-              <button key={u} onClick={() => setMeasure(u)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                  measureUnit === u ? 'bg-brand-surface text-brand-muted' : 'text-brand-muted/75'
-                }`}>
-                {u === 'imperial' ? 'oz' : 'g'}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex items-center justify-between min-h-[44px]">
-          <p className="text-sm font-medium text-brand-muted">Tips</p>
-          {tipsSeen
-            ? <button onClick={showTips} className="min-h-[44px] px-1 text-sm font-semibold text-brand-accent-text">Show tips again</button>
-            : <p role="status" className="text-xs text-brand-muted/75">Showing as you open each page</p>}
-        </div>
-      </div>
-
-      {/* Hub connection (only in builds with Hub settings) */}
-      {hubConfigured && (
-        <div className={`pt-4 border-t border-brand-muted/10 ${activeSection !== 'hub' ? 'lg:hidden' : ''}`}>
-          <HubSettings />
-        </div>
-      )}
-
-      {/* Notification settings */}
-      <div className={`space-y-4 pt-4 border-t border-brand-muted/10 ${activeSection !== 'notifications' ? 'lg:hidden' : ''}`}>
-        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Notifications</p>
-
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-brand-muted">Enable notifications</p>
-          <Toggle label="Enable notifications" checked={notifSettings.enabled} onChange={v => updateNotif({ enabled: v })} />
-        </div>
-
-        {notifSettings.enabled && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-brand-muted">Expiry alerts</p>
-              <Toggle label="Expiry alerts" checked={notifSettings.expiryEnabled} onChange={v => updateNotif({ expiryEnabled: v })} />
-            </div>
-            {notifSettings.expiryEnabled && (
-              <div className="space-y-1.5 pl-1">
-                <p className="text-xs text-brand-muted/75">Alert when meals have this many days left</p>
-                <Chips
-                  options={[{ v: 1 as const, label: '1 day' }, { v: 2 as const, label: '2 days' }, { v: 3 as const, label: '3 days' }]}
-                  value={notifSettings.expiryThresholdDays}
-                  onChange={v => updateNotif({ expiryThresholdDays: v })}
-                />
-              </div>
-            )}
-            {notifSettings.expiryEnabled && Capacitor.isNativePlatform() && <PhoneExpiry />}
-
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-brand-muted">Low inventory alerts</p>
-              <Toggle label="Low inventory alerts" checked={notifSettings.inventoryEnabled} onChange={v => updateNotif({ inventoryEnabled: v })} />
-            </div>
-            {notifSettings.inventoryEnabled && (
-              <div className="space-y-1.5 pl-1">
-                <p className="text-xs text-brand-muted/75">Alert when fewer than this many meals remain</p>
-                <Chips
-                  options={[{ v: 2 as const, label: '2 meals' }, { v: 3 as const, label: '3 meals' }, { v: 5 as const, label: '5 meals' }]}
-                  value={notifSettings.inventoryThreshold}
-                  onChange={v => updateNotif({ inventoryThreshold: v })}
-                />
-              </div>
-            )}
-
-            {(notifSettings.expiryEnabled || notifSettings.inventoryEnabled) && (
-              <>
-                <div className="space-y-1.5">
-                  <p className="text-xs text-brand-muted/75">Repeat alerts in the app</p>
-                  <Chips
-                    options={[{ v: 4 as const, label: 'Every 4h' }, { v: 8 as const, label: 'Every 8h' }, { v: 24 as const, label: 'Once daily' }]}
-                    value={notifSettings.minIntervalHours}
-                    onChange={v => updateNotif({ minIntervalHours: v })}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── Shared profile body ───────────────────────────────────────
-
-function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () => void; pageMode?: boolean; onNavigate?: (tab: string) => void }) {
-  const [tab, setTab]         = useState<'insights' | 'settings'>('insights');
-  // Coach actions either open Settings here or jump to an app tab.
-  const handleCoachAction = (target: CoachTab) => {
-    if (target === 'settings') setTab('settings');
-    else onNavigate?.(target);
-  };
-  const userProfile           = useAppStore(s => s.userProfile);
-  const updateUserProfile     = useAppStore(s => s.updateUserProfile);
-  const mealsEatenAllTime     = useAppStore(s => s.mealsEatenAllTime);
-
-  const [editingName, setEditingName] = useState(userProfile.name);
-  const nameRef = useRef<HTMLInputElement>(null);
-
-  const joinedDate = new Date(userProfile.joinedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-
-  function saveName() {
-    const trimmed = editingName.trim();
-    if (trimmed !== userProfile.name) updateUserProfile({ name: trimmed });
-  }
-
-  // ── Left column (avatar card) ─────────────────────────────────
-  const leftCol = (
-    <div className="space-y-4">
-      <div className="flex items-center gap-4 bg-brand-surface rounded-xl border border-brand-muted/10 px-5 py-5">
-        <Avatar name={editingName || userProfile.name} size="lg" />
-        <div className="flex-1 min-w-0">
-          <input
-            ref={nameRef}
-            value={editingName}
-            onChange={e => setEditingName(e.target.value)}
-            onBlur={saveName}
-            onKeyDown={e => e.key === 'Enter' && nameRef.current?.blur()}
-            placeholder="Add your name"
-            className="w-full bg-transparent text-lg font-semibold text-brand-muted focus:outline-none border-b border-transparent focus:border-brand-muted/30 pb-0.5 truncate"
-          />
-          <p className="text-xs text-brand-muted/75 mt-1">Member since {joinedDate}</p>
-          <div className="flex gap-3 mt-2">
-            <span className="text-xs text-brand-muted/75"><span className="font-semibold text-brand-muted">{mealsEatenAllTime}</span> meals eaten</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  // ── Right column (tabs: Stats / Settings) ──────────────────
-  const rightCol = (
-    <div className="bg-brand-surface rounded-xl border border-brand-muted/10 overflow-hidden">
-      <div className="flex border-b border-brand-muted/10 bg-brand-surface sticky top-0 z-10">
-        {(['insights', 'settings'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
-              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/75 hover:text-brand-muted'
-            }`}>
-            {t}
-          </button>
-        ))}
-      </div>
-      {tab === 'insights' ? (
-        <div className="p-5">
-          <InsightsContent onNavigate={handleCoachAction} />
-        </div>
-      ) : (
-        <SettingsTab />
-      )}
-    </div>
-  );
+  const insights = <InsightsContent onAction={onCoach} onOpenData={() => open('data')} />;
+  const detail = view !== 'profile' && view !== 'settings' ? <SettingsDetail key={view} page={view} open={open} /> : null;
 
   if (pageMode) {
     return (
-      <>
-        <div className="mb-5">
-          <h2 className="text-xl font-semibold text-brand-muted">Profile</h2>
-        </div>
-        <div className="lg:grid lg:grid-cols-[320px_1fr] lg:gap-7 lg:items-start space-y-4 lg:space-y-0">
-          <div className="lg:sticky lg:top-6">{leftCol}</div>
-          <div>{rightCol}</div>
-        </div>
-      </>
-    );
-  }
-
-  // Modal mode (mobile default)
-  return (
-    <>
-      {/* Personal info */}
-      <div className="px-5 py-6 flex items-center gap-4 bg-brand-surface border-b border-brand-muted/10">
-        <Avatar name={editingName || userProfile.name} size="lg" />
-        <div className="flex-1 min-w-0">
-          <input
-            ref={nameRef}
-            value={editingName}
-            onChange={e => setEditingName(e.target.value)}
-            onBlur={saveName}
-            onKeyDown={e => e.key === 'Enter' && nameRef.current?.blur()}
-            placeholder="Add your name"
-            className="w-full bg-transparent text-lg font-semibold text-brand-muted focus:outline-none border-b border-transparent focus:border-brand-muted/30 pb-0.5 truncate"
-          />
-          <p className="text-xs text-brand-muted/75 mt-1">Member since {joinedDate}</p>
-          <div className="flex gap-3 mt-2">
-            <span className="text-xs text-brand-muted/75"><span className="font-semibold text-brand-muted">{mealsEatenAllTime}</span> meals eaten</span>
+      <div ref={root}>
+        <h2 ref={title} tabIndex={-1} className="mb-5 text-xl font-semibold text-brand-muted focus:outline-none">Profile</h2>
+        <div className="lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:items-start">
+          <div className={`space-y-6 mb-6 ${detail ? 'hidden lg:block' : ''}`}>
+            <Identity />
+            <div className={`${card} overflow-hidden hidden lg:block`}>
+              <LinkRow icon={BARS} title="Insights" value="How your week and habits are going" current={!detail} opens="profile" onClick={() => open('profile')} />
+            </div>
+            <SettingsList current={detail ? (view as SettingsPage) : undefined} open={open} />
+          </div>
+          <div className={detail ? 'max-w-xl' : 'max-w-3xl'}>
+            {detail ? (
+              <>
+                <div className="flex items-center gap-1 mb-3">
+                  <button onClick={back} aria-label="Back" className="lg:hidden w-12 h-12 -ml-3 flex items-center justify-center text-brand-accent-text"><BackIcon /></button>
+                  <h3 ref={detailTitle} tabIndex={-1} className="text-lg font-semibold text-brand-muted focus:outline-none">{TITLES[view]}</h3>
+                </div>
+                {detail}
+              </>
+            ) : insights}
           </div>
         </div>
       </div>
-
-      {/* Tabs */}
-      <div className="flex border-b border-brand-muted/10 bg-brand-surface sticky top-0 z-10">
-        {(['insights', 'settings'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-3 text-sm font-medium capitalize transition-colors ${
-              tab === t ? 'text-brand-accent-text border-b-2 border-brand-accent' : 'text-brand-muted/75 hover:text-brand-muted'
-            }`}>
-            {t}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab content */}
-      {tab === 'insights' ? (
-        <div className="p-5">
-          <InsightsContent onNavigate={handleCoachAction} />
-        </div>
-      ) : (
-        <SettingsTab />
-      )}
-
-    </>
-  );
-}
-
-// ── Main component ────────────────────────────────────────────
-
-export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClose: () => void; pageMode?: boolean; onNavigate?: (tab: string) => void }) {
-  useBackClose(onClose, !pageMode);
-  // Lock body scroll while profile modal is open (modal mode only)
-  useEffect(() => {
-    if (pageMode) return;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, [pageMode]);
-
-  if (pageMode) {
-    return <ProfileBody onClose={onClose} pageMode onNavigate={onNavigate} />;
+    );
   }
 
   return (
-    <div className="fixed inset-0 bg-brand-bg z-50 flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-brand-muted/15 bg-brand-raised shrink-0">
-        <button onClick={onClose} className="flex items-center gap-1 text-brand-accent-text min-w-[44px] min-h-[44px] -ml-1 pr-3">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="15 18 9 12 15 6"/></svg>
-          <span className="text-sm font-medium">Back</span>
-        </button>
-        <span className="text-base font-semibold text-brand-muted">Profile</span>
-        <div className="w-16" />
+    <div ref={root} role="dialog" aria-modal="true" aria-labelledby="profile-title" className="fixed inset-0 bg-brand-bg z-50 flex flex-col">
+      <div className="flex items-center gap-1 pl-1 pr-4 py-2 bg-brand-accent dark:bg-brand-raised border-b border-brand-muted/15 shrink-0">
+        <button onClick={nested ? back : onClose} aria-label="Back" className="w-12 h-12 flex items-center justify-center text-white shrink-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"><BackIcon /></button>
+        <h2 id="profile-title" ref={title} tabIndex={-1} className="text-xl font-bold text-white truncate focus:outline-none">{TITLES[view]}</h2>
       </div>
-
-      <div className="flex-1 overflow-y-auto overscroll-none">
-        <ProfileBody onClose={onClose} onNavigate={onNavigate} />
+      <div ref={scroller} className="flex-1 overflow-y-auto overscroll-none">
+        <div className="max-w-2xl mx-auto px-4 pt-4 pb-10 min-[380px]:px-6 min-[380px]:pt-6">
+          {view === 'profile' && (
+            <div className="space-y-6">
+              <Identity />
+              <div className={`${card} overflow-hidden`}>
+                <LinkRow icon={GEAR} title="Settings" value="Goals, alerts, units and your data" opens="settings" onClick={() => open('settings')} />
+              </div>
+              {insights}
+            </div>
+          )}
+          {view === 'settings' && <SettingsList open={open} />}
+          {detail}
+        </div>
       </div>
     </div>
   );

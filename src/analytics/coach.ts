@@ -8,6 +8,9 @@ import type { MealTime, NotificationSettings } from '../types';
 
 export type CoachTab = 'plan' | 'prep' | 'schedule' | 'meals' | 'settings';
 
+/** Where a tip's button goes. `page` is the page of Settings with the setting it is about. */
+export interface CoachAction { label: string; tab: CoachTab; page?: 'prep' | 'alerts' }
+
 export interface CoachTip {
   id: string;
   priority: number;            // lower shows first
@@ -15,7 +18,7 @@ export interface CoachTip {
   title: string;
   body: string;
   evidence: string;
-  action?: { label: string; tab: CoachTab };
+  action?: CoachAction;
 }
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
@@ -137,7 +140,7 @@ export function buildCoachTips(a: Analytics, settings: NotificationSettings, isN
         title: `Try a target of ${suggested} meals a week`,
         body: `Your target is ${target}. Hitting a smaller goal every week builds the habit faster than missing a big one.`,
         evidence: `You averaged ${avg.toFixed(1)} prepped meals a week over your last ${plural(activeWeeks.length, 'active week')}.`,
-        action: { label: 'Change target', tab: 'settings' },
+        action: { label: 'Change target', tab: 'settings', page: 'prep' },
       });
     } else if (activeWeeks.length >= 4 && activeWeeks.every((w) => w.eaten >= target + 2)) {
       tips.push({
@@ -145,7 +148,7 @@ export function buildCoachTips(a: Analytics, settings: NotificationSettings, isN
         title: 'You\'re beating your target every week',
         body: `Raise it from ${target} so your coverage and "Covered through" estimates match how you really eat.`,
         evidence: `At least ${target + 2} meals eaten in each of the last ${activeWeeks.length} weeks.`,
-        action: { label: 'Change target', tab: 'settings' },
+        action: { label: 'Change target', tab: 'settings', page: 'prep' },
       });
     }
   }
@@ -167,7 +170,7 @@ export function buildCoachTips(a: Analytics, settings: NotificationSettings, isN
       title: 'Turn on expiry alerts',
       body: 'A heads-up a day or two before food expires gives you time to eat or freeze it.',
       evidence: `${plural(a.waste.wasted, 'serving')} expired or were thrown out recently, and expiry alerts are off.`,
-      action: { label: 'Notification settings', tab: 'settings' },
+      action: { label: 'Alert settings', tab: 'settings', page: 'alerts' },
     });
   }
   if (ad.trackedPreps >= 3 && ad.plannedShare !== null && ad.plannedShare < 0.3 && !ad.usedShoppingList) {

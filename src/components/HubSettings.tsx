@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { HUB_KEEPS, HUB_SENDS } from '../integrations/hub/sharing';
 import { connectToHub, disconnectFromHub, hubConfigured, tryHubAgain, useHubStore, type LastSync } from '../integrations/hub/connection';
+import { card, errorText, LinkRow, mainButton, quietButton, SHIELD } from './SettingsUI';
 
 function summary(s: LastSync): string {
   const r = s.received;
@@ -15,7 +16,7 @@ function summary(s: LastSync): string {
   return parts.length ? `Latest: ${parts.join(' · ')}` : 'Everything’s up to date';
 }
 
-export default function HubSettings() {
+export default function HubSettings({ onOpenData }: { onOpenData: () => void }) {
   const { email, syncing, lastSync, lastError } = useHubStore();
   const [formEmail, setFormEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,19 +41,17 @@ export default function HubSettings() {
     }
   }
 
-  const input = 'w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60';
-  const button = 'min-h-[44px] px-4 rounded-lg text-sm font-medium';
+  const input = 'w-full min-h-[48px] bg-brand-bg border border-brand-muted/20 rounded-lg px-3 text-base text-brand-muted focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent';
 
-  return (
-    <div className="space-y-3">
-      <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Hub</p>
-      {email ? (
-        <>
-          <p className="text-sm text-brand-muted">
-            Connected as <span className="font-medium">{email}</span>
+  if (email) {
+    return (
+      <div className="space-y-4">
+        <div className={`${card} p-4`}>
+          <p className="text-sm text-brand-muted break-words">
+            Connected as <span className="font-semibold">{email}</span>
           </p>
-          <p className="text-sm font-medium text-brand-muted">Syncs by itself</p>
-          <p className="text-xs text-brand-muted/75" role="status">
+          <p className="mt-3 text-sm font-medium text-brand-muted">Syncs by itself</p>
+          <p className="mt-0.5 text-sm text-brand-muted/80 leading-snug" role="status">
             {syncing
               ? 'Syncing…'
               : lastError
@@ -61,42 +60,43 @@ export default function HubSettings() {
                   ? `Last synced ${new Date(lastSync.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. ${summary(lastSync)}`
                   : 'Not synced yet'}
           </p>
-          <div className="flex gap-2">
-            {lastError && (
-              <button onClick={tryHubAgain} disabled={syncing} className={`${button} bg-brand-accent text-white disabled:opacity-50`}>
-                Try again
-              </button>
-            )}
-            <button onClick={() => void disconnectFromHub()} className={`${button} border border-brand-muted/20 text-brand-muted`}>
-              Disconnect
-            </button>
-          </div>
-        </>
-      ) : (
-        <form onSubmit={connect} noValidate className="space-y-3">
-          <p className="text-xs text-brand-muted/75">
-            Sign in with your Hub account to receive recipes from Recipe Swipe. FreshPrep also sends the Hub:
-          </p>
-          <ul className="list-disc pl-4 space-y-1 text-xs text-brand-muted/75">
-            {HUB_SENDS.map((line) => <li key={line}>{line}</li>)}
-          </ul>
-          <p className="text-xs text-brand-muted/75">{HUB_KEEPS}</p>
-          <label className="block">
-            <span className="block text-xs text-brand-muted/75 mb-1">Email</span>
-            <input type="email" autoComplete="username" inputMode="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className={input} />
-          </label>
-          <label className="block">
-            <span className="block text-xs text-brand-muted/75 mb-1">Password</span>
-            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
-          </label>
-          {/* lastError while signed out says why the connection ended, such as an expired sign-in. */}
-          {(error ?? lastError) && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error ?? lastError}</p>}
-          <button type="submit" disabled={busy} className={`${button} w-full bg-brand-accent text-white disabled:opacity-50`}>
-            {busy ? 'Connecting…' : 'Connect to Hub'}
-          </button>
-          <p className="text-xs text-brand-muted/75">No account yet? Create one in the Hub app’s Settings.</p>
-        </form>
-      )}
-    </div>
+        </div>
+        <div className={`${card} overflow-hidden`}>
+          <LinkRow icon={SHIELD} title="Your data" value="What’s saved and shared" opens="data" onClick={onOpenData} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {lastError && <button onClick={tryHubAgain} disabled={syncing} className={mainButton}>Try again</button>}
+          <button onClick={() => void disconnectFromHub()} className={quietButton}>Disconnect</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={connect} noValidate className="space-y-4">
+      <div className={`${card} px-4 py-4 text-sm text-brand-muted/80 leading-relaxed space-y-2.5`}>
+        <p>
+          Sign in with your Hub account to receive recipes from Recipe Swipe. FreshPrep also sends the Hub:
+        </p>
+        <ul className="list-disc pl-4 space-y-1">
+          {HUB_SENDS.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+        <p>{HUB_KEEPS}</p>
+      </div>
+      <div className={`${card} p-4 space-y-4`}>
+        <label className="block">
+          <span className="block text-sm font-medium text-brand-muted mb-1.5">Email</span>
+          <input type="email" autoComplete="username" inputMode="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className={input} />
+        </label>
+        <label className="block">
+          <span className="block text-sm font-medium text-brand-muted mb-1.5">Password</span>
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
+        </label>
+        {/* lastError while signed out says why the connection ended, such as an expired sign-in. */}
+        {(error ?? lastError) && <p role="alert" className={errorText}>{error ?? lastError}</p>}
+        <button type="submit" disabled={busy} className={`${mainButton} w-full`}>{busy ? 'Connecting…' : 'Connect to Hub'}</button>
+        <p className="text-xs text-brand-muted/80">No account yet? Create one in the Hub app’s Settings.</p>
+      </div>
+    </form>
   );
 }

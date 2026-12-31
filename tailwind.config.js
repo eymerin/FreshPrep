@@ -3,7 +3,7 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      // Only for the FreshPrep name and the big numbers on Ready.
+      // Only for the FreshPrep name and the big numbers on Ready and Profile.
       fontFamily: { display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
       colors: {
         brand: {
