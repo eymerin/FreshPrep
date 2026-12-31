@@ -1,4 +1,5 @@
 import BrandMark from './BrandMark';
+import { LoadOnFirstOpen } from './Backup';
 import { useState } from 'react';
 import { useBackClose } from '../hooks/back';
 import { useAppStore } from '../store';
@@ -111,6 +112,7 @@ export default function OnboardingScreen() {
           >
             Skip setup
           </button>
+          <LoadOnFirstOpen />
         </div>
       </div>
     );

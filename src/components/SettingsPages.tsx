@@ -58,7 +58,7 @@ export function SettingsList({ current, open }: { current?: SettingsPage; open: 
       </Group>
       <Group label="Data">
         {hubConfigured && row('hub', hubSummary({ email, lastError }))}
-        {row('data', 'What’s saved and shared, export, clear')}
+        {row('data', 'What’s saved and shared, back up, erase')}
       </Group>
     </div>
   );

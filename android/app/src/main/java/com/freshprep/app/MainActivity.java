@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Register plugins before super.onCreate() initialises the bridge
         registerPlugin(WidgetPlugin.class);
+        registerPlugin(FilesPlugin.class);
         registerPlugin(HubLinkPlugin.class);
         registerPlugin(HubVaultPlugin.class);
         registerPlugin(TouchPlugin.class);
