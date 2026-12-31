@@ -25,7 +25,8 @@ async function schedule() {
   const next = buildExpiryNotifications(preparedMeals, notificationSettings, new Date());
   if (next.length === 0 || !(await notificationsAllowed())) return;
   await LocalNotifications.schedule({
-    notifications: next.map(({ at, ...n }) => ({ ...n, schedule: { at, allowWhileIdle: true } })),
+    // The default is an exact time, which opens the phone's settings to ask for permission.
+    notifications: next.map(({ at, ...n }) => ({ ...n, schedule: { at, allowWhileIdle: true }, isExactNotification: false })),
   });
 }
 
