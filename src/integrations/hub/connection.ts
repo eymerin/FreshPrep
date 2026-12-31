@@ -208,7 +208,10 @@ export function useHubAutoSync(): void {
   useEffect(() => {
     if (!hubConfigured) return;
     // Restored from a backup, which leaves sign-ins out: connect again instead of looking connected.
-    if (email && !hubClient().isSignedIn()) return useHubStore.setState({ email: null });
+    if (email && !hubClient().isSignedIn()) {
+      useHubStore.setState({ email: null });
+      return;
+    }
     if (email) return startHubAutoSync();
     void connectThroughHubApp();
     const onVisible = () => {
