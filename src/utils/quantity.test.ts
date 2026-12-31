@@ -85,3 +85,29 @@ describe('quantityToGrams', () => {
     expect(quantityToGrams('to taste', 5)).toBe(5);
   });
 });
+
+describe('amounts as people write them', () => {
+  it('reads commas', () => {
+    expect(quantityToGrams('1,000 g', 999)).toBe(1000);
+    expect(quantityNumber('1,5 dl')).toBe(1.5);
+    expect(quantityNumber('2, chopped')).toBe(2);
+  });
+
+  it('weighs a range at its middle', () => {
+    expect(quantityToGrams('4-5 pound', 999)).toBeCloseTo(2041.2, 1);
+  });
+
+  it.each([
+    ['Juice of 1', 'Juice of 2'],
+    ['Zest and juice of 1/2', 'Zest and juice of 1'],
+    ['1 lb 4 oz', '2 lb 8 oz'],
+    ['1 tbsp + 1 tsp', '2 tbsp + 2 tsp'],
+    ['250g/9oz', '500g/18oz'],
+    ['1 kg 200 g', '2 kg 400 g'],
+    ['2 x 400g tins', '4 x 400g tins'],
+    ['1 (400g) tin', '2 (400g) tin'],
+    ['2 cups, cut in 3 pieces', '4 cups, cut in 3 pieces'],
+    ['1 cup/handful', '2 cup/handful'],
+    ['to taste', 'to taste'],
+  ])('doubles %s to %s', (from, to) => expect(scaleQuantity(from, 2)).toBe(to));
+});

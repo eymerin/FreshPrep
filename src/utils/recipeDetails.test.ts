@@ -47,3 +47,9 @@ describe('stepsFromText', () => {
 describe('formatMinutes', () => {
   it.each([[45, '45 min'], [60, '1 hr'], [75, '1 hr 15 min']])('%d → %s', (m, s) => expect(formatMinutes(m)).toBe(s));
 });
+
+describe('step numbers', () => {
+  it('does not mistake a decimal amount for a step number', () => {
+    expect(stepsFromText('2.5 cups of water go in\n2. Stir\n3) Rest\n1.Chop')).toEqual(['2.5 cups of water go in', 'Stir', 'Rest', 'Chop']);
+  });
+});

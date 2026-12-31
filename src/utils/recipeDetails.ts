@@ -15,7 +15,7 @@ export function cleanImageUrl(value: string | undefined): string | undefined {
 /** "Step 1: Chop" / "1. Chop" / "  Chop  " → "Chop". Blank lines are dropped. */
 export function cleanSteps(steps: string[] | undefined): string[] | undefined {
   const out = (steps ?? [])
-    .map((s) => s.replace(/^\s*(?:step\s*\d+\s*[:.)-]?|\d+\s*[.)])\s*/i, '').trim())
+    .map((s) => s.replace(/^\s*(?:step\s*\d+\s*[:.)-]?|\d+\s*(?:\)|\.(?!\d)))\s*/i, '').trim())
     .filter(Boolean);
   return out.length ? out : undefined;
 }

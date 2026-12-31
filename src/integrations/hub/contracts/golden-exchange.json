@@ -16,7 +16,7 @@
     "Casserole"
    ],
    "servings": {
-    "count": 4,
+    "count": 5,
     "estimated": true
    },
    "minutes": 75,
@@ -152,7 +152,7 @@
       "value": 1,
       "unit": "(12 oz.)"
      },
-     "grams": 100,
+     "grams": 340.2,
      "food": {
       "source": "usda",
       "fdcId": 933816,
@@ -189,10 +189,10 @@
    ],
    "nutritionSummary": {
     "perServing": {
-     "kcal": 796,
-     "protein": 36,
-     "carbs": 44,
-     "fat": 59
+     "kcal": 891,
+     "protein": 39,
+     "carbs": 47,
+     "fat": 65
     },
     "matched": 6,
     "counted": 9
@@ -3231,7 +3231,7 @@
     "Fish"
    ],
    "servings": {
-    "count": 4,
+    "count": 5,
     "estimated": true
    },
    "minutes": 35,
@@ -3409,7 +3409,7 @@
       "value": 1,
       "unit": "x 300ml"
      },
-     "grams": 100,
+     "grams": 300,
      "food": {
       "source": "usda",
       "fdcId": 900629,
@@ -3488,10 +3488,10 @@
    ],
    "nutritionSummary": {
     "perServing": {
-     "kcal": 830,
+     "kcal": 708,
      "protein": 52,
-     "carbs": 119,
-     "fat": 50
+     "carbs": 111,
+     "fat": 45
     },
     "matched": 11,
     "counted": 12

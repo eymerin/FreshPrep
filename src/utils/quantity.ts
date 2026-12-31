@@ -19,6 +19,10 @@ export function normalizeFractions(text: string): string {
 const NUM = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\.\d+|\d+)`;
 const LEADING = new RegExp(String.raw`^\s*(${NUM})(?:\s*(?:-|–|to)\s*(${NUM}))?(\s*)(.*)$`, 'i');
 
+/** "1,000 g" → "1000 g", and the comma many countries write for a decimal point: "1,5 dl" → "1.5 dl". */
+const readCommas = (text: string) =>
+  text.replace(/^(\s*\d{1,3}),(\d{3})(?!\d)/, '$1$2').replace(/^(\s*\d+),(\d{1,2})(?!\d)/, '$1.$2');
+
 function numberValue(s: string): number {
   const t = s.trim();
   const mixed = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
@@ -41,7 +45,7 @@ export type ParsedQuantity = {
 /** Reads the leading amount of a quantity. Null when it has none ("to taste", "a pinch"). */
 export function parseQuantity(quantity: string): ParsedQuantity | null {
   if (!quantity) return null;
-  const m = normalizeFractions(quantity).match(LEADING);
+  const m = readCommas(normalizeFractions(quantity)).match(LEADING);
   if (!m) return null;
   const value = numberValue(m[1]);
   if (!Number.isFinite(value) || value <= 0) return null;
@@ -76,11 +80,21 @@ export function formatAmount(n: number): string {
   return String(parseFloat(n.toFixed(2)));
 }
 
-/** Multiplies the leading amount; leaves quantities without one ("to taste") unchanged. */
+// The second amount in "1 lb 4 oz", "1 tbsp + 1 tsp" or "250g/9oz".
+const SECOND = new RegExp(String.raw`^((?:(?:lbs?|pounds?)\s+(?=[\d\s/.]+oz\b|[\d\s/.]+ounces?\b))|(?:kg\s+(?=[\d\s/.]+g\b))|(?:[a-z]+\.?\s*(?:\+|\/|plus\b|and\b|&)\s*))(${NUM})(\s*[a-z].*)$`, 'i');
+
+const PART_OF = new RegExp(String.raw`^(\D*\b(?:juice|zest|rind|peel)\s+of\s+)(${NUM})(.*)$`, 'i');
+
+/** Multiplies the leading amount, or the count in "Juice of 2"; leaves the rest ("to taste") unchanged. */
 export function scaleQuantity(qty: string, factor: number): string {
   if (factor === 1 || !qty) return qty;
   const p = parseQuantity(qty);
-  if (!p) return qty;
+  if (!p) {
+    const of = normalizeFractions(qty).match(PART_OF);
+    return of ? of[1] + formatAmount(numberValue(of[2]) * factor) + of[3] : qty;
+  }
   const amount = formatAmount(p.value * factor) + (p.valueMax !== undefined ? `-${formatAmount(p.valueMax * factor)}` : '');
-  return p.rest ? `${amount}${p.gap}${p.rest}` : amount;
+  const second = p.rest.match(SECOND);
+  const rest = second ? second[1] + formatAmount(numberValue(second[2]) * factor) + second[3] : p.rest;
+  return rest ? `${amount}${p.gap}${rest}` : amount;
 }

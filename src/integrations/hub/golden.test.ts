@@ -84,8 +84,9 @@ describe('20 golden recipes from Recipe Swipe', () => {
         const scaled = quantity.scaleQuantity(ing.quantity, factor);
         const before = quantity.parseQuantity(ing.quantity);
         if (!before) {
-          // "to taste", "Juice of 1"…: shown as written, never multiplied into nonsense.
-          expect(scaled, `${r.name}: ${ing.name}`).toBe(ing.quantity);
+          // "Juice of 1" needs more fruit; "to taste" and the rest stay as written.
+          const fruit = ing.quantity.match(/^(.*\b(?:juice|zest) of )(\d+)$/i);
+          expect(scaled, `${r.name}: ${ing.name}`).toBe(fruit ? fruit[1] + Number(fruit[2]) * factor : ing.quantity);
           return;
         }
         const after = quantity.parseQuantity(scaled)!;

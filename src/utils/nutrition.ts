@@ -22,7 +22,8 @@ export function quantityToGrams(quantity: string, gramsPerUnit: number): number 
   const p = parseQuantity(quantity);
   // Only when the whole remainder is a weight unit ("6 oz", "200g"), as before.
   const unitGrams = p ? WEIGHT_UNIT_GRAMS[p.rest.toLowerCase().replace(/\.$/, '')] : undefined;
-  if (p && unitGrams != null) return p.value * unitGrams;
+  // The middle of a range ("4-5 lb"), as Recipe Swipe counts it.
+  if (p && unitGrams != null) return ((p.value + (p.valueMax ?? p.value)) / 2) * unitGrams;
   return (p?.value ?? 1) * gramsPerUnit;
 }
 
