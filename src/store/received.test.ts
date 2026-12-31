@@ -9,34 +9,48 @@ const received = (id: string, tags: string[] = []): Recipe => ({
 const app = () => useAppStore.getState();
 
 beforeEach(() => {
-  useAppStore.setState({ recipes: [], recipesSelectedId: null, unopenedRecipeIds: [], receivedNoticeIds: [] });
+  useAppStore.setState({ recipes: [], recipesSelectedId: null, unopenedRecipeIds: [], appNotifications: [] });
   for (const id of ['a', 'b', 'c']) app().importHubRecipe(received(id), {});
 });
 
+const alerts = () => app().appNotifications.map((n) => [n.title, n.body, n.read]);
+
 describe('received recipes', () => {
-  it('are in the notice and marked New', () => {
-    expect(app().receivedNoticeIds).toEqual(['a', 'b', 'c']);
+  it('share one alert and are marked New', () => {
+    expect(alerts()).toEqual([['3 new recipes from Recipe Swipe', 'a, b and 1 more', false]]);
     expect(app().unopenedRecipeIds).toEqual(['a', 'b', 'c']);
   });
 
-  it('stay marked New after the notice is dismissed, until each is opened', () => {
-    app().dismissReceivedNotice();
+  it('stay marked New after the list was seen, until each is opened', () => {
+    app().markReceivedSeen();
     app().setRecipesSelectedId('b');
     app().setRecipesSelectedId(null);
-    expect(app().receivedNoticeIds).toEqual([]);
+    expect(alerts()[0][2]).toBe(true);
     expect(app().unopenedRecipeIds).toEqual(['a', 'c']);
   });
 
-  it('only count what arrived since the notice was dismissed', () => {
-    app().dismissReceivedNotice();
+  it('get a new alert once the last one was read', () => {
+    app().markReceivedSeen();
     app().importHubRecipe(received('d'), {});
-    expect(app().receivedNoticeIds).toEqual(['d']);
+    expect(alerts().map((n) => n[0])).toEqual(['1 new recipe from Recipe Swipe', '3 new recipes from Recipe Swipe']);
   });
 
-  it('leave the notice when they are deleted or taken back', () => {
+  it('leave the alert when they are deleted or taken back, and an empty one goes', () => {
     app().deleteRecipe('a');
-    expect(app().receivedNoticeIds).toEqual(['b', 'c']);
+    expect(alerts()).toEqual([['2 new recipes from Recipe Swipe', 'b, c', false]]);
     expect(app().unopenedRecipeIds).toEqual(['b', 'c']);
+    app().deleteRecipe('b');
+    app().deleteRecipe('c');
+    expect(alerts()).toEqual([]);
+  });
+
+  it('make no alert while alerts are off, but are still marked New', () => {
+    app().clearNotifications();
+    app().updateNotificationSettings({ enabled: false });
+    app().importHubRecipe(received('d'), {});
+    app().updateNotificationSettings({ enabled: true });
+    expect(alerts()).toEqual([]);
+    expect(app().unopenedRecipeIds).toContain('d');
   });
 });
 
@@ -46,7 +60,6 @@ describe('data saved before the New mark', () => {
     const saved = migrateStore({ recipes: [received('old', ['New', 'dinner']), own] }, 4);
     expect(saved.recipes.map((r: Recipe) => r.tags)).toEqual([['dinner'], ['New']]);
     expect(saved).not.toHaveProperty('unopenedRecipeIds');
-    expect(saved).not.toHaveProperty('receivedNoticeIds');
   });
 
   it('leaves recipes out when none were saved, so the defaults are used', () => {

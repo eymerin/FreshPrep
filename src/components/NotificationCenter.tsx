@@ -52,7 +52,7 @@ export default function NotificationCenter({ onClose, onNavigate }: {
           <h2 className="text-base font-semibold text-brand-muted">Alerts</h2>
           <button
             onClick={handleClose}
-            className="flex items-center justify-center w-8 h-8 rounded-lg text-brand-muted/75 hover:text-brand-muted hover:bg-brand-muted/10 transition-colors"
+            className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg text-brand-muted/75 hover:text-brand-muted hover:bg-brand-muted/10 transition-colors"
             aria-label="Close"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -94,12 +94,13 @@ export default function NotificationCenter({ onClose, onNavigate }: {
                     markRead(n.id);
                     if (n.type === 'expiry')    { handleClose(); onNavigate('meals'); }
                     if (n.type === 'inventory') { handleClose(); onNavigate('plan'); }
+                    if (n.type === 'recipes')   { handleClose(); onNavigate('recipes'); }
                   }}
                   className={`w-full text-left px-5 py-4 hover:bg-brand-raised/30 transition-colors ${n.read ? 'opacity-45' : ''}`}
                 >
                   <div className="flex items-start gap-3">
                     <span className="mt-0.5 shrink-0 text-base">
-                      {n.type === 'expiry' ? '⏰' : '📦'}
+                      {{ expiry: '⏰', inventory: '📦', recipes: '📖' }[n.type]}
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-brand-muted leading-snug">{n.title}</p>
@@ -108,6 +109,7 @@ export default function NotificationCenter({ onClose, onNavigate }: {
                         {timeAgo(n.timestamp)}
                         {n.type === 'expiry'    && <span className="ml-2 text-brand-accent-text">→ Ready</span>}
                         {n.type === 'inventory' && <span className="ml-2 text-brand-accent-text">→ Plan</span>}
+                        {n.type === 'recipes'   && <span className="ml-2 text-brand-accent-text">→ Recipes</span>}
                       </p>
                     </div>
                     {!n.read && (

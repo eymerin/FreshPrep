@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { alertsWith, alertsWithout, isNewRecipes } from './recipeAlerts';
 import { Recipe, RecipeVariant, Ingredient, ComponentSlot, SlotOption, PreparedMeal, PrepEvent, ScheduledMeal, MealTime, PlanEntry, PendingPrep, StorageType, UserPrefs, IngredientNutrition, FoodRecord, NotificationSettings, AppNotification, UserProfile, NutritionGoals, PendingCelebration, RecipeDetails } from '../types';
 import { SEED_RECIPES, SHELF_LIFE_DAYS } from '../data/seed';
 import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
@@ -98,9 +99,8 @@ interface AppState {
   importHubRecipe: (recipe: Recipe, libraryAdds: Record<string, FoodRecord>) => void;
   /** Received recipes not opened yet: marked New and listed first. */
   unopenedRecipeIds: string[];
-  /** Received recipes the "new recipes" notice is about. Emptied once it was dismissed or the list was seen. */
-  receivedNoticeIds: string[];
-  dismissReceivedNotice: () => void;
+  /** The recipe list was seen, so the alert about new recipes has done its job. */
+  markReceivedSeen: () => void;
 
   addCoreIngredient: (recipeId: string, name: string, quantity: string, category?: string, nutrition?: IngredientNutrition) => void;
   updateCoreIngredient: (recipeId: string, ingId: string, name: string, quantity: string) => void;
@@ -328,7 +328,7 @@ export const useAppStore = create<AppState>()(
       pendingPreps: s.pendingPreps.filter((p) => p.recipeId !== id),
       recipesSelectedId: s.recipesSelectedId === id ? null : s.recipesSelectedId,
       unopenedRecipeIds: s.unopenedRecipeIds.filter((x) => x !== id),
-      receivedNoticeIds: s.receivedNoticeIds.filter((x) => x !== id),
+      appNotifications: alertsWithout(id, s.appNotifications, s.recipes),
     }));
     offerUndo({
       text: `Deleted ${recipe.name}`,
@@ -353,13 +353,14 @@ export const useAppStore = create<AppState>()(
       recipes: [...s.recipes, recipe],
       ingredientLibrary: { ...libraryAdds, ...s.ingredientLibrary },
       unopenedRecipeIds: [...s.unopenedRecipeIds, recipe.id],
-      receivedNoticeIds: [...s.receivedNoticeIds, recipe.id],
+      appNotifications: s.notificationSettings.enabled ? alertsWith(recipe, s.appNotifications, s.recipes) : s.appNotifications,
     }));
     trackDaily({ k: 'feature_used', feature: 'recipe_imported' });
   },
   unopenedRecipeIds: [],
-  receivedNoticeIds: [],
-  dismissReceivedNotice: () => set({ receivedNoticeIds: [] }),
+  markReceivedSeen: () => set((s) => (s.appNotifications.some(isNewRecipes)
+    ? { appNotifications: s.appNotifications.map((n) => (isNewRecipes(n) ? { ...n, read: true } : n)) }
+    : {})),
 
   addCoreIngredient: (recipeId, name, quantity, category, nutrition) => {
     const ing: Ingredient = { id: uid(), name, quantity, ...(category ? { category } : {}), ...(nutrition ? { nutrition } : {}) };
@@ -730,7 +731,6 @@ export const useAppStore = create<AppState>()(
   setRecipesSelectedId: (id) => set((s) => ({
     recipesSelectedId: id,
     unopenedRecipeIds: s.unopenedRecipeIds.filter((x) => x !== id),
-    receivedNoticeIds: s.receivedNoticeIds.filter((x) => x !== id),
   })),
 
   // ── Shopping list UI state ─────────────────────────────────

@@ -17,7 +17,7 @@ const test = base.extend<{ hub: FakeHub }>({
 });
 test.skip(!!process.env.UX_BASE_URL, 'These need the audit\'s own server, which has made-up Hub settings.');
 
-// On phones the recipe editor's own "Saved" status and the new recipes notice stay in the page behind Profile.
+// On phones the recipe editor's own "Saved" status and the words about new recipes stay in the page behind Profile.
 const status = (page: Page) => page.getByRole('status').filter({ visible: true, hasNotText: /^Saved|new recipe/ });
 
 /** The taps to Settings -> Hub: desktop has one more, for its Hub section tab. */
@@ -182,21 +182,24 @@ async function scanBoth(page: Page, info: Parameters<typeof scanScreen>[1], name
   }
 }
 
-test('new recipes notice', async ({ page, open, hub, consoleErrors }, info) => {
+const bell = (page: Page) => page.getByRole('button', { name: /Alerts/ }).filter({ visible: true });
+
+test('new recipes alert', async ({ page, open, hub, consoleErrors }, info) => {
   await narrow(page, info.project.name === 'mobile');
   hub.send(5);
   await open('heavy', connected());
-  const notice = page.getByRole('status').filter({ hasText: '5 new recipes from Recipe Swipe' });
-  await expect(notice).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '5 new recipes from Recipe Swipe' }), 'said to screen readers').toHaveCount(1);
+  await expect(page.locator('main').getByRole('button', { name: /new recipes/ }), 'no banner on the page').toHaveCount(0);
+  await expect(bell(page)).toHaveAccessibleName(/\d/);
   await page.reload();
-  await expect(notice, 'it survives a restart').toBeVisible();
-  const view = page.getByRole('button', { name: 'View new recipes' });
-  await expectTouchSize(view);
-  await expectTouchSize(page.getByRole('button', { name: 'Dismiss new recipes notice' }));
-  await scanBoth(page, info, 'New recipes notice', consoleErrors, /new recipe/);
+  await bell(page).click();
+  const alert = page.getByRole('button', { name: /5 new recipes from Recipe Swipe/ });
+  await expect(alert, 'it survives a restart').toBeVisible();
+  await expectTouchSize(alert);
+  await expectTouchSize(page.getByRole('button', { name: 'Close', exact: true }));
+  await scanBoth(page, info, 'New recipes alert', consoleErrors, /new recipe/);
 
-  await view.click();
-  await expect(notice).toHaveCount(0);
+  await alert.click();
   const cards = page.locator('main button:has(p)').filter({ visible: true });
   const marked = cards.filter({ has: page.getByText('New', { exact: true }) });
   await expect(marked).toHaveCount(5);
@@ -207,19 +210,21 @@ test('new recipes notice', async ({ page, open, hub, consoleErrors }, info) => {
   await page.locator('main').getByRole('button', { name: 'Recipes', exact: true }).click(); // back
   await expect(marked, 'opening one clears its mark').toHaveCount(4);
   await page.reload();
-  await expect(page.getByText('new recipes from'), 'seen notices stay away').toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'new recipes' }), 'a read alert stays read').toHaveCount(0);
   await nav(page, 'Recipes').click();
   await expect(marked).toHaveCount(4);
 });
 
-test('dismissed notice stays away', async ({ page, open, hub }) => {
+test('clearing alerts keeps them away', async ({ page, open, hub }) => {
   hub.send(2);
   await open('onboarded', connected());
-  await page.getByRole('button', { name: 'Dismiss new recipes notice' }).click();
-  await expect(page.locator('main')).toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: '2 new recipes' })).toHaveCount(1);
+  await bell(page).click();
+  await page.getByRole('button', { name: 'Clear all' }).click();
   await page.reload();
   await expect(visible(page.getByText('FreshPrep'))).toBeVisible();
-  await expect(page.getByText(/new recipes? from/)).toHaveCount(0);
+  await bell(page).click();
+  await expect(page.getByText('No alerts yet')).toBeVisible();
 });
 
 test('undo mark eaten', async ({ page, open, hub, consoleErrors }, info) => {

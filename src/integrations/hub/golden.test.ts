@@ -53,7 +53,7 @@ function importAll(): Recipe[] {
 
 beforeEach(() => {
   // A clean FreshPrep with an empty ingredient library, so macros come from the sender alone.
-  store.setState({ recipes: [], ingredientLibrary: {}, planEntries: [], pendingPreps: [], preparedMeals: [], unopenedRecipeIds: [], receivedNoticeIds: [] });
+  store.setState({ recipes: [], ingredientLibrary: {}, planEntries: [], pendingPreps: [], preparedMeals: [], unopenedRecipeIds: [], appNotifications: [] });
 });
 
 describe('20 golden recipes from Recipe Swipe', () => {

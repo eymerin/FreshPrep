@@ -170,7 +170,9 @@ export interface NotificationSettings {
 
 export interface AppNotification {
   id:        string;
-  type:      'expiry' | 'inventory';
+  type:      'expiry' | 'inventory' | 'recipes';
+  /** For 'recipes': the received recipes it is about. */
+  recipeIds?: string[];
   title:     string;
   body:      string;
   timestamp: number;

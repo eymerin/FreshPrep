@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import NotificationCenter from './NotificationCenter';
+import { isNewRecipes } from '../store/recipeAlerts';
 import UndoSnackbar from './UndoSnackbar';
 import BrandMark from './BrandMark';
-import ReceivedNotice from './ReceivedNotice';
 import ProfileScreen from './ProfileScreen';
 import { useAppStore } from '../store';
 
@@ -191,20 +191,17 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
   const markInsightsTipSeen = useAppStore((s) => s.markInsightsTipSeen);
   const unreadCount = useAppStore((s) => s.appNotifications.filter(n => !n.read).length);
 
-  const dismissReceivedNotice = useAppStore((s) => s.dismissReceivedNotice);
+  const newRecipes = useAppStore((s) => s.appNotifications.find(isNewRecipes)?.title ?? '');
   const setRecipesSelectedId  = useAppStore((s) => s.setRecipesSelectedId);
   const mainRef = useRef<HTMLElement>(null);
 
   // For buttons that disappear when pressed, so keyboard focus isn't lost.
   const focusPage = () => mainRef.current?.focus({ preventScroll: true });
-  function closeReceivedNotice() {
-    dismissReceivedNotice();
+  function openFromAlert(tab: Tab) {
+    setShowNotifications(false);
+    if (tab === 'recipes') setRecipesSelectedId(null); // the list, where the new ones come first
+    onTabChange(tab);
     focusPage();
-  }
-  function viewReceived() {
-    setRecipesSelectedId(null);
-    onTabChange('recipes');
-    closeReceivedNotice();
     window.scrollTo(0, 0);
   }
 
@@ -227,7 +224,7 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
           <button
             onClick={() => setShowNotifications(true)}
             className="relative flex flex-col items-center gap-0.5 text-white hover:text-white/80 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
-            aria-label="Notifications"
+            aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} new` : 'Alerts'}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -260,11 +257,12 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
           </button>
         </header>
 
-        {showNotifications && <NotificationCenter onClose={() => setShowNotifications(false)} onNavigate={(tab) => { setShowNotifications(false); onTabChange(tab as Tab); }} />}
+        {showNotifications && <NotificationCenter onClose={() => setShowNotifications(false)} onNavigate={(tab) => openFromAlert(tab as Tab)} />}
         {showProfile && <ProfileScreen onClose={() => setShowProfile(false)} onNavigate={(tab) => { setShowProfile(false); onTabChange(tab as Tab); }} />}
 
         <main ref={mainRef} tabIndex={-1} className="flex-1 p-6 pb-24 w-full lg:p-10 lg:pb-10 lg:max-w-none focus:outline-none">
-          <ReceivedNotice onView={viewReceived} onDismiss={closeReceivedNotice} />
+          {/* Stays in the page while empty, so screen readers hear about recipes as they arrive. */}
+          <p role="status" className="sr-only">{newRecipes}</p>
           {children}
         </main>
         <UndoSnackbar onUndone={focusPage} />

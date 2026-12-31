@@ -1950,14 +1950,14 @@ function NewBadge() {
 function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
   const allRecipes  = useAppStore((s) => s.recipes);
   const unopenedIds = useAppStore((s) => s.unopenedRecipeIds);
-  const dismissReceivedNotice = useAppStore((s) => s.dismissReceivedNotice);
+  const markReceivedSeen = useAppStore((s) => s.markReceivedSeen);
   // Received recipes come first until they're opened, rather than at the end of the list.
   const recipes = useMemo(() => [
     ...allRecipes.filter((r) => unopenedIds.includes(r.id)),
     ...allRecipes.filter((r) => !unopenedIds.includes(r.id)),
   ], [allRecipes, unopenedIds]);
-  // Coming here on your own shows the new recipes too, so the notice has done its job.
-  useEffect(() => dismissReceivedNotice(), [dismissReceivedNotice]);
+  // Coming here on your own shows the new recipes too, so their alert has done its job.
+  useEffect(() => markReceivedSeen(), [markReceivedSeen]);
   const addRecipe = useAppStore((s) => s.addRecipe);
   const [showNewForm, setShowNewForm] = useState(false);
   const [newName, setNewName]     = useState('');
