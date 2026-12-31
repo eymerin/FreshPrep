@@ -8,6 +8,7 @@ import { cleanRecipeDetails } from '../utils/recipeDetails';
 import { track, trackDaily, useActivityStore, BatchOutcome, EatSource } from '../analytics/activity';
 import { useEatUndo, type EatUndo } from './eatUndo';
 import { offerUndo } from './undo';
+import { useShoppingDone, type ShoppingDone } from './shoppingDone';
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -47,6 +48,28 @@ export function canUndoEat(s: Pick<AppState, 'scheduledMeals' | 'preparedMeals' 
   return s.eatenScheduledIds.includes(offer.scheduledId)
     && s.scheduledMeals.some((m) => m.id === offer.scheduledId && m.preparedMealId === offer.preparedMealId)
     && s.preparedMeals.some((m) => m.id === offer.preparedMealId);
+}
+
+/** False once one of the moved meals was prepped or removed: the plan can't be put back as it was. */
+export function canUndoShopping(s: Pick<AppState, 'pendingPreps'>, done: ShoppingDone): boolean {
+  return done.moved.every((m) => s.pendingPreps.some((p) => p.id === m.id));
+}
+
+/** A planned meal as it goes to Prep, or null while its variant or build isn't picked. */
+function toPending(entry: PlanEntry, recipe: Recipe): PendingPrep | null {
+  const base = { id: uid(), recipeId: recipe.id, recipeName: recipe.name, servings: entry.servings };
+  if (recipe.type === 'composed') {
+    const slotPicks: Record<string, string[]> = {};
+    for (const slot of recipe.slots ?? []) {
+      const picks = entry.slotPicks[slot.id] ?? [];
+      if (picks.length > 0) slotPicks[slot.id] = [picks[0]];
+    }
+    return Object.keys(slotPicks).length > 0 ? { ...base, slotPicks } : null;
+  }
+  const selected = recipe.variants.filter((v) => entry.selectedVariantIds.includes(v.id));
+  if (selected.length === 0) return recipe.variants.length > 0 ? null : base;
+  if (selected.length === 1) return { ...base, variantId: selected[0].id, variantName: selected[0].name };
+  return { ...base, pendingVariants: selected.map((v) => ({ id: v.id, name: v.name })) };
 }
 
 /** What a recipe is used for: cooked meals outlive it, meals not cooked yet don't. */
@@ -147,7 +170,10 @@ interface AppState {
   // ── Prep queue ─────────────────────────────────────────────
   pendingPreps: PendingPrep[];
   addPendingPreps: (preps: PendingPrep[]) => void;
-  queuePlanEntries: () => void;
+  /** Moves the planned meals to Prep. Meals with no variant or build picked stay in the plan. */
+  finishShopping: () => void;
+  /** Puts the plan and its ticks back, while none of the moved meals was prepped or removed (canUndoShopping). */
+  undoFinishShopping: () => void;
   markPrepComplete: (pendingId: string, storage: StorageType, finalSlotPicks?: Record<string, string>, finalVariantId?: string) => void;
   removePendingPrep: (pendingId: string) => void;
 
@@ -726,40 +752,54 @@ export const useAppStore = create<AppState>()(
     set((s) => ({ pendingPreps: [...s.pendingPreps, ...preps] }));
   },
 
-  queuePlanEntries: () => {
-    const { planEntries, recipes } = get();
-    const queued: PendingPrep[] = [];
-
+  finishShopping: () => {
+    const { planEntries, recipes, shoppingGrabbed, shoppingChosen, shoppingCollapsed, collapsedEntries } = get();
+    const moved: PendingPrep[] = [];
+    const keptEntries: PlanEntry[] = [];
+    const kept: string[] = [];
     for (const entry of planEntries) {
       const recipe = recipes.find((r) => r.id === entry.recipeId);
       if (!recipe) continue;
-
-      if (recipe.type === 'composed') {
-        const anyPick = recipe.slots?.some((s) => (entry.slotPicks[s.id] || []).length > 0);
-        if (!anyPick) continue;
-        queued.push({
-          id: uid(),
-          recipeId: entry.recipeId,
-          recipeName: recipe.name,
-          servings: entry.servings,
-          slotPicks: entry.slotPicks,
-        });
-      } else {
-        if (entry.selectedVariantIds.length === 0 && recipe.variants.length > 0) continue;
-        const variant = recipe.variants.find((v) => entry.selectedVariantIds[0] === v.id);
-        queued.push({
-          id: uid(),
-          recipeId: entry.recipeId,
-          recipeName: recipe.name,
-          servings: entry.servings,
-          ...(variant ? { variantId: variant.id, variantName: variant.name } : {}),
-        });
-      }
+      const pending = toPending(entry, recipe);
+      if (pending) moved.push(pending);
+      else { keptEntries.push(entry); kept.push(recipe.name); }
     }
+    const before = { planEntries, grabbed: shoppingGrabbed, chosen: shoppingChosen, collapsed: shoppingCollapsed, collapsedEntries };
+    if (moved.length === 0) {
+      if (kept.length > 0) useShoppingDone.setState({ done: { moved, kept, before, activityId: '' } });
+      return;
+    }
+    const activityId = track({ k: 'plan_queued', entries: moved.length, servings: moved.reduce((n, q) => n + q.servings, 0) });
+    set((s) => ({
+      pendingPreps: [...s.pendingPreps, ...moved],
+      planEntries: keptEntries,
+      shoppingGrabbed: s.shoppingGrabbed.filter((key) => keptEntries.some((e) => key.startsWith(`${e.id}-`))),
+      shoppingChosen: {},
+      shoppingCollapsed: {},
+      collapsedEntries: Object.fromEntries(Object.entries(s.collapsedEntries).filter(([id]) => keptEntries.some((e) => e.id === id))),
+    }));
+    useShoppingDone.setState({ done: { moved, kept, before, activityId } });
+  },
 
-    if (queued.length === 0) return;
-    track({ k: 'plan_queued', entries: queued.length, servings: queued.reduce((n, q) => n + q.servings, 0) });
-    set((s) => ({ pendingPreps: [...s.pendingPreps, ...queued] }));
+  undoFinishShopping: () => {
+    const { done, clear } = useShoppingDone.getState();
+    if (!done) return;
+    clear();
+    if (!canUndoShopping(get(), done)) return;
+    const { before } = done;
+    set((s) => ({
+      pendingPreps: s.pendingPreps.filter((p) => !done.moved.some((m) => m.id === p.id)),
+      // Meals added to the plan since stay. A recipe deleted since doesn't come back through its plan entry.
+      planEntries: [
+        ...before.planEntries.filter((e) => s.recipes.some((r) => r.id === e.recipeId)).map((e) => s.planEntries.find((x) => x.id === e.id) ?? e),
+        ...s.planEntries.filter((e) => !before.planEntries.some((x) => x.id === e.id)),
+      ],
+      shoppingGrabbed: [...new Set([...before.grabbed, ...s.shoppingGrabbed])],
+      shoppingChosen: before.chosen,
+      shoppingCollapsed: before.collapsed,
+      collapsedEntries: { ...before.collapsedEntries, ...s.collapsedEntries },
+    }));
+    useActivityStore.getState().remove(done.activityId);
   },
 
   markPrepComplete: (pendingId, storage, finalSlotPicks, finalVariantId) => {

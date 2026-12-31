@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { useAppStore } from '../store';
+import { canUndoShopping, useAppStore } from '../store';
+import { useShoppingDone } from '../store/shoppingDone';
+import { useBackClose } from '../hooks/back';
+import { searchRecipes } from '../utils/searchRecipes';
 import { PlanEntry, Recipe } from '../types';
 import { scaleQuantity } from '../utils/scale';
 import { categorizeIngredient, categorizeSlotLabel, CATEGORY_ORDER } from '../utils/categorize';
@@ -33,6 +36,9 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
   onNavigate: (tab: string) => void;
 }) {
   const recipes = useAppStore((s) => s.recipes);
+  const [query, setQuery] = useState('');
+  const shown = searchRecipes(recipes, query);
+  useBackClose(onClose);
   return (
     <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-4" onClick={onClose}>
       <div className="bg-brand-surface border border-brand-muted/15 rounded-xl w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -40,7 +46,15 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
           <h3 className="font-semibold text-brand-muted">Add to Plan</h3>
           <button onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
         </div>
+        {recipes.length > 10 && (
+          <div className="px-4 pt-4">
+            <input value={query} onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search recipes, ingredients…" aria-label="Search recipes"
+              className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60" />
+          </div>
+        )}
         <div className="p-4 space-y-2 max-h-80 overflow-y-auto">
+          {recipes.length > 0 && shown.length === 0 && <p className="py-4 text-center text-sm text-brand-muted/75">No recipes match your search.</p>}
           {recipes.length === 0 ? (
             <div className="py-6 text-center space-y-3">
               <p className="text-sm text-brand-muted/80">No recipes yet.</p>
@@ -53,7 +67,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
               </button>
             </div>
           ) : (
-            recipes.map((r) => (
+            shown.map((r) => (
               <button
                 key={r.id}
                 onClick={() => { onSelect(r.id); onClose(); }}
@@ -186,8 +200,6 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
 }
 
 // ── Shopping list ─────────────────────────────────────────────
-function uid() { return Math.random().toString(36).slice(2, 10); }
-
 function consolidateQuantities(quantities: string[]): string {
   if (quantities.length === 0) return '';
   if (quantities.length === 1) return quantities[0] ?? '';
@@ -213,18 +225,78 @@ function consolidateQuantities(quantities: string[]): string {
   return quantities.filter(Boolean).join(' + ');
 }
 
-function ShoppingTab() {
+/** Asked when something isn't ticked: it may be at home already, or out of stock. */
+function FinishAnyway({ missing, onFinish, onClose }: { missing: string[]; onFinish: () => void; onClose: () => void }) {
+  useBackClose(onClose);
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="finish-title"
+        className="bg-brand-surface border border-brand-muted/15 rounded-xl w-full max-w-sm shadow-2xl p-5" onClick={(e) => e.stopPropagation()}>
+        <h3 id="finish-title" className="font-semibold text-brand-muted">
+          {missing.length} item{missing.length !== 1 ? 's' : ''} not ticked
+        </h3>
+        <p className="text-sm text-brand-muted/80 mt-1.5">Finish if you already have {missing.length !== 1 ? 'them' : 'it'} or can cook without.</p>
+        <ul className="mt-3 max-h-48 overflow-y-auto rounded-lg border border-brand-muted/15 divide-y divide-brand-muted/10">
+          {missing.map((name, i) => <li key={i} className="px-3 py-2 text-sm text-brand-muted">{name}</li>)}
+        </ul>
+        <div className="flex gap-2 mt-4">
+          <button autoFocus onClick={onClose}
+            className="flex-1 min-h-[44px] rounded-lg border border-brand-muted/20 text-sm font-semibold text-brand-muted/80 hover:text-brand-muted transition-colors">Keep shopping</button>
+          <button onClick={onFinish}
+            className="flex-1 min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Finish anyway</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** After Finish Shopping: where the meals went, the way there, and undo. */
+function ShoppingDoneCard({ onNavigate }: { onNavigate: (tab: string) => void }) {
+  const done = useShoppingDone((s) => s.done);
+  const clear = useShoppingDone((s) => s.clear);
+  const undo = useAppStore((s) => s.undoFinishShopping);
+  const setSubTab = useAppStore((s) => s.setPlanSubTab);
+  if (!done) return null;
+  const n = done.moved.length;
+  if (n === 0) return (
+    <div role="status" className="mb-5 bg-brand-surface rounded-xl border border-brand-warm/40 p-4">
+      <p className="text-base font-semibold text-brand-muted">Nothing moved to Prep yet</p>
+      <p className="text-sm text-brand-muted/80 mt-1">Pick a variant or build first for {done.kept.join(', ')}.</p>
+      <button onClick={() => { clear(); setSubTab('picks'); }}
+        className="mt-3 w-full min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Pick now</button>
+    </div>
+  );
+  return (
+    <div role="status" className="mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4">
+      <p className="text-base font-semibold text-brand-muted">{n} meal{n !== 1 ? 's' : ''} moved to Prep</p>
+      <p className="text-sm text-brand-muted/80 mt-1">{done.moved.map((m) => m.recipeName).join(', ')}. Mark {n !== 1 ? 'them' : 'it'} as prepped there once you've cooked.</p>
+      {done.kept.length > 0 && (
+        <p className="text-sm text-brand-muted/80 mt-1">Still in your plan: {done.kept.join(', ')}. Pick a variant or build first.</p>
+      )}
+      <div className="flex gap-2 mt-3">
+        <button onClick={() => { clear(); onNavigate('prep'); }}
+          className="flex-1 min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Go to Prep →</button>
+        <button onClick={undo}
+          className="px-5 min-h-[44px] rounded-lg border border-brand-muted/20 text-sm font-semibold text-brand-accent-text">Undo</button>
+      </div>
+    </div>
+  );
+}
+
+function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const planEntries = useAppStore((s) => s.planEntries);
   const recipes = useAppStore((s) => s.recipes);
-  const addPendingPreps = useAppStore((s) => s.addPendingPreps);
+  const finishShopping = useAppStore((s) => s.finishShopping);
+  const lastDone = useShoppingDone((s) => s.done);
+  // Gone once one of the meals was prepped: the message is old by then, and undo no longer possible.
+  const done = useAppStore((s) => !!lastDone && canUndoShopping(s, lastDone));
+  const [confirming, setConfirming] = useState(false);
   const shoppingGrabbed = useAppStore((s) => s.shoppingGrabbed);
   const shoppingChosen = useAppStore((s) => s.shoppingChosen);
   const shoppingCollapsed = useAppStore((s) => s.shoppingCollapsed);
   const setShoppingGrabbed = useAppStore((s) => s.setShoppingGrabbed);
   const setShoppingChosen = useAppStore((s) => s.setShoppingChosen);
   const setShoppingCollapsed = useAppStore((s) => s.setShoppingCollapsed);
-  const resetShoppingState = useAppStore((s) => s.resetShoppingState);
-  const clearPlan = useAppStore((s) => s.clearPlan);
 
   const sortMode = useAppStore((s) => s.shoppingSortMode);
   const setSortMode = useAppStore((s) => s.setShoppingSortMode);
@@ -438,45 +510,22 @@ function ShoppingTab() {
       return !!(chosen as Record<string, string>)[(item as { groupKey: string }).groupKey];
     }).length, 0);
   const allChecked = totalItems > 0 && checkedItems === totalItems;
-  const canSend = allChecked;
 
-  function handleSendToLogPrep() {
-    const preps = planEntries.flatMap((entry) => {
-      const recipe = recipes.find((r) => r.id === entry.recipeId);
-      if (!recipe) return [];
+  const itemDone = (item: ShoppingItem) => {
+    if (item.kind === 'single') return grabbed.has(item.key);
+    if (item.kind === 'merged') return item.mergedKeys.every((k) => grabbed.has(k));
+    return item.kind === 'group' && !!chosen[item.groupKey];
+  };
+  const missing = displaySections.flatMap((s) => s.items).flatMap((item) =>
+    item.kind === 'header' || itemDone(item) ? [] : [item.kind === 'group' ? item.label : item.name]);
 
-      if (recipe.type === 'composed') {
-        const hasAnyPick = recipe.slots?.some((s) => (entry.slotPicks[s.id] || []).length > 0);
-        if (!hasAnyPick) return [];
-        const finalSlotPicks: Record<string, string[]> = {};
-        for (const slot of recipe.slots || []) {
-          const picks = entry.slotPicks[slot.id] || [];
-          if (picks.length === 0) continue;
-          if (picks.length === 1) {
-            finalSlotPicks[slot.id] = picks;
-          } else {
-            const raw = chosen[`${entry.id}::${slot.id}`] || '';
-            const name = raw.replace(/\s*\([^)]+\)$/, '').trim() || picks[0];
-            finalSlotPicks[slot.id] = [name];
-          }
-        }
-        return [{ id: uid(), recipeId: entry.recipeId, recipeName: recipe.name, servings: entry.servings, slotPicks: finalSlotPicks }];
-      } else {
-        const selected = recipe.variants.filter((v) => entry.selectedVariantIds.includes(v.id));
-        if (selected.length === 0 && recipe.variants.length > 0) return [];
-        if (selected.length === 1) {
-          return [{ id: uid(), recipeId: entry.recipeId, recipeName: recipe.name, servings: entry.servings, variantId: selected[0].id, variantName: selected[0].name }];
-        } else if (selected.length > 1) {
-          return [{ id: uid(), recipeId: entry.recipeId, recipeName: recipe.name, servings: entry.servings, pendingVariants: selected.map((v) => ({ id: v.id, name: v.name })) }];
-        }
-        return [{ id: uid(), recipeId: entry.recipeId, recipeName: recipe.name, servings: entry.servings }];
-      }
-    });
-    addPendingPreps(preps);
-    clearPlan();
-    resetShoppingState();
+  function finish() {
+    setConfirming(false);
+    finishShopping();
+    window.scrollTo(0, 0);
   }
 
+  if (sections.length === 0 && done) return <ShoppingDoneCard onNavigate={onNavigate} />;
   if (sections.length === 0) {
     return (
       <div className="text-center py-16">
@@ -495,6 +544,7 @@ function ShoppingTab() {
 
   return (
     <div className="pb-20">
+      {done && <ShoppingDoneCard onNavigate={onNavigate} />}
       {/* Sort toggle + status */}
       <div className="flex items-center justify-between mb-4">
         <p className="text-xs text-brand-muted/75">{grabCount} of {totalItems} checked</p>
@@ -516,10 +566,7 @@ function ShoppingTab() {
         {displaySections.map((section) => {
           const isCollapsed = !!collapsedSections[section.title];
           const checkable = section.items.filter(i => i.kind !== 'header');
-          const sectionDone = checkable.length > 0 && checkable.every((item) => {
-            if (item.kind === 'single') return grabbed.has(item.key);
-            return !!(chosen as Record<string, string>)[(item as { groupKey: string }).groupKey];
-          });
+          const sectionDone = checkable.length > 0 && checkable.every(itemDone);
           return (
           <div key={section.title}>
             {/* Section header — always visible, clickable */}
@@ -662,18 +709,18 @@ function ShoppingTab() {
       >
         <div className="max-w-4xl mx-auto pointer-events-auto">
           <button
-            disabled={!canSend}
-            onClick={handleSendToLogPrep}
+            onClick={() => (allChecked ? finish() : setConfirming(true))}
             className={`w-full py-3 rounded-xl text-sm font-semibold shadow-lg transition-all ${
-              canSend
+              allChecked
                 ? 'bg-brand-accent text-white shadow-brand-accent/20'
-                : 'bg-brand-surface/80 text-brand-muted/75 border border-brand-muted/10 cursor-not-allowed'
+                : 'bg-brand-surface text-brand-muted/80 border border-brand-muted/20 hover:text-brand-muted'
             }`}
           >
             Finish Shopping
           </button>
         </div>
       </div>
+      {confirming && <FinishAnyway missing={missing} onFinish={finish} onClose={() => setConfirming(false)} />}
     </div>
   );
 }
@@ -749,9 +796,6 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           ) : (
             <>
               <p className="font-medium text-brand-muted/80">Nothing planned yet</p>
-              <p className="text-sm mt-1.5 text-brand-muted/75">
-                Tap "+ Add a meal" above to build this week's prep list.
-              </p>
             </>
           )}
         </div>
@@ -811,7 +855,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           </div>
           {/* Mobile-only shopping tab */}
           <div className={subTab === 'shopping' ? 'block lg:hidden' : 'hidden'}>
-            <ShoppingTab />
+            <ShoppingTab onNavigate={onNavigate} />
           </div>
         </div>
       </div>
@@ -826,7 +870,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
             )}
           </div>
           <div className="max-h-[calc(100vh-12rem)] overflow-y-auto">
-            <ShoppingTab />
+            <ShoppingTab onNavigate={onNavigate} />
           </div>
         </div>
       </div>

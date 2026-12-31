@@ -1,5 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { recipeUse, useAppStore } from '../store';
+import { useBackClose } from '../hooks/back';
+import { searchRecipes } from '../utils/searchRecipes';
 import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
 import { CATEGORY_ORDER } from '../utils/categorize';
 import { searchFoods, getFoodPortions, UsdaFood, UsdaPortion, gramsToDisplay, GRAMS_PER_OZ, FALLBACK_VOLUME_GRAMS } from '../utils/usda';
@@ -43,19 +45,6 @@ const PRESET_TAGS = [
   'soup', 'salad', 'bowl', 'wrap',
 ] as const;
 
-function searchRecipes(recipes: Recipe[], query: string): Recipe[] {
-  const q = query.toLowerCase().trim();
-  if (!q) return recipes;
-  return recipes.filter(r => {
-    if (r.name.toLowerCase().includes(q)) return true;
-    if (r.description.toLowerCase().includes(q)) return true;
-    if (r.tags?.some(t => t.toLowerCase().includes(q))) return true;
-    if (r.coreIngredients.some(i => i.name.toLowerCase().includes(q))) return true;
-    if (r.variants.some(v => v.additionalIngredients.some(i => i.name.toLowerCase().includes(q)))) return true;
-    if (r.slots?.some(s => s.options.some(o => o.name.toLowerCase().includes(q)))) return true;
-    return false;
-  });
-}
 
 // ── Ingredient quantity units ─────────────────────────────────
 
@@ -1643,6 +1632,8 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
     const t = setTimeout(() => setUndo(null), 6000);
     return () => clearTimeout(t);
   }, [undo]);
+
+  useBackClose(() => (showDeleteConfirm ? setShowDeleteConfirm(false) : finish()));
 
   if (!liveRecipe) { onBack(); return null; }
 
