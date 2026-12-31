@@ -24,6 +24,7 @@ export type HubConfig = {
   storage: KeyValueStore;
   fetch?: typeof fetch;
   now?: () => number;
+  wait?: (ms: number) => Promise<void>;
 };
 
 export type HubSession = { accessToken: string; refreshToken: string; expiresAt: number; email: string };
@@ -166,10 +167,12 @@ const SESSION_KEY = (app: string) => `hub-session:${app}`;
 // Set when someone disconnects the app themselves, so it doesn't reconnect behind their back.
 const OFF_KEY = (app: string) => `hub-session:${app}:off`;
 const REFRESH_MARGIN_S = 60;
+const CONNECT_RETRIES_MS = [2_000, 10_000];
 
 export function createHubClient(cfg: HubConfig) {
   const doFetch = cfg.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const now = cfg.now ?? (() => Date.now());
+  const wait = cfg.wait ?? ((ms: number) => new Promise<void>((done) => { setTimeout(done, ms); }));
   const base = cfg.url.replace(/\/+$/, '');
 
   const read = (): HubSession | null => {
@@ -221,12 +224,22 @@ export function createHubClient(cfg: HubConfig) {
     };
   }
 
-  async function refresh(s: HubSession): Promise<HubSession> {
+  let refreshing: Promise<HubSession> | null = null;
+  /** One at a time: a refresh token works once, so two renewals at once could end the sign-in. */
+  function refresh(s: HubSession): Promise<HubSession> {
+    refreshing ??= refreshOnce(s).finally(() => { refreshing = null; });
+    return refreshing;
+  }
+  async function refreshOnce(s: HubSession): Promise<HubSession> {
     const { status, data } = await request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refreshToken } });
-    if (status !== 200) {
-      write(null); // the refresh token is spent or revoked: sign in again
+    const same = read()?.refreshToken === s.refreshToken; // or they signed out, or in again, meanwhile
+    if (status === 400 || status === 401 || status === 403) {
+      if (same) write(null); // the refresh token is spent or revoked: sign in again
       throw new HubError('Your Hub sign-in expired. Sign in again.', 401, 'session_expired');
     }
+    // The server is having trouble: keep the sign-in, and the next sync tries again.
+    if (status !== 200) throw new HubError('The Hub isn’t answering right now.', status, 'hub_error');
+    if (!same) throw new HubError('Sign in to the Hub first.', 401, 'signed_out');
     const next = sessionFrom(data, s.email);
     write(next);
     return next;
@@ -270,10 +283,18 @@ export function createHubClient(cfg: HubConfig) {
     if (read() || cfg.storage.getItem(OFF_KEY(cfg.app))) return null;
     const code = await link.claim().catch(() => null);
     if (!code) return null;
-    const { status, data } = await request('/functions/v1/connect-app', { method: 'POST', body: { app: cfg.app, code } });
+    const trade = () => request('/functions/v1/connect-app', { method: 'POST', body: { app: cfg.app, code } }).catch(() => ({ status: 0, data: {} }));
+    let { status, data } = await trade();
+    // The first open after an install can be a moment before the network is ready.
+    for (const ms of CONNECT_RETRIES_MS) {
+      if (status !== 0 && status < 500) break;
+      await wait(ms);
+      if (read() || cfg.storage.getItem(OFF_KEY(cfg.app))) return null;
+      ({ status, data } = await trade());
+    }
     if (status === 200) {
       await link.done().catch(() => undefined);
-      if (read()) return null; // signed in by hand meanwhile
+      if (read() || cfg.storage.getItem(OFF_KEY(cfg.app))) return null; // signed in by hand, or disconnected, meanwhile
       const s = sessionFrom(data, '');
       write(s);
       return s;
