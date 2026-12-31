@@ -146,19 +146,47 @@ export type HubLink = {
   done(): Promise<void>;
 };
 
-type NativeBridge = { isNativePlatform?(): boolean; nativePromise?(plugin: string, method: string, options: object): Promise<{ code?: string } | undefined> };
+type NativeBridge = { isNativePlatform?(): boolean; nativePromise?(plugin: string, method: string, options: object): Promise<{ code?: string; item?: string } | undefined> };
+const askHub = async (method: string) => {
+  const cap = (globalThis as { Capacitor?: NativeBridge }).Capacitor;
+  return cap?.isNativePlatform?.() && cap.nativePromise ? cap.nativePromise('HubLink', method, {}) : undefined;
+};
 
 /** The link in the Capacitor apps, through HubLinkPlugin.java. On the web it finds nothing. */
 export function capacitorHubLink(): HubLink {
-  const ask = async (method: string) => {
-    const cap = (globalThis as { Capacitor?: NativeBridge }).Capacitor;
-    return cap?.isNativePlatform?.() && cap.nativePromise ? cap.nativePromise('HubLink', method, {}) : undefined;
-  };
   return {
-    claim: async () => (await ask('claim'))?.code ?? null,
-    done: async () => void (await ask('done')),
+    claim: async () => (await askHub('claim'))?.code ?? null,
+    done: async () => void (await askHub('done')),
   };
 }
+
+/** The row that was tapped in the Hub: "workout", "reminder", "meal" or "practice", and its name. */
+export type HubItem = { kind: string; name: string };
+
+/**
+ * Calls `show` with the item each time the Hub opens this app for one, the time that started it
+ * included. The Hub only knows names, so `show` finds the item by name (sameItem), and it may be
+ * gone. Any app can send one: only ever show something for it. Returns how to stop.
+ */
+export function onHubItem(show: (item: HubItem) => void): () => void {
+  let on = true;
+  const look = async () => {
+    const sent = (await askHub('opened').catch(() => undefined))?.item;
+    const [, kind, name] = /^item:([a-z]+):([^]*)$/.exec(sent ?? '') ?? [];
+    if (on && kind) show({ kind, name });
+  };
+  const page = globalThis as unknown as Partial<Pick<EventTarget, 'addEventListener' | 'removeEventListener'>>;
+  page.addEventListener?.('hubitem', look);
+  void look();
+  return () => {
+    on = false;
+    page.removeEventListener?.('hubitem', look);
+  };
+}
+
+/** Whether two names are the same one, the way the Hub compares them. */
+export const sameItem = (a: string, b: string) => tidy(a) === tidy(b);
+const tidy = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
 type Vault = { get(name: string): string | null; set(name: string, value: string): boolean; remove(name: string): boolean };
 type PageStorage = KeyValueStore & { removeItem(key: string): void };

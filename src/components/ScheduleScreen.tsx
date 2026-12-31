@@ -449,7 +449,8 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
             const scheduled = scheduledMeals.find((s) => s.date === today && s.mealTime === mealTime);
             const meal = scheduled ? preparedMeals.find((m) => m.id === scheduled.preparedMealId) : undefined;
           return (
-            <div key={mealTime} className="bg-brand-surface rounded-lg border border-brand-raised/40 overflow-hidden">
+            <div key={mealTime} data-today-meal={meal?.recipeName} data-eaten={scheduled && eatenScheduledIds.includes(scheduled.id) ? '' : undefined}
+              className="bg-brand-surface rounded-lg border border-brand-raised/40 overflow-hidden">
               <div className="px-4 py-2.5 bg-brand-raised">
                 <span className="text-sm font-semibold text-brand-muted">{MEAL_TIME_LABELS[mealTime]}</span>
               </div>

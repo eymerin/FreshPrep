@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore } from './store';
 import { useWidgetSync } from './hooks/useWidgetSync';
 import { useNotificationCheck } from './hooks/useNotificationCheck';
@@ -6,6 +6,8 @@ import { useExpiryNotifications } from './hooks/useExpiryNotifications';
 import { useAndroidBack } from './hooks/back';
 import { useActivityTracking } from './analytics/useActivityTracking';
 import { useHubAutoSync } from './integrations/hub/connection';
+import { onHubItem } from './integrations/hub/contracts/client.ts';
+import { useShownMeal } from './hooks/useShownMeal';
 import Layout from './components/Layout';
 import PlanScreen from './components/PlanScreen';
 import PrepScreen from './components/PrepScreen';
@@ -27,6 +29,17 @@ export default function App() {
   useActivityTracking();
   useHubAutoSync();
 
+  // The Hub opened FreshPrep for one of today's meals.
+  const [meal, setMeal] = useState<{ name: string; at: number } | null>(null);
+  useEffect(() => onHubItem((item) => {
+    if (item.kind !== 'meal') return;
+    (document.activeElement as HTMLElement | null)?.blur?.(); // a field being typed in saves when it loses focus
+    useAppStore.getState().setCalendarSubTab('daily');
+    setActiveTab('schedule');
+    setMeal({ name: item.name, at: Date.now() });
+  }), []);
+  useShownMeal(meal);
+
   if (!onboardingComplete) {
     return <OnboardingScreen />;
   }
@@ -37,7 +50,7 @@ export default function App() {
     <Layout activeTab={activeTab} onTabChange={setActiveTab}>
       {activeTab === 'plan'     && <PlanScreen onNavigate={navigate} />}
       {activeTab === 'prep'     && <PrepScreen onNavigate={navigate} />}
-      {activeTab === 'schedule' && <ScheduleScreen onNavigate={navigate} />}
+      {activeTab === 'schedule' && <ScheduleScreen key={meal?.at} onNavigate={navigate} />}
       {activeTab === 'meals'    && <MealsScreen onNavigate={navigate} />}
       {activeTab === 'recipes'  && <RecipesScreen />}
       {activeTab === 'profile'  && (

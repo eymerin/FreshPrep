@@ -67,3 +67,9 @@ body {
   min-height: 100vh;
   background-color: rgb(var(--brand-bg));
 }
+
+/* The meal the Hub opened the app for. */
+.shown-from-hub {
+  outline: 3px solid rgb(var(--brand-accent));
+  outline-offset: 3px;
+}
