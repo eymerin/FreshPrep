@@ -160,6 +160,65 @@ export function capacitorHubLink(): HubLink {
   };
 }
 
+type Vault = { get(name: string): string | null; set(name: string, value: string): boolean; remove(name: string): boolean };
+type PageStorage = KeyValueStore & { removeItem(key: string): void };
+
+/** Where createHubClient keeps an app's sign-in, for vaultStorage. */
+export const hubSessionKey = (app: AppId) => SESSION_KEY(app);
+
+/**
+ * localStorage, except that the keys in `secrets` live encrypted in the Android app
+ * (HubVaultPlugin.java) and out of phone backups. A sign-in saved in localStorage by an older version
+ * moves over the first time it's read, and the old copy goes only once the new one reads back the
+ * same. If the phone's encryption fails, or on the web, it all stays in localStorage: losing the
+ * sign-in would be worse. A copy still in localStorage is therefore always the newest.
+ */
+export function vaultStorage(local: PageStorage, secrets: readonly string[]): PageStorage {
+  const vault = (globalThis as { HubVault?: Vault }).HubVault;
+  if (!vault) return local;
+  const known = new Map<string, string>(); // opening one takes a moment, and it's read often
+  const keep = (key: string, value: string): boolean => {
+    try {
+      return vault.set(key, value) && vault.get(key) === value;
+    } catch {
+      return false;
+    }
+  };
+  const forget = (key: string) => {
+    known.delete(key);
+    local.removeItem(key);
+    try {
+      vault.remove(key);
+    } catch { /* nothing was kept there */ }
+  };
+  return {
+    getItem(key) {
+      if (!secrets.includes(key)) return local.getItem(key);
+      const cached = known.get(key);
+      if (cached !== undefined) return cached;
+      const old = local.getItem(key);
+      if (old && keep(key, old)) local.removeItem(key);
+      let value: string | null = old || null;
+      try {
+        value ??= vault.get(key) ?? null;
+      } catch { /* the same as nothing saved */ }
+      if (value) known.set(key, value);
+      return value;
+    },
+    setItem(key, value) {
+      if (!secrets.includes(key)) return local.setItem(key, value);
+      if (!value) return forget(key);
+      if (keep(key, value)) local.removeItem(key);
+      else local.setItem(key, value);
+      known.set(key, value);
+    },
+    removeItem(key) {
+      if (secrets.includes(key)) forget(key);
+      else local.removeItem(key);
+    },
+  };
+}
+
 export type ReceiveResult = { imported: number; rejected: number; undone: number; kept: number };
 export type EventSyncResult = { sent: number; rejected: number; remaining: number };
 

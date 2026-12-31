@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAppStore } from '../../store';
 import { createAutoSync, type Outcome, type Want } from './autoSync';
-import { capacitorHubLink, createHubClient, HubError, type HubClient, type IncomingHandoff, type ReceiveResult, type UndoRequest } from './contracts/client.ts';
+import { capacitorHubLink, createHubClient, HubError, hubSessionKey, vaultStorage, type HubClient, type IncomingHandoff, type ReceiveResult, type UndoRequest } from './contracts/client.ts';
 import { hubOutbox, queueHubEvents, watchHubStores } from './index';
 import { exchangeToRecipe, isEditedSinceImport } from './receive';
 
@@ -31,7 +31,7 @@ const timedFetch: typeof fetch = (url, init) => {
 let client: HubClient | null = null;
 export function hubClient(): HubClient {
   if (!HUB_URL || !HUB_KEY) throw new HubError('The Hub isn’t set up in this build.', 0, 'not_configured');
-  client ??= createHubClient({ url: HUB_URL, publishableKey: HUB_KEY, app: 'freshprep', appVersion: APP_VERSION, storage: localStorage, fetch: timedFetch });
+  client ??= createHubClient({ url: HUB_URL, publishableKey: HUB_KEY, app: 'freshprep', appVersion: APP_VERSION, storage: vaultStorage(localStorage, [hubSessionKey('freshprep')]), fetch: timedFetch });
   return client;
 }
 
@@ -207,6 +207,8 @@ export function useHubAutoSync(): void {
   const email = useHubStore((s) => s.email);
   useEffect(() => {
     if (!hubConfigured) return;
+    // Restored from a backup, which leaves sign-ins out: connect again instead of looking connected.
+    if (email && !hubClient().isSignedIn()) return useHubStore.setState({ email: null });
     if (email) return startHubAutoSync();
     void connectThroughHubApp();
     const onVisible = () => {
