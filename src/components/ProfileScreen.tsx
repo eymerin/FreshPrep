@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { useAppStore } from '../store';
 import { allowNotifications, notificationsAllowed } from '../hooks/useExpiryNotifications';
 import { useBackClose } from '../hooks/back';
+import { useTips } from '../store/tips';
 import InsightsContent from './InsightsContent';
 import HubSettings from './HubSettings';
 import { hubConfigured } from '../integrations/hub/connection';
@@ -54,7 +55,7 @@ function GoalInput({ label, value, unit, onChange }: {
           type="number" min="0" step="1"
           value={value ?? ''}
           onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))}
-          placeholder="—"
+          placeholder="Optional"
           className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 text-center"
         />
         <span className="text-xs text-brand-muted/75 shrink-0">{unit}</span>
@@ -132,6 +133,8 @@ function SettingsTab() {
   const setMeasure   = useAppStore(s => s.setMeasurementUnit);
   const notifSettings = useAppStore(s => s.notificationSettings);
   const updateNotif  = useAppStore(s => s.updateNotificationSettings);
+  const tipsSeen     = useTips(s => s.seen.length > 0);
+  const showTips     = useTips(s => s.showAgain);
   const [activeSection, setActiveSection] = useState('nutrition');
 
   const mealTypeOptions = ['breakfast', 'lunch', 'snack', 'dinner'] as const;
@@ -166,7 +169,6 @@ function SettingsTab() {
       {/* Daily nutrition goals — shown always on mobile; on desktop only when activeSection === 'nutrition' */}
       <div className={`space-y-3 ${activeSection !== 'nutrition' ? 'lg:hidden' : ''}`}>
         <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">Daily Nutrition Goals</p>
-        <p className="text-xs text-brand-muted/75 -mt-2">Leave blank to skip goal tracking for that macro.</p>
         <div className="grid grid-cols-2 gap-3">
           <GoalInput label="Calories" value={goals.calories} unit="kcal" onChange={v => updateGoals({ calories: v })} />
           <GoalInput label="Protein"  value={goals.protein}  unit="g"    onChange={v => updateGoals({ protein: v })} />
@@ -183,7 +185,7 @@ function SettingsTab() {
           <div className="space-y-1.5">
             <p className="text-sm font-medium text-brand-muted">Meals per week</p>
             <Chips
-              options={[5,7,10,14,21].map(v => ({ v, label: String(v) }))}
+              options={[...new Set([3, 5, 7, 10, 14, 21, userPrefs.mealsPerWeek])].sort((a, b) => a - b).map(v => ({ v, label: String(v) }))}
               value={userPrefs.mealsPerWeek}
               onChange={v => updatePrefs({ mealsPerWeek: v })}
             />
@@ -230,10 +232,7 @@ function SettingsTab() {
       <div className={`space-y-3 pt-4 border-t border-brand-muted/10 ${activeSection !== 'app' ? 'lg:hidden' : ''}`}>
         <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide">App Preferences</p>
         <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-brand-muted">Measurement units</p>
-            <p className="text-xs text-brand-muted/75 mt-0.5">Used for ingredient weights</p>
-          </div>
+          <p className="text-sm font-medium text-brand-muted">Measurement units</p>
           <div className="flex gap-1 bg-brand-bg rounded-lg p-0.5">
             {(['imperial', 'metric'] as const).map(u => (
               <button key={u} onClick={() => setMeasure(u)}
@@ -244,6 +243,12 @@ function SettingsTab() {
               </button>
             ))}
           </div>
+        </div>
+        <div className="flex items-center justify-between min-h-[44px]">
+          <p className="text-sm font-medium text-brand-muted">Tips</p>
+          {tipsSeen
+            ? <button onClick={showTips} className="min-h-[44px] px-1 text-sm font-semibold text-brand-accent-text">Show tips again</button>
+            : <p role="status" className="text-xs text-brand-muted/75">Showing as you open each page</p>}
         </div>
       </div>
 
@@ -266,10 +271,7 @@ function SettingsTab() {
         {notifSettings.enabled && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-brand-muted">Expiry alerts</p>
-                <p className="text-xs text-brand-muted/75 mt-0.5">Warn when meals are expiring soon</p>
-              </div>
+              <p className="text-sm font-medium text-brand-muted">Expiry alerts</p>
               <Toggle label="Expiry alerts" checked={notifSettings.expiryEnabled} onChange={v => updateNotif({ expiryEnabled: v })} />
             </div>
             {notifSettings.expiryEnabled && (
@@ -285,10 +287,7 @@ function SettingsTab() {
             {notifSettings.expiryEnabled && Capacitor.isNativePlatform() && <PhoneExpiry />}
 
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-brand-muted">Low inventory alerts</p>
-                <p className="text-xs text-brand-muted/75 mt-0.5">Warn when you're running low</p>
-              </div>
+              <p className="text-sm font-medium text-brand-muted">Low inventory alerts</p>
               <Toggle label="Low inventory alerts" checked={notifSettings.inventoryEnabled} onChange={v => updateNotif({ inventoryEnabled: v })} />
             </div>
             {notifSettings.inventoryEnabled && (

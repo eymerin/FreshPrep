@@ -48,10 +48,7 @@ export function CookingCard({ recipe }: { recipe: Recipe }) {
       </div>
 
       <label className="flex items-center justify-between gap-3 mb-4">
-        <span>
-          <span className="block text-xs font-medium text-brand-muted/80">Cook time</span>
-          <span className="block text-[11px] text-brand-muted/75 mt-0.5">Total minutes, start to finish</span>
-        </span>
+        <span className="text-xs font-medium text-brand-muted/80">Cook time</span>
         <span className="flex items-center gap-2">
           <input
             type="number" inputMode="numeric" min={1} step={1}

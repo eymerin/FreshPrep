@@ -71,12 +71,13 @@ export default function OnboardingScreen() {
     );
   }
 
-  const deleteRecipe = useAppStore((s) => s.deleteRecipe);
+  // The burrito is only for people who prep breakfast.
+  const recipes = useAppStore((s) => s.recipes);
+  const starters = recipes.filter((r) => r.id !== 'breakfast-burrito' || mealTypes.includes('breakfast'));
 
   function handleFinish() {
     completeOnboarding({ mealsPerWeek: finalMeals, mealTypes, prepFrequency });
-    // Remove seed recipes that don't match the user's selected meal types
-    if (!mealTypes.includes('breakfast')) deleteRecipe('breakfast-burrito');
+    useAppStore.setState({ recipes: starters });
   }
 
   // ── Step 1: Welcome ─────────────────────────────────────────
@@ -121,8 +122,7 @@ export default function OnboardingScreen() {
       <div className="min-h-screen bg-brand-bg flex flex-col px-6 pt-8 pb-10 max-w-md mx-auto">
         <ProgressDots step={2} />
 
-        <h2 className="text-xl font-semibold text-brand-muted mb-1.5">Tell us about your prep style</h2>
-        <p className="text-sm text-brand-muted/75 mb-8">Helps FreshPrep give you better guidance each week.</p>
+        <h2 className="text-xl font-semibold text-brand-muted mb-8">Tell us about your prep style</h2>
 
         {/* Meals per week */}
         <div className="mb-7">
@@ -257,28 +257,8 @@ export default function OnboardingScreen() {
         <div className="flex items-start gap-3">
           <span className="text-brand-accent-text mt-0.5 text-xs">●</span>
           <p className="text-sm text-brand-muted">
-            <span className="font-medium">{mealTypes.includes('breakfast') ? '3' : '2'} starter recipes</span> ready to explore
+            <span className="font-medium">{starters.length} starter recipe{starters.length !== 1 ? 's' : ''}</span> ready to explore
           </p>
-        </div>
-      </div>
-
-      {/* First steps */}
-      <div className="mb-8">
-        <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-3">Your first steps</p>
-        <div className="space-y-2">
-          {[
-            { n: '1', text: 'Add meals to this week\'s plan', where: 'Plan' },
-            { n: '2', text: 'Log your prep session', where: 'Prep' },
-            { n: '3', text: 'Schedule meals across the week', where: 'Calendar' },
-          ].map((item) => (
-            <div key={item.n} className="flex items-center gap-3 px-4 py-3 bg-brand-surface rounded-lg border border-brand-muted/15">
-              <span className="w-5 h-5 rounded-full border border-brand-accent/50 text-brand-accent-text text-[11px] flex items-center justify-center font-semibold shrink-0">
-                {item.n}
-              </span>
-              <span className="text-sm text-brand-muted flex-1">{item.text}</span>
-              <span className="text-xs text-brand-muted/75 shrink-0">{item.where}</span>
-            </div>
-          ))}
         </div>
       </div>
 

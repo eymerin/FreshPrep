@@ -5,6 +5,7 @@ import { unscheduledServings } from '../utils/servings';
 import { freshnessMessage } from '../utils/freshness';
 import { useBackClose } from '../hooks/back';
 import ExpiredWarning from './ExpiredWarning';
+import FirstTip from './FirstTip';
 import { addDays, computeWeekStreak, format, formatDisplay, getDayLabel, getMondayOfWeek, parseISO } from '../utils/dates';
 
 type Tab = 'plan' | 'prep' | 'schedule' | 'meals' | 'recipes';
@@ -113,7 +114,6 @@ function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onCl
         <div className="px-5 py-4 border-b border-brand-raised/30 flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-brand-muted">Swap Meal</h3>
-            <p className="text-xs text-brand-muted/75 mt-0.5">Sorted by urgency — eat expiring meals first</p>
           </div>
           <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none ml-3">×</button>
         </div>
@@ -543,13 +543,11 @@ function WeeklyView() {
   const [swapTarget, setSwapTarget] = useState<string | null>(null);
   const [assignTarget, setAssignTarget] = useState<{ date: string; mealTime: MealTime } | null>(null);
   const weekDates = getWeekDates();
+  const today = format(new Date());
 
   return (
     <div>
-      <div className="mb-5">
-        <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-widest mb-1">Weekly Plan</p>
-        <p className="text-sm text-brand-muted/75">Assign and adjust meals across the week</p>
-      </div>
+      <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-widest mb-3">Weekly Plan</p>
       <div className="space-y-4">
         {weekDates.map((date) => {
           const dayCalories = MEAL_TIMES.reduce((sum, mt) => {
@@ -558,9 +556,12 @@ function WeeklyView() {
             return sum + (m?.nutrientsPerServing?.calories ?? 0);
           }, 0);
           return (
-          <div key={date} className="bg-brand-surface rounded-lg border border-brand-raised/40 overflow-hidden">
+          <div key={date} aria-current={date === today ? 'date' : undefined}
+            className={`bg-brand-surface rounded-lg border overflow-hidden ${date === today ? 'border-brand-accent' : 'border-brand-raised/40'}`}>
             <div className="px-4 py-2.5 bg-brand-raised flex items-center justify-between">
-              <span className="text-sm font-semibold text-brand-muted">{getDayLabel(date)}</span>
+              <span className={`text-sm font-semibold ${date === today ? 'text-brand-accent-text' : 'text-brand-muted'}`}>
+                {getDayLabel(date)}{date === today && ' · Today'}
+              </span>
               <div className="flex items-center gap-2">
                 {dayCalories > 0 && (
                   <span className="text-xs font-medium text-brand-accent-text">{Math.round(dayCalories)} cal</span>
@@ -687,14 +688,13 @@ function InventorySidebar({
               Assigning → {getDayLabel(target.date)} {MEAL_TIME_LABELS[target.mealTime]}
             </p>
           )}
-          {!target && (
-            <p className="text-[11px] text-brand-muted/75 mt-0.5">Tap a slot to assign</p>
-          )}
         </div>
         <div className="flex items-center gap-2">
           <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted transition-colors text-lg leading-none ml-1">×</button>
         </div>
       </div>
+
+      {!target && <FirstTip id="schedule-slots" className="m-3">Tap an empty slot in the week, then pick a meal here.</FirstTip>}
 
       {/* Meal list */}
       <div className="flex-1 overflow-y-auto divide-y divide-brand-muted/8">

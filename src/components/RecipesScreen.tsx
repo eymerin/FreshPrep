@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { recipeUse, useAppStore } from '../store';
 import { useBackClose } from '../hooks/back';
+import FirstTip from './FirstTip';
 import { searchRecipes } from '../utils/searchRecipes';
 import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
 import { CATEGORY_ORDER } from '../utils/categorize';
@@ -1338,9 +1339,7 @@ function SlotManager({ recipe }: { recipe: Recipe }) {
   return (
     <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
       <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-3">Component Slots</p>
-      <p className="text-xs text-brand-muted/75 mb-4">
-        Each slot is a category users pick from when planning (e.g. Protein, Carb, Vegetable).
-      </p>
+      <FirstTip id="recipe-slots" after="recipe-saves" className="mb-3">Each slot is a category you pick from when planning, like Protein, Carb or Vegetable.</FirstTip>
 
       <div className="space-y-3">
         {(liveRecipe.slots || []).map((slot) => {
@@ -1704,7 +1703,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
         </button>
 
         <p role="status" aria-live="polite" className="flex-1 text-right pr-1 text-xs text-brand-muted/80 truncate">
-          {savedAt ? 'Saved ✓' : 'Changes save automatically'}
+          {savedAt && !showDeleteConfirm && 'Saved ✓'}
         </p>
 
         {!showDeleteConfirm ? (
@@ -1745,6 +1744,8 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
         <p role="status" className="-mt-3 mb-5 text-sm text-brand-muted/80 text-right">{deleteNotes.join(' ')}</p>
       )}
 
+      <FirstTip id="recipe-saves">Changes save as you make them.</FirstTip>
+
       {/* Name & description */}
       <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
         {liveRecipe.image && <RecipePhoto url={liveRecipe.image} name={liveRecipe.name} />}
@@ -1760,11 +1761,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-brand-muted/10">
           <div>
             <p className="text-xs font-medium text-brand-muted/80">Meals per prep</p>
-            <p className="text-[11px] text-brand-muted/75 mt-0.5">
-              {liveRecipe.type === 'composed'
-                ? 'Each build is one meal'
-                : 'How many meals this batch makes'}
-            </p>
+            {liveRecipe.type === 'composed' && <p className="text-[11px] text-brand-muted/75 mt-0.5">Each build is one meal</p>}
           </div>
           {liveRecipe.type === 'composed' ? (
             <span className="text-sm font-semibold text-brand-muted/75">1</span>
@@ -1816,10 +1813,9 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
 
           {/* Variants */}
           <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
-            <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-1">Variants</p>
-            <p className="text-xs text-brand-muted/75 mb-3">
-              Optional flavours of the same base{liveRecipe.variants.length === 0 ? '. None yet.' : '.'}
-            </p>
+            <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-3">Variants</p>
+            <FirstTip id="recipe-variants" after="recipe-saves" className="mb-3">Variants are optional flavours of the same base.</FirstTip>
+            {liveRecipe.variants.length === 0 && <p className="text-xs text-brand-muted/75 mb-2">No variants yet.</p>}
 
             <div className="mb-3 flex gap-2 items-center">
               <input value={newVariantName} onChange={(e) => setNewVariantName(e.target.value)}
@@ -2198,7 +2194,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                 <p className="text-sm font-medium text-brand-muted">Build-Your-Own</p>
                 <p className="text-xs text-brand-muted/80 mt-0.5">
                   Define component categories (Protein, Carb, Vegetable) with selectable options.
-                  Users pick one or more per category when planning — like Protein Plate.
+                  You pick one or more per category when planning — like Protein Plate.
                 </p>
               </div>
             </label>
@@ -2206,10 +2202,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
 
           {newType === 'standard' && (
             <div className="flex items-center justify-between py-2">
-              <div>
-                <p className="text-xs font-medium text-brand-muted/80">Meals per batch</p>
-                <p className="text-[11px] text-brand-muted/75">How many meals this recipe makes when prepped</p>
-              </div>
+              <p className="text-xs font-medium text-brand-muted/80">Meals per batch</p>
               <div className="flex items-center gap-2">
                 <button onClick={() => setNewServes(s => Math.max(1, s - 1))}
                   className="w-7 h-7 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm transition-colors">−</button>

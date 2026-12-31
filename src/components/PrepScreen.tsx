@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store';
+import FirstTip from './FirstTip';
 import { PendingPrep, PrepEvent, StorageType } from '../types';
 import { addDays, computeWeekStreak, format } from '../utils/dates';
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
 // ── Pending prep card (from Plan) ─────────────────────────────
-function PendingCard({ pending }: { pending: PendingPrep }) {
+function PendingCard({ pending, onPrepped }: { pending: PendingPrep; onPrepped: (name: string) => void }) {
   const recipes = useAppStore((s) => s.recipes);
   const markPrepComplete = useAppStore((s) => s.markPrepComplete);
   const removePendingPrep = useAppStore((s) => s.removePendingPrep);
@@ -97,7 +98,7 @@ function PendingCard({ pending }: { pending: PendingPrep }) {
         </div>
         <button
           disabled={!canComplete}
-          onClick={() => markPrepComplete(pending.id, storage, resolvedSlots, pending.variantId || undefined)}
+          onClick={() => { markPrepComplete(pending.id, storage, resolvedSlots, pending.variantId || undefined); onPrepped(pending.recipeName); }}
           className="w-full py-2 rounded-lg bg-brand-accent text-white text-sm font-medium hover:bg-brand-accent/80 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
           ✓ Mark as Prepped
@@ -108,13 +109,14 @@ function PendingCard({ pending }: { pending: PendingPrep }) {
 }
 
 // ── Success card (shared between mobile and desktop) ──────────
-function SuccessCard({ onDismiss, onNavigate }: { onDismiss: () => void; onNavigate: (tab: string) => void }) {
+function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDismiss: () => void; onNavigate: (tab: string) => void }) {
   const preparedMeals      = useAppStore((s) => s.preparedMeals);
   const prepSessionsLogged = useAppStore((s) => s.prepSessionsLogged);
   const mealEatenDates     = useAppStore((s) => s.mealEatenDates);
   const userPrefs          = useAppStore((s) => s.userPrefs);
 
-  const available = preparedMeals.filter((m) => m.servingsRemaining > 0).length;
+  const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
+  const available = preparedMeals.filter((m) => m.servingsRemaining > 0 && getFreshnessStatus(m) !== 'expired').length;
   const streak    = computeWeekStreak(mealEatenDates);
 
   const mealsPerDay   = userPrefs ? userPrefs.mealsPerWeek / 7 : 1;
@@ -130,15 +132,15 @@ function SuccessCard({ onDismiss, onNavigate }: { onDismiss: () => void; onNavig
     : null;
 
   return (
-    <div className="mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4">
+    <div role="status" className="mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div>
           <p className="text-base font-semibold text-brand-muted leading-snug">
-            {available} meal{available !== 1 ? 's' : ''} ready.
+            {prepped} prepped.
           </p>
-          {coverageLine && (
-            <p className="text-sm text-brand-muted/75 mt-0.5">{coverageLine}</p>
-          )}
+          <p className="text-sm text-brand-muted/75 mt-0.5">
+            {available} meal{available !== 1 ? 's' : ''} ready.{coverageLine ? ` ${coverageLine}` : ''}
+          </p>
         </div>
         <div className="w-7 h-7 rounded-full bg-brand-accent/20 border border-brand-accent/30 flex items-center justify-center shrink-0 mt-0.5">
           <span className="text-brand-accent-text text-xs font-bold">✓</span>
@@ -230,7 +232,12 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
   const [servings, setServings] = useState(4);
   const [prepDate, setPrepDate] = useState(format(new Date()));
   const [storage, setStorage] = useState<StorageType>('refrigerated');
-  const [success, setSuccess] = useState(false);
+  // What was just marked as prepped. Stays until dismissed or the page is left, so its button isn't missed.
+  const [prepped, setPrepped] = useState<string | null>(null);
+  function showPrepped(name: string) {
+    setPrepped(name);
+    window.scrollTo(0, 0);
+  }
   const [logDrawerOpen, setLogDrawerOpen] = useState(false);
 
   const recipe = recipes.find((r) => r.id === recipeId);
@@ -250,10 +257,9 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
       ? { id: uid(), recipeId, slotPicks, servings, prepDate, storage }
       : { id: uid(), recipeId, variantId: variantId || undefined, servings, prepDate, storage };
     logPrepEvent(event);
+    showPrepped(recipe?.name ?? 'Meal');
     setRecipeId(''); setVariantId(''); setSlotPicks({}); setServings(4);
     setPrepDate(format(new Date())); setStorage('refrigerated');
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 5000);
   }
 
   const totalPendingServings = pendingPreps.reduce((sum, p) => sum + p.servings, 0);
@@ -337,27 +343,26 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
       {/* Screen heading (always visible) */}
       <div className="mb-5">
         <h2 className="text-xl font-semibold text-brand-muted">Log Prep</h2>
-        <p className="text-sm text-brand-muted/75 mt-1">
-          {pendingPreps.length > 0
-            ? `${pendingPreps.length} meal${pendingPreps.length !== 1 ? 's' : ''} from your plan ready to confirm.`
-            : 'Record what you cooked to track it all week.'}
-        </p>
+        {pendingPreps.length > 0 && (
+          <p className="text-sm text-brand-muted/75 mt-1">
+            {pendingPreps.length} meal{pendingPreps.length !== 1 ? 's' : ''} from your plan ready to confirm.
+          </p>
+        )}
       </div>
+      <FirstTip id="prep">Log what you cook here to track it all week. Meals from Plan show up here once you finish the shopping list.</FirstTip>
 
       {/* ── Mobile layout ─────────────────────────────────────── */}
       <div className="lg:hidden">
+        {prepped && <SuccessCard prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
         {pendingPreps.length > 0 && (
           <div className="mb-6">
             <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
             <div className="space-y-3">
-              {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} />)}
-            </div>
-            <div className="border-t border-brand-muted/10 mt-6 pt-5">
-              <p className="text-xs text-brand-muted/75 mb-4">Or log a different meal manually:</p>
+              {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} />)}
             </div>
           </div>
         )}
-        {pendingPreps.length === 0 && prepSessionsLogged === 0 && !success && (
+        {pendingPreps.length === 0 && prepSessionsLogged === 0 && !prepped && (
           <div className="mb-6 px-4 py-5 bg-brand-surface rounded-xl border border-brand-muted/10 text-center">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="text-brand-muted/25 mx-auto mb-3">
               <path d="M6 10h12v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7Z" />
@@ -365,12 +370,9 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
               <path d="M9 10V8.5C9 7.7 10.3 7 12 7s3 .7 3 1.5V10" />
             </svg>
             <p className="text-sm font-medium text-brand-muted/80 mb-1">Nothing in your prep queue</p>
-            <p className="text-xs text-brand-muted/75 leading-relaxed">
-              Go to Plan, pick your meals for the week, check off your shopping list, then tap "Finish Shopping."
-            </p>
+            <button onClick={() => onNavigate('plan')} className="min-h-[44px] -mb-3 px-4 text-sm font-medium text-brand-accent-text">Go to Plan →</button>
           </div>
         )}
-        {success && <SuccessCard onDismiss={() => setSuccess(false)} onNavigate={onNavigate} />}
 
         {/* Manual log — collapsible drawer on mobile when queue exists */}
         {pendingPreps.length > 0 ? (
@@ -414,6 +416,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
                   pendingPreps.forEach(p => {
                     markPrepComplete(p.id, 'refrigerated', {}, p.variantId || undefined);
                   });
+                  showPrepped(pendingPreps.length === 1 ? pendingPreps[0].recipeName : `${pendingPreps.length} meals`);
                 }}
                 className="px-4 py-2 bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors shrink-0"
               >
@@ -427,7 +430,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
             <div>
               <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
               <div className="lg:grid lg:grid-cols-2 lg:gap-3">
-                {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} />)}
+                {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} />)}
               </div>
             </div>
           ) : (
@@ -452,7 +455,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
             </button>
             {logDrawerOpen && (
               <div className="mt-3">
-                {success && <SuccessCard onDismiss={() => setSuccess(false)} onNavigate={onNavigate} />}
+                {prepped && <SuccessCard prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
                 {manualForm}
               </div>
             )}
@@ -461,7 +464,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
 
         {/* Right col: success card + recent sessions */}
         <div className="hidden lg:block sticky top-6">
-          {success && <SuccessCard onDismiss={() => setSuccess(false)} onNavigate={onNavigate} />}
+          {prepped && <SuccessCard prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
           <JustPreppedRail />
         </div>
       </div>

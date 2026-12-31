@@ -32,11 +32,11 @@ const ICON = {
 
 // ── Shared pieces ─────────────────────────────────────────────
 
-function SectionHead({ label, description }: { label: string; description: string }) {
+function SectionHead({ label, description }: { label: string; description?: string }) {
   return (
     <div className="mb-3">
       <p className="text-[11px] font-semibold text-brand-muted/75 uppercase tracking-widest">{label}</p>
-      <p className="text-xs text-brand-muted/75 mt-0.5">{description}</p>
+      {description && <p className="text-xs text-brand-muted/75 mt-0.5">{description}</p>}
     </div>
   );
 }
@@ -217,7 +217,7 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
     <div className="space-y-7">
       {/* COACH */}
       <div>
-        <SectionHead label="Coach" description="Suggestions based on how you actually prep and eat." />
+        <SectionHead label="Coach" />
         {tips.length > 0 ? (
           <div className="space-y-2">
             {tips.map((tip) => (
@@ -265,7 +265,7 @@ export default function InsightsContent({ onNavigate }: { onNavigate?: (tab: Coa
 
       {/* PATTERNS */}
       <div>
-        <SectionHead label="Patterns" description="Last 8 weeks. These get sharper the more you use FreshPrep." />
+        <SectionHead label="Patterns" description="Last 8 weeks" />
         <div className="bg-brand-bg rounded-lg px-4 py-1">
           <PatternRow
             label="Scheduled meals eaten"
@@ -415,7 +415,7 @@ function PrivacyPanel({ eventCount, trackingSince, onExport, exportNote, confirm
   const words = privacyText(connected);
   return (
     <div>
-      <SectionHead label="Your data" description="How these insights are made." />
+      <SectionHead label="Your data" />
       <div className="bg-brand-bg rounded-lg px-4 py-4">
         <div className="flex gap-3">
           <Icon d={ICON.shield} size={18} className="text-brand-accent-text shrink-0 mt-0.5" />
