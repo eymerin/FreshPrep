@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+// Goes up with every commit, so phones notice a new build (and a new icon).
+def commits = providers.exec { commandLine 'git', 'rev-list', '--count', 'HEAD' }.standardOutput.asText.get().trim().toInteger()
+
 android {
     namespace "com.freshprep.app"
     compileSdkVersion rootProject.ext.compileSdkVersion
@@ -7,8 +10,8 @@ android {
         applicationId "com.freshprep.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode commits
+        versionName "1.0.${commits}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
