@@ -188,12 +188,10 @@ test.describe('Weekly loop (protected areas)', () => {
       }
       const shopTab = page.getByRole('button', { name: 'Shopping List' }).filter({ visible: true });
       if (await shopTab.count()) await j.tap(shopTab.first(), 'Shopping List tab');
-      const unchecked = page.locator('button:has(> div.w-5.h-5:not(.bg-brand-accent))').filter({ visible: true });
+      const unchecked = page.getByRole('checkbox', { checked: false }).filter({ visible: true });
       let items = 0;
       for (; items < 80 && (await unchecked.count()) > 0; items++) await j.check(unchecked.first(), `Check item ${items + 1}`);
       j.note(`Shopping list had ${items} items; checking each is one tap (minimum path = 2 + 2 picks + 1 + ${items} + finish + 2 prepped = ${items + 8}).`);
-      if (await page.locator('button:has(> div.w-5.h-5)').count())
-        j.note('Shopping checkboxes are plain buttons: no role="checkbox" or aria-checked, so screen readers cannot tell what is checked.');
       await j.tap(visible(page.getByRole('button', { name: 'Finish Shopping' })), 'Finish Shopping');
       await j.tap(nav(page, 'Prep'), 'Prep tab');
       const mark = page.getByRole('button', { name: /Mark all as prepped/ }).filter({ visible: true });
@@ -244,7 +242,7 @@ test.describe('Weekly loop (protected areas)', () => {
       const before = await left();
       await j.tap(buttons.first(), 'Mark eaten (today, Lunch)');
       await expect(buttons).toHaveCount(1);
-      await expect(page.getByText('✓ Eaten').filter({ visible: true })).toHaveCount(1);
+      await expect(page.locator('[data-eaten-mark]').filter({ visible: true })).toHaveCount(1);
       const after = await left();
       expect(after.eaten).toEqual(['sm-0-lunch']);
       expect(after.servings).toEqual({ ...before.servings, 'pm-bowl': before.servings['pm-bowl'] - 1 });
