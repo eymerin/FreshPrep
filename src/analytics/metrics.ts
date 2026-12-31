@@ -261,15 +261,15 @@ export function computeThisWeek(snap: Snapshot): ThisWeek {
   const today = format(snap.now);
   const target = snap.userPrefs?.mealsPerWeek ?? 3;
   const weekSlots = snap.scheduledMeals.filter((s) => week.includes(s.date));
-  const available = snap.preparedMeals.filter((m) => m.servingsRemaining > 0);
+  const daysLeft = (m: PreparedMeal) => differenceInDays(addDays(parseISO(m.prepDate), SHELF_LIFE_DAYS[m.storage]), snap.now);
+  // Expired food isn't food you can count on this week.
+  const available = snap.preparedMeals.filter((m) => m.servingsRemaining > 0 && daysLeft(m) > 0);
   const servings = available.reduce((n, m) => n + m.servingsRemaining, 0);
   const perDay = target / 7;
   const coverageDays = servings > 0 ? Math.round(servings / perDay) : 0;
   const upcoming = snap.scheduledMeals.filter((s) => s.date >= today);
-  const expiringUnscheduled = available.reduce((n, m) => {
-    const left = differenceInDays(addDays(parseISO(m.prepDate), SHELF_LIFE_DAYS[m.storage]), snap.now);
-    return left >= 0 && left <= 1 ? n + unscheduledServings(m, upcoming, snap.eatenScheduledIds) : n;
-  }, 0);
+  const expiringUnscheduled = available.reduce(
+    (n, m) => (daysLeft(m) === 1 ? n + unscheduledServings(m, upcoming, snap.eatenScheduledIds) : n), 0);
   return {
     eaten: snap.mealEatenDates.filter((d) => week.includes(d)).length,
     target,

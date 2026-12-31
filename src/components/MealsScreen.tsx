@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import { PreparedMeal, MealTime } from '../types';
 import { unscheduledServings } from '../utils/servings';
+import { useBackClose } from '../hooks/back';
+import ExpiredWarning from './ExpiredWarning';
 import { formatDisplay, addDays, format, getDayLabel } from '../utils/dates';
 
 const MEAL_TIMES: MealTime[] = ['breakfast', 'lunch', 'snack', 'dinner'];
@@ -16,6 +18,10 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
   const scheduledMeals = useAppStore((s) => s.scheduledMeals);
   const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const scheduleMeal = useAppStore((s) => s.scheduleMeal);
+
+  const expired = useAppStore((s) => s.getFreshnessStatus)(meal) === 'expired';
+  const [checked, setChecked] = useState(false);
+  useBackClose(onClose);
 
   const weekDates = getWeekDates();
 
@@ -41,6 +47,8 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
     scheduleMeal(date, mealTime, meal.id);
     onClose();
   }
+
+  if (expired && !checked) return <ExpiredWarning meal={meal} onContinue={() => setChecked(true)} onClose={onClose} />;
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-4" onClick={onClose}>
@@ -90,7 +98,7 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
 }
 
 
-type MealFilter = 'all' | 'fridge' | 'frozen' | 'expiring' | 'unscheduled';
+type MealFilter = 'all' | 'fridge' | 'frozen' | 'expiring' | 'expired' | 'unscheduled';
 
 // ── Meal card (shared between card and list views) ────────────
 function MealCard({
@@ -242,6 +250,9 @@ function MealCard({
         <div className="h-[4px] bg-brand-bg rounded-full overflow-hidden">
           <div className={`h-full rounded-full transition-all ${barCls}`} style={{ width: `${freshPct}%` }} />
         </div>
+        {status === 'expired' && (
+          <p className="text-[11px] text-brand-muted/80 mt-[8px] leading-snug">Dates are estimates. Check it before you eat it, or clear it out.</p>
+        )}
       </div>
 
       {/* 4. Macros mini — border-top, 4 stacked value/label columns */}
@@ -275,18 +286,26 @@ function MealCard({
         </div>
       ) : (
       <div className="flex gap-[6px] pt-[10px] border-t border-brand-muted/[0.08]">
+        {status === 'expired' && (
+          <button onClick={() => setConfirmRemoveId(meal.id)}
+            className="flex-1 py-[5px] px-[10px] text-[12px] font-semibold rounded-lg transition-colors bg-brand-accent text-white hover:bg-brand-accent/80">
+            Clear it out
+          </button>
+        )}
         <button
           onClick={onSchedule}
           disabled={unassigned <= 0}
           className={`flex-1 py-[5px] px-[10px] text-[12px] font-semibold rounded-lg transition-colors ${
             unassigned > 0
-              ? 'bg-brand-accent text-white hover:bg-brand-accent/80'
+              ? status === 'expired'
+                ? 'border border-brand-muted/20 text-brand-muted/80 hover:text-brand-muted'
+                : 'bg-brand-accent text-white hover:bg-brand-accent/80'
               : 'border border-brand-muted/15 text-brand-muted/75 cursor-not-allowed'
           }`}
         >
           {unassigned > 0 ? 'Schedule' : 'Fully scheduled'}
         </button>
-        <button
+        {status !== 'expired' && <button
             onClick={() => setConfirmRemoveId(meal.id)}
             className="w-8 h-8 flex items-center justify-center text-brand-muted/75 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
             aria-label="Remove meal"
@@ -297,7 +316,7 @@ function MealCard({
               <path d="M10 11v6M14 11v6" />
               <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
             </svg>
-          </button>
+          </button>}
       </div>
       )}
     </div>
@@ -324,6 +343,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [filterMenuOpen]);
+  useBackClose(() => setFilterMenuOpen(false), filterMenuOpen);
   function toggleFilter(id: MealFilter) {
     if (id === 'all') { setActiveFilters([]); return; }
     setActiveFilters((cur) => cur.includes(id) ? cur.filter((f) => f !== id) : [...cur, id]);
@@ -338,10 +358,8 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
 
   const available      = preparedMeals.filter((m) => m.servingsRemaining > 0);
   const empty          = preparedMeals.filter((m) => m.servingsRemaining === 0);
-  const expiringSoon   = available.filter((m) => {
-    const s = getFreshnessStatus(m);
-    return s === 'expiring' || s === 'expired';
-  });
+  const expiringSoon   = available.filter((m) => getFreshnessStatus(m) === 'expiring');
+  const expired        = available.filter((m) => getFreshnessStatus(m) === 'expired');
 
   const unscheduled = (m: PreparedMeal) => unscheduledServings(m, scheduledMeals, eatenScheduledIds);
 
@@ -365,6 +383,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     { id: 'fridge',      label: 'Fridge',      count: fridgeCount },
     { id: 'frozen',      label: 'Frozen',      count: frozenCount },
     { id: 'expiring',    label: 'Expiring',    count: expiringCount },
+    ...(expired.length > 0 || activeFilters.includes('expired') ? [{ id: 'expired' as const, label: 'Expired', count: expired.length }] : []),
     { id: 'unscheduled', label: 'Unscheduled', count: unscheduledCount },
   ];
 
@@ -373,6 +392,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
     if (f === 'fridge')      return m.storage === 'refrigerated';
     if (f === 'frozen')      return m.storage === 'frozen';
     if (f === 'expiring')    return expiringSoon.includes(m);
+    if (f === 'expired')     return expired.includes(m);
     if (f === 'unscheduled') return unscheduled(m) > 0;
     return true;
   };
@@ -515,12 +535,6 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             </div>
           )}
         </div>
-      )}
-
-      {expiringSoon.length > 0 && available.length > 0 && sortMode === 'urgency' && (
-        <p className="text-[11px] text-brand-muted/75 mb-4 lg:hidden">
-          Sorted by urgency — eat oldest meals first.
-        </p>
       )}
 
       {/* ── Desktop 2-column layout ─────────────────────────── */}

@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useAppStore } from '../store';
 import { MealTime, PreparedMeal, NutrientInfo } from '../types';
 import { unscheduledServings } from '../utils/servings';
+import { freshnessMessage } from '../utils/freshness';
+import { useBackClose } from '../hooks/back';
+import ExpiredWarning from './ExpiredWarning';
 import { addDays, computeWeekStreak, format, formatDisplay, getDayLabel, getMondayOfWeek, parseISO } from '../utils/dates';
 
 type Tab = 'plan' | 'prep' | 'schedule' | 'meals' | 'recipes';
@@ -29,12 +32,30 @@ function mealSubtitle(meal: PreparedMeal): string | null {
   return meal.variantName && meal.variantName !== meal.recipeName ? meal.variantName : null;
 }
 
+/** Expired food isn't offered when filling a slot, so say where it went. */
+function ExpiredNote() {
+  const preparedMeals = useAppStore((s) => s.preparedMeals);
+  const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
+  const n = preparedMeals.filter((m) => m.servingsRemaining > 0 && getFreshnessStatus(m) === 'expired').length;
+  if (n === 0) return null;
+  return <p className="text-xs text-brand-muted/75 text-center pb-2">{n} expired meal{n !== 1 ? 's are' : ' is'} not listed. See Ready.</p>;
+}
+
+/** Under a scheduled meal whose batch is past its date. */
+function ExpiredLine({ meal }: { meal: PreparedMeal }) {
+  const expired = useAppStore((s) => s.getFreshnessStatus)(meal) === 'expired';
+  const expDate = useAppStore((s) => s.getExpirationDate)(meal);
+  if (!expired) return null;
+  return <p className="text-xs font-medium text-red-700 dark:text-red-400 mt-1">Expired {formatDisplay(expDate)}. Check it first.</p>;
+}
+
 function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: MealTime; onClose: () => void }) {
   const preparedMeals = useAppStore((s) => s.preparedMeals);
   const scheduledMeals = useAppStore((s) => s.scheduledMeals);
   const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const scheduleMeal = useAppStore((s) => s.scheduleMeal);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
+  useBackClose(onClose);
 
   const available = preparedMeals.filter((m) => {
     if (m.servingsRemaining <= 0 || getFreshnessStatus(m) === 'expired') return false;
@@ -53,6 +74,7 @@ function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: Meal
         </div>
         <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
           {available.length === 0 && <p className="text-sm text-brand-muted/75 text-center py-4">No meals available.</p>}
+          {available.length === 0 && <ExpiredNote />}
           {available.map((meal) => (
             <button key={meal.id} onClick={() => { scheduleMeal(date, mealTime, meal.id); onClose(); }}
               className="w-full text-left px-3 py-3 rounded-lg border border-brand-raised/30 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors">
@@ -76,6 +98,7 @@ function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onCl
   const swapScheduledMeal  = useAppStore((s) => s.swapScheduledMeal);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
   const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
+  useBackClose(onClose);
 
   const available = preparedMeals
     .filter((m) => {
@@ -96,6 +119,7 @@ function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onCl
         </div>
         <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
           {available.length === 0 && <p className="text-sm text-brand-muted/75 text-center py-4">No available meals.</p>}
+          {available.length === 0 && <ExpiredNote />}
           {available.map((meal) => {
             const status = getFreshnessStatus(meal);
             const days   = getDaysRemaining(meal);
@@ -155,12 +179,14 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const dayOfWeek = now.getDay();
   const hour = now.getHours();
 
-  const available = preparedMeals.filter((m) => m.servingsRemaining > 0);
+  const batches = preparedMeals.filter((m) => m.servingsRemaining > 0);
+  // Expired food doesn't count as food to eat.
+  const available = batches.filter((m) => getFreshnessStatus(m) !== 'expired');
   const servingsLeft = available.reduce((n, m) => n + m.servingsRemaining, 0);
-  const expiringSoon = available.filter((m) => {
-    const st = getFreshnessStatus(m);
-    return st === 'expiring' || st === 'expired';
-  });
+  const freshness = freshnessMessage(
+    batches.length - available.length,
+    available.filter((m) => getFreshnessStatus(m) === 'expiring').length,
+  );
   const todayScheduled = scheduledMeals.filter((s) => s.date === today);
   const todayEaten     = todayScheduled.filter((s) => eatenScheduledIds.includes(s.id));
   const todayAllEaten  = todayScheduled.length > 0 && todayEaten.length === todayScheduled.length;
@@ -182,8 +208,8 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
       action = { message: 'On track today. Running low on inventory.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
     else
       action = { message: 'All meals eaten today. You\'re on track.', urgency: 'success' };
-  } else if (expiringSoon.length > 0) {
-    action = { message: `${expiringSoon.length} meal${expiringSoon.length !== 1 ? 's' : ''} expiring soon — prioritize these.`, cta: 'View →', tab: 'meals', urgency: 'warn' };
+  } else if (freshness) {
+    action = { message: freshness, cta: 'View →', tab: 'meals', urgency: 'warn' };
   } else if (available.length === 0) {
     action = { message: 'No meals in inventory. Plan your next prep batch.', cta: 'Plan now →', tab: 'plan', urgency: 'normal' };
   } else if (showWeeklyReset) {
@@ -450,6 +476,8 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                   {eatenScheduledIds.includes(scheduled.id) ? (
                     <p className="text-xs text-brand-accent-text font-medium mt-2">✓ Eaten</p>
                   ) : (
+                    <>
+                    <ExpiredLine meal={meal} />
                     <div className="flex gap-2 mt-3">
                       <button
                         onClick={() => eatScheduledMeal(scheduled.id)}
@@ -470,6 +498,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                         ×
                       </button>
                     </div>
+                    </>
                   )}
                 </div>
               ) : (
@@ -555,6 +584,7 @@ function WeeklyView() {
                         <div className="min-w-0">
                           <p className="text-sm text-brand-muted truncate">{meal.recipeName}</p>
                           {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75 truncate">{mealSubtitle(meal)}</p>}
+                          {!eatenScheduledIds.includes(scheduled.id) && <ExpiredLine meal={meal} />}
                           {meal.nutrientsPerServing && (
                             <div className="mt-1">
                               <p className="text-sm font-bold text-brand-accent-text">
@@ -637,9 +667,12 @@ function InventorySidebar({
     })
     .sort((a, b) => getDaysRemaining(a) - getDaysRemaining(b));
 
-  function assignMeal(mealId: string) {
+  const [expiredMeal, setExpiredMeal] = useState<PreparedMeal | null>(null);
+  function assignMeal(meal: PreparedMeal, checked = false) {
     if (!target) return;
-    scheduleMeal(target.date, target.mealTime, mealId);
+    if (!checked && getFreshnessStatus(meal) === 'expired') { setExpiredMeal(meal); return; }
+    setExpiredMeal(null);
+    scheduleMeal(target.date, target.mealTime, meal.id);
     onAssigned(); // clears target in parent; sidebar stays open
   }
 
@@ -674,7 +707,7 @@ function InventorySidebar({
         {available.map((meal) => {
           const days    = getDaysRemaining(meal);
           const status  = getFreshnessStatus(meal);
-          const isExpiring = status === 'expiring' || status === 'expired';
+          const dayColor   = status === 'fresh' ? 'text-brand-muted/75' : status === 'expiring' ? 'text-amber-400' : 'text-red-700 dark:text-red-400';
           const barColor   = status === 'fresh' ? 'bg-brand-accent' : status === 'expiring' ? 'bg-amber-400' : 'bg-red-500';
           const shelfLife  = meal.storage === 'refrigerated' ? 4 : 90;
           const pct        = Math.max(0, Math.min(100, (days / shelfLife) * 100));
@@ -684,7 +717,7 @@ function InventorySidebar({
           return (
             <button
               key={meal.id}
-              onClick={() => canAssign && assignMeal(meal.id)}
+              onClick={() => canAssign && assignMeal(meal)}
               disabled={!canAssign}
               className={`w-full text-left px-4 py-3 transition-colors ${
                 canAssign ? 'hover:bg-brand-accent/10 cursor-pointer' : 'cursor-default'
@@ -707,7 +740,7 @@ function InventorySidebar({
               {/* Servings + freshness */}
               <div className="flex items-center justify-between mb-1.5">
                 <p className="text-[11px] text-brand-muted/75">{meal.servingsRemaining} serving{meal.servingsRemaining !== 1 ? 's' : ''}</p>
-                <p className={`text-[11px] font-medium ${isExpiring ? 'text-amber-400' : 'text-brand-muted/75'}`}>
+                <p className={`text-[11px] font-medium ${dayColor}`}>
                   {days > 0 ? `${days}d left` : 'Expired'}
                 </p>
               </div>
@@ -727,6 +760,10 @@ function InventorySidebar({
           );
         })}
       </div>
+
+      {expiredMeal && (
+        <ExpiredWarning meal={expiredMeal} onContinue={() => assignMeal(expiredMeal, true)} onClose={() => setExpiredMeal(null)} />
+      )}
 
       {/* Footer */}
       <div className="px-4 py-3 border-t border-brand-muted/10 shrink-0">
@@ -799,7 +836,8 @@ function DesktopWeeklyGrid({
                 const meal      = scheduled ? preparedMeals.find(m => m.id === scheduled.preparedMealId) : undefined;
                 const isEaten   = scheduled ? eatenScheduledIds.includes(scheduled.id) : false;
                 const freshness = meal ? getFreshnessStatus(meal) : 'fresh';
-                const isExpiring = freshness === 'expiring' || freshness === 'expired';
+                const isExpired  = freshness === 'expired' && !isEaten;
+                const isExpiring = freshness === 'expiring' && !isEaten;
                 const isTarget   = sidebarTarget?.date === date && sidebarTarget?.mealTime === mealTime;
                 const n          = meal?.nutrientsPerServing;
 
@@ -810,6 +848,8 @@ function DesktopWeeklyGrid({
                       className={`flex-1 px-2.5 py-2.5 rounded-lg border ${
                         isTarget
                           ? 'border-brand-accent bg-brand-accent/10'
+                          : isExpired
+                          ? 'border-red-400/50 bg-red-400/10'
                           : isExpiring
                           ? 'border-amber-600/50 bg-amber-900/10'
                           : 'border-brand-muted/10 bg-brand-bg/60'
@@ -836,9 +876,10 @@ function DesktopWeeklyGrid({
                           </div>
                         </div>
                       )}
-                      {(isEaten || isExpiring) && (
+                      {(isEaten || isExpired || isExpiring) && (
                         <div className="flex items-center gap-1.5 mt-1.5">
                           {isEaten    && <span className="text-[11px] text-brand-accent-text font-medium">✓ Eaten</span>}
+                          {isExpired  && <span className="text-[11px] text-red-700 dark:text-red-400 font-medium">Expired: check it first</span>}
                           {isExpiring && <span className="text-[11px] text-amber-400 font-medium">! Expiring</span>}
                         </div>
                       )}
