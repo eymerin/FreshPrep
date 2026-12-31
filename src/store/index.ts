@@ -7,6 +7,7 @@ import { computeRecipeNutrientsPerServing } from '../utils/nutrition';
 import { cleanRecipeDetails } from '../utils/recipeDetails';
 import { track, trackDaily, useActivityStore, BatchOutcome, EatSource } from '../analytics/activity';
 import { useEatUndo, type EatUndo } from './eatUndo';
+import { offerUndo } from './undo';
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -48,6 +49,17 @@ export function canUndoEat(s: Pick<AppState, 'scheduledMeals' | 'preparedMeals' 
     && s.preparedMeals.some((m) => m.id === offer.preparedMealId);
 }
 
+/** What a recipe is used for: cooked meals outlive it, meals not cooked yet don't. */
+export function recipeUse(s: Pick<AppState, 'planEntries' | 'pendingPreps' | 'preparedMeals'>, id: string) {
+  return {
+    uncooked: {
+      planned: s.planEntries.filter((e) => e.recipeId === id),
+      toPrep: s.pendingPreps.filter((p) => p.recipeId === id),
+    },
+    mealsLeft: s.preparedMeals.reduce((n, m) => (m.recipeId === id ? n + m.servingsRemaining : n), 0),
+  };
+}
+
 interface AppState {
   // ── Recipes ────────────────────────────────────────────────
   recipes: Recipe[];
@@ -57,6 +69,7 @@ interface AppState {
   updateRecipeTags: (id: string, tags: string[]) => void;
   /** Steps, photo URL and cook time. Empty values are removed rather than stored. */
   updateRecipeDetails: (id: string, details: RecipeDetails) => void;
+  /** Food already cooked from it stays, and so do its scheduled meals. Undo is offered for a moment. */
   deleteRecipe: (id: string) => void;
   /** Adds a recipe received through the Hub; library entries are only added, never overwritten. */
   importHubRecipe: (recipe: Recipe, libraryAdds: Record<string, FoodRecord>) => void;
@@ -275,13 +288,38 @@ export const useAppStore = create<AppState>()(
   },
 
   deleteRecipe: (id) => {
+    const before = get();
+    const index = before.recipes.findIndex((r) => r.id === id);
+    if (index < 0) return;
+    const recipe = before.recipes[index];
+    const { uncooked } = recipeUse(before, id);
     set((s) => ({
       recipes: s.recipes.filter((r) => r.id !== id),
-      preparedMeals: s.preparedMeals.filter((m) => m.recipeId !== id),
+      // Cooked batches carry their own name and nutrition, so they don't need the recipe.
+      preparedMeals: s.preparedMeals.map((m) => m.recipeId === id && !m.recipeName ? { ...m, recipeName: recipe.name } : m),
+      // Meals not cooked yet do need it.
+      planEntries: s.planEntries.filter((e) => e.recipeId !== id),
+      pendingPreps: s.pendingPreps.filter((p) => p.recipeId !== id),
       recipesSelectedId: s.recipesSelectedId === id ? null : s.recipesSelectedId,
       unopenedRecipeIds: s.unopenedRecipeIds.filter((x) => x !== id),
       receivedNoticeIds: s.receivedNoticeIds.filter((x) => x !== id),
     }));
+    offerUndo({
+      text: `Deleted ${recipe.name}`,
+      undone: `${recipe.name} is back`,
+      ms: 10_000,
+      run: () => set((s) => {
+        if (s.recipes.some((r) => r.id === id)) return {};
+        // Added to what is there now, so anything done since the delete is kept.
+        const back = <T extends { id: string }>(now: T[], old: T[]) => [...now, ...old.filter((o) => !now.some((n) => n.id === o.id))];
+        return {
+          recipes: [...s.recipes.slice(0, index), recipe, ...s.recipes.slice(index)],
+          planEntries: back(s.planEntries, uncooked.planned),
+          pendingPreps: back(s.pendingPreps, uncooked.toPrep),
+          unopenedRecipeIds: before.unopenedRecipeIds.includes(id) ? [...s.unopenedRecipeIds, id] : s.unopenedRecipeIds,
+        };
+      }),
+    });
   },
 
   importHubRecipe: (recipe, libraryAdds) => {

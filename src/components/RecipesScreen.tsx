@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useAppStore } from '../store';
+import { recipeUse, useAppStore } from '../store';
 import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
 import { CATEGORY_ORDER } from '../utils/categorize';
 import { searchFoods, getFoodPortions, UsdaFood, UsdaPortion, gramsToDisplay, GRAMS_PER_OZ, FALLBACK_VOLUME_GRAMS } from '../utils/usda';
@@ -1683,6 +1683,14 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
     setJustAddedVariant(id);
   }
 
+  // What the delete takes with it, and what it leaves, in exact numbers.
+  const { uncooked, mealsLeft } = recipeUse(store, liveRecipe.id);
+  const deleteNotes = [
+    uncooked.planned.length > 0 && `${uncooked.planned.length} in your plan will be removed.`,
+    uncooked.toPrep.length > 0 && `${uncooked.toPrep.length} waiting in Prep will be removed.`,
+    mealsLeft > 0 && `${mealsLeft} cooked meal${mealsLeft !== 1 ? 's stay' : ' stays'} in Ready and on your schedule.`,
+  ].filter(Boolean);
+
   function handleDeleteRecipe() {
     store.deleteRecipe(liveRecipe.id);
     onBack();
@@ -1740,6 +1748,9 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
           </button>
         )}
       </div>
+      {showDeleteConfirm && deleteNotes.length > 0 && (
+        <p role="status" className="-mt-3 mb-5 text-sm text-brand-muted/80 text-right">{deleteNotes.join(' ')}</p>
+      )}
 
       {/* Name & description */}
       <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
