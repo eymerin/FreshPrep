@@ -40,3 +40,17 @@ export function queueHubEvents(outbox: Outbox = hubOutbox(), now: Date = new Dat
   const snap = { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, eatenScheduledIds };
   return outbox.enqueue(buildFreshPrepEvents(events, snap, now, createRevisions(revisions, REVISIONS_KEY)));
 }
+
+type AppState = ReturnType<typeof useAppStore.getState>;
+/** Everything queueHubEvents reads from the app store. */
+const WATCHED = ['recipes', 'preparedMeals', 'userPrefs', 'nutritionGoals', 'scheduledMeals', 'eatenScheduledIds'] as const satisfies readonly (keyof AppState)[];
+
+/** Calls back when something the Hub is told about may have changed, including a "Marked eaten" that can no longer be undone. */
+export function watchHubStores(changed: () => void): () => void {
+  const unwatch = [
+    useAppStore.subscribe((s, prev) => { if (WATCHED.some((k) => s[k] !== prev[k])) changed(); }),
+    useActivityStore.subscribe((s, prev) => { if (s.events !== prev.events) changed(); }),
+    useEatUndo.subscribe((s, prev) => { if (s.offer !== prev.offer) changed(); }),
+  ];
+  return () => unwatch.forEach((stop) => stop());
+}

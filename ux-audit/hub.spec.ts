@@ -36,7 +36,7 @@ async function goToRecipes(page: Page) {
 /** For the scans: go there without counting taps, and bring the section into view (phones scroll to it). */
 async function showHub(page: Page) {
   await goToHub(page, async (l) => { await l.click(); });
-  await page.getByRole('button', { name: /^(Connect to Hub|Sync now)$/ }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^(Connect to Hub|Disconnect)$/ }).scrollIntoViewIfNeeded();
 }
 
 test.describe('Hub journeys', () => {
@@ -79,10 +79,12 @@ test.describe('Hub journeys', () => {
     await expect.poll(() => hub.acks.length).toBe(1);
     hub.undos.push({ id: 'handoff-1', originId: '52772', kind: 'recipe', importedRef: hub.acks[0].ref });
     const j = new Journey(page, info, 'sync-take-back', 'onboarded',
-      'Sync by hand after taking a recipe back in Recipe Swipe, and see that it is gone here.', 3);
+      'Come back to FreshPrep after taking a recipe back in Recipe Swipe, and see that it is gone here.', 2);
     const done = await j.run(async () => {
       await goToHub(page, (l, label) => j.tap(l, label));
-      await j.tap(page.getByRole('button', { name: 'Sync now' }), 'Sync now');
+      await expect(page.getByText('Syncs by itself')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+      await returnToApp(page);
       await expect(status(page)).toContainText('1 removed');
       expect(hub.undoAcks).toEqual([{ id: 'handoff-1', outcome: 'removed' }]);
     });
@@ -142,9 +144,12 @@ test('hub connected screens', async ({ page, open, hub, consoleErrors }, info) =
   await scanScreen(page, info, 'Received recipe', 'heavy', 'create/edit', consoleErrors);
   await showHub(page);
   hub.mode = 'down';
-  await page.getByRole('button', { name: 'Sync now' }).click();
+  await returnToApp(page);
   await expect(status(page)).toContainText('Last sync failed: Couldn’t reach the Hub');
   await scanScreen(page, info, 'Hub sync failed', 'heavy', 'settings (error)', consoleErrors);
+  hub.mode = 'ok';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(status(page)).toContainText('Last synced');
 });
 
 test('hub sign-in expired', async ({ page, open, hub, consoleErrors }, info) => {

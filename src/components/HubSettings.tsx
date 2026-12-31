@@ -2,7 +2,7 @@
 // here and your prep and meals show up in the Hub. Hidden unless this build has Hub settings.
 import { useState, type FormEvent } from 'react';
 import { HUB_KEEPS, HUB_SENDS } from '../integrations/hub/sharing';
-import { connectToHub, disconnectFromHub, hubConfigured, syncWithHub, useHubStore, type LastSync } from '../integrations/hub/connection';
+import { connectToHub, disconnectFromHub, hubConfigured, tryHubAgain, useHubStore, type LastSync } from '../integrations/hub/connection';
 
 function summary(s: LastSync): string {
   const r = s.received;
@@ -12,7 +12,7 @@ function summary(s: LastSync): string {
   if (r.kept) parts.push(`${r.kept} kept because you’d changed or planned ${r.kept === 1 ? 'it' : 'them'}`);
   if (r.rejected) parts.push(`${r.rejected} couldn’t be imported (see the Hub’s Apps tab)`);
   if (s.sent) parts.push(`${s.sent} update${s.sent === 1 ? '' : 's'} sent`);
-  return parts.length ? parts.join(' · ') : 'Everything’s up to date';
+  return parts.length ? `Latest: ${parts.join(' · ')}` : 'Everything’s up to date';
 }
 
 export default function HubSettings() {
@@ -51,19 +51,22 @@ export default function HubSettings() {
           <p className="text-sm text-brand-muted">
             Connected as <span className="font-medium">{email}</span>
           </p>
+          <p className="text-sm font-medium text-brand-muted">Syncs by itself</p>
           <p className="text-xs text-brand-muted/75" role="status">
             {syncing
               ? 'Syncing…'
               : lastError
-                ? `Last sync failed: ${lastError}`
+                ? `Last sync failed: ${lastError.replace(/\.$/, '')}. It’ll try again by itself.`
                 : lastSync
-                  ? `${new Date(lastSync.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${summary(lastSync)}`
+                  ? `Last synced ${new Date(lastSync.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. ${summary(lastSync)}`
                   : 'Not synced yet'}
           </p>
           <div className="flex gap-2">
-            <button onClick={() => void syncWithHub()} disabled={syncing} className={`${button} bg-brand-accent text-white disabled:opacity-50`}>
-              Sync now
-            </button>
+            {lastError && (
+              <button onClick={tryHubAgain} disabled={syncing} className={`${button} bg-brand-accent text-white disabled:opacity-50`}>
+                Try again
+              </button>
+            )}
             <button onClick={() => void disconnectFromHub()} className={`${button} border border-brand-muted/20 text-brand-muted`}>
               Disconnect
             </button>

@@ -183,7 +183,7 @@ All results go to `ux-audit/results/REPORT.md`. Network requests that leave loca
 |---|---|---|
 | connect-hub | onboarded | 5 |
 | open-received-recipe | onboarded, connected | 2 |
-| sync-take-back | onboarded, connected | 3 |
+| sync-take-back | onboarded, connected | 2 |
 | disconnect-hub | onboarded, connected | 3 |
 | eat-from-weekly (desktop only) | heavy | 2 |
 

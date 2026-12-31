@@ -8,8 +8,9 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAppStore } from '../../store';
+import { createAutoSync, type Outcome, type Want } from './autoSync';
 import { capacitorHubLink, createHubClient, HubError, type HubClient, type IncomingHandoff, type ReceiveResult, type UndoRequest } from './contracts/client.ts';
-import { hubOutbox, queueHubEvents } from './index';
+import { hubOutbox, queueHubEvents, watchHubStores } from './index';
 import { exchangeToRecipe, isEditedSinceImport } from './receive';
 
 // Set in .env.local (see .env.example). Without them the Hub connection is hidden, so builds that
@@ -19,15 +20,24 @@ const HUB_KEY = import.meta.env.VITE_HUB_PUBLISHABLE_KEY as string | undefined;
 export const hubConfigured = !!(HUB_URL && HUB_KEY);
 const APP_VERSION = (import.meta.env.VITE_APP_VERSION as string | undefined) ?? 'web';
 
+/** A request that never answers would hold up every later sync, so it counts as offline after this long. */
+const REQUEST_MS = 30_000;
+const timedFetch: typeof fetch = (url, init) => {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_MS);
+  return fetch(url, { ...init, signal: abort.signal }).finally(() => clearTimeout(timer));
+};
+
 let client: HubClient | null = null;
 export function hubClient(): HubClient {
   if (!HUB_URL || !HUB_KEY) throw new HubError('The Hub isn’t set up in this build.', 0, 'not_configured');
-  client ??= createHubClient({ url: HUB_URL, publishableKey: HUB_KEY, app: 'freshprep', appVersion: APP_VERSION, storage: localStorage });
+  client ??= createHubClient({ url: HUB_URL, publishableKey: HUB_KEY, app: 'freshprep', appVersion: APP_VERSION, storage: localStorage, fetch: timedFetch });
   return client;
 }
 
 export type LastSync = {
   at: number;
+  /** What the last sync that did something did. Syncs with nothing to do only move `at`. */
   sent: number;
   rejectedEvents: number;
   received: ReceiveResult;
@@ -114,46 +124,93 @@ export async function disconnectFromHub(): Promise<void> {
   useHubStore.setState({ email: null, lastSync: null, lastError: null });
 }
 
-let running: Promise<void> | null = null;
+let running: Promise<Outcome> | null = null;
 
-/** Sends queued events, then receives recipes. Does nothing while signed out. */
-export function syncWithHub(): Promise<void> {
-  if (!hubConfigured || !hubClient().isSignedIn()) return Promise.resolve();
-  running ??= (async () => {
-    const hub = useHubStore.getState();
-    hub.setSyncing(true);
-    try {
-      const outbox = hubOutbox();
-      queueHubEvents(outbox);
-      const events = await hubClient().syncEvents(outbox);
-      const received = await hubClient().receiveHandoffs(receiveHandlers);
-      hub.finish({ lastSync: { at: Date.now(), sent: events.sent, rejectedEvents: events.rejected, received } });
-    } catch (e) {
-      if (e instanceof HubError && e.code === 'session_expired') useHubStore.getState().setEmail(null);
-      hub.finish({ error: e instanceof Error ? e.message : 'Sync failed' });
-    } finally {
-      running = null;
-    }
-  })();
+/**
+ * Sends queued events, then receives recipes, or does just one of those. Does nothing while signed
+ * out. Looking for recipes alone is quiet: it says nothing on screen if it fails.
+ */
+export function syncWithHub(want: Want = 'all'): Promise<Outcome> {
+  if (!hubConfigured || !hubClient().isSignedIn()) return Promise.resolve('signed-out');
+  running ??= runSync(want).finally(() => { running = null; });
   return running;
 }
 
-/** Connect through the Hub app if possible. While connected: sync when FreshPrep opens and whenever it comes back to the foreground. */
+const NOTHING: ReceiveResult = { imported: 0, rejected: 0, undone: 0, kept: 0 };
+
+async function runSync(want: Want): Promise<Outcome> {
+  const hub = useHubStore.getState();
+  const quiet = want === 'receive';
+  if (!quiet) hub.setSyncing(true);
+  try {
+    let events = { sent: 0, rejected: 0 };
+    if (!quiet) {
+      const outbox = hubOutbox();
+      queueHubEvents(outbox);
+      events = await hubClient().syncEvents(outbox);
+    }
+    const received = want === 'send' ? NOTHING : await hubClient().receiveHandoffs(receiveHandlers);
+    if (!hubClient().isSignedIn()) return disconnectedMeanwhile();
+    const { lastSync, lastError } = useHubStore.getState();
+    const didSomething = !lastSync || [events.sent, events.rejected, ...Object.values(received)].some((n) => n > 0);
+    hub.finish({
+      lastSync: didSomething ? { at: Date.now(), sent: events.sent, rejectedEvents: events.rejected, received } : { ...lastSync, at: Date.now() },
+      error: quiet ? lastError : null,
+    });
+    return 'ok';
+  } catch (e) {
+    const expired = e instanceof HubError && e.code === 'session_expired';
+    if (!expired && !hubClient().isSignedIn()) return disconnectedMeanwhile();
+    const refused = e instanceof HubError && e.status === 401;
+    if (!quiet || refused) hub.finish({ error: e instanceof Error ? e.message : 'Sync failed' });
+    if (expired) hub.setEmail(null);
+    return refused ? 'signed-out' : 'failed';
+  }
+}
+
+/** They disconnected during the sync: leave nothing on screen about it. */
+function disconnectedMeanwhile(): Outcome {
+  useHubStore.getState().setSyncing(false);
+  return 'signed-out';
+}
+
+const autoSync = createAutoSync({
+  sync: syncWithHub,
+  hasUnsent: () => {
+    const outbox = hubOutbox();
+    return queueHubEvents(outbox) > 0 || outbox.size() > 0;
+  },
+  after: (ms, run) => setTimeout(run, ms),
+  cancel: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+});
+
+/** "Try again" in Settings → Hub, after a failure. */
+export const tryHubAgain = () => autoSync.tryNow();
+
+/** Keeps FreshPrep and the Hub in step while connected (see autoSync.ts for when). Returns how to stop. */
+export function startHubAutoSync(): () => void {
+  const onVisibility = () => (document.visibilityState === 'visible' ? autoSync.shown() : autoSync.hidden());
+  const unwatch = watchHubStores(autoSync.changed);
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('online', autoSync.online);
+  autoSync.start();
+  return () => {
+    autoSync.stop();
+    unwatch();
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('online', autoSync.online);
+  };
+}
+
+/** While connected, syncs by itself. Otherwise tries to connect through the Hub app on open and on coming back to the foreground. */
 export function useHubAutoSync(): void {
   const email = useHubStore((s) => s.email);
   useEffect(() => {
     if (!hubConfigured) return;
-    if (!email) {
-      void connectThroughHubApp();
-      const onReturn = () => {
-        if (document.visibilityState === 'visible') void connectThroughHubApp();
-      };
-      document.addEventListener('visibilitychange', onReturn);
-      return () => document.removeEventListener('visibilitychange', onReturn);
-    }
-    void syncWithHub();
+    if (email) return startHubAutoSync();
+    void connectThroughHubApp();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void syncWithHub();
+      if (document.visibilityState === 'visible') void connectThroughHubApp();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
