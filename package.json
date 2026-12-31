@@ -14,7 +14,6 @@
   "dependencies": {
     "@capacitor/android": "^5.7.8",
     "@capacitor/app": "^5.0.8",
-    "@capacitor/cli": "^5.7.8",
     "@capacitor/core": "^5.7.8",
     "@capacitor/local-notifications": "^5.0.0",
     "react": "^18.3.1",
@@ -23,6 +22,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@capacitor/cli": "^5.7.8",
     "@eslint/js": "^9.13.0",
     "@playwright/test": "^1.66.0",
     "@types/react": "^18.3.12",
