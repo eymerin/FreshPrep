@@ -436,6 +436,8 @@ function NutritionModal({
     if (!isNaN(val) && val > 0) confirmForAmount(val);
   }
 
+  useBackClose(onClose);
+
   const isVolumeUnit = customUnit === 'tsp' || customUnit === 'tbsp' || customUnit === 'cup';
   const usingFallback = isVolumeUnit && !volumeGramsPerUnit[customUnit];
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAppStore } from '../store';
+import { useBackClose } from '../hooks/back';
 
 function timeAgo(ts: number): string {
   const mins = Math.floor((Date.now() - ts) / 60_000);
@@ -37,6 +38,7 @@ export default function NotificationCenter({ onClose, onNavigate }: {
     setVisible(false);
     setTimeout(onClose, 280); // wait for slide-out
   }
+  useBackClose(handleClose);
 
   return (
     <div className="fixed inset-0 z-50 flex">

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useAppStore } from './store';
 import { useWidgetSync } from './hooks/useWidgetSync';
 import { useNotificationCheck } from './hooks/useNotificationCheck';
+import { useExpiryNotifications } from './hooks/useExpiryNotifications';
+import { useAndroidBack } from './hooks/back';
 import { useActivityTracking } from './analytics/useActivityTracking';
 import { useHubAutoSync } from './integrations/hub/connection';
 import Layout from './components/Layout';
@@ -20,6 +22,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('schedule');
   useWidgetSync();
   useNotificationCheck();
+  useExpiryNotifications(() => setActiveTab('meals'));
+  useAndroidBack(!onboardingComplete || activeTab === 'schedule', () => setActiveTab('schedule'));
   useActivityTracking();
   useHubAutoSync();
 

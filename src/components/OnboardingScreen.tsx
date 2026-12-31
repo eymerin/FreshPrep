@@ -1,5 +1,6 @@
 import BrandMark from './BrandMark';
 import { useState } from 'react';
+import { useBackClose } from '../hooks/back';
 import { useAppStore } from '../store';
 import { UserPrefs } from '../types';
 
@@ -53,6 +54,7 @@ export default function OnboardingScreen() {
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  useBackClose(() => setStep((s) => (s === 3 ? 2 : 1)), step > 1);
   const [mealsPerWeek, setMealsPerWeek] = useState<number>(5);
   const [useCustom, setUseCustom] = useState(false);
   const [customMeals, setCustomMeals] = useState('');

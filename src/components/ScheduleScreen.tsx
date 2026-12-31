@@ -1006,6 +1006,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
     setSidebarOpen(false);
     setSidebarTarget(null);
   }
+  useBackClose(handleSidebarClose, sidebarOpen);
 
   const preparedMeals = useAppStore((s) => s.preparedMeals);
   const userPrefs     = useAppStore((s) => s.userPrefs);

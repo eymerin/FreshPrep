@@ -1018,7 +1018,6 @@ export const useAppStore = create<AppState>()(
   // ── Notifications ──────────────────────────────────────────
   notificationSettings: {
     enabled: true,
-    delivery: 'both',
     expiryEnabled: true,
     expiryThresholdDays: 2,
     inventoryEnabled: true,

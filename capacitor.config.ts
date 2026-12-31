@@ -8,6 +8,10 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     backgroundColor: '#101211',
   },
+  plugins: {
+    // The app's own mark in the status bar, instead of the plugin's info symbol.
+    LocalNotifications: { smallIcon: 'ic_brand', iconColor: '#30A46C' },
+  },
   server: {
     androidScheme: 'https',
   },

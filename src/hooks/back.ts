@@ -21,6 +21,8 @@ export function useBackClose(close: () => void, active = true) {
 
 export function goBack(page: { isFirst: boolean; toFirst: () => void; exit: () => void }) {
   const top = open[open.length - 1];
+  // A field being typed in saves when it loses focus.
+  if (typeof document !== 'undefined') (document.activeElement as HTMLElement | null)?.blur?.();
   if (top) top.current();
   else if (!page.isFirst) page.toFirst();
   else page.exit();

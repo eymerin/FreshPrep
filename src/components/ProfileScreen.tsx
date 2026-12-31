@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useAppStore } from '../store';
+import { allowNotifications, notificationsAllowed } from '../hooks/useExpiryNotifications';
+import { useBackClose } from '../hooks/back';
 import InsightsContent from './InsightsContent';
 import HubSettings from './HubSettings';
 import { hubConfigured } from '../integrations/hub/connection';
@@ -70,6 +73,50 @@ function Avatar({ name, size = 'lg' }: { name: string; size?: 'sm' | 'lg' }) {
   return (
     <div className={`${dim} rounded-full bg-brand-accent flex items-center justify-center font-semibold text-white shrink-0`}>
       {initials}
+    </div>
+  );
+}
+
+/** The phone's own notification about expiring food. It asks for permission only when turned on. */
+function PhoneExpiry() {
+  const settings = useAppStore(s => s.notificationSettings);
+  const update   = useAppStore(s => s.updateNotificationSettings);
+  const [blocked, setBlocked] = useState(false);
+  const on = !!settings.phoneExpiry;
+
+  // Turned on here, but blocked in the phone's settings since.
+  useEffect(() => {
+    if (on) void notificationsAllowed().then(ok => setBlocked(!ok));
+  }, [on]);
+
+  async function change(next: boolean) {
+    setBlocked(false);
+    if (next && !(await allowNotifications())) { setBlocked(true); return; }
+    update({ phoneExpiry: next });
+  }
+
+  return (
+    <div className="space-y-3 pl-1">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-brand-muted">Phone notification</p>
+          <p className="text-xs text-brand-muted/75 mt-0.5">Once a day at most, also when FreshPrep is closed</p>
+        </div>
+        <Toggle label="Phone notification for expiring meals" checked={on && !blocked} onChange={v => void change(v)} />
+      </div>
+      {blocked && (
+        <p role="alert" className="text-xs text-brand-warm-text">Your phone is blocking FreshPrep's notifications. Allow them in the phone's settings, then turn this on.</p>
+      )}
+      {on && !blocked && (
+        <div className="space-y-1.5">
+          <p className="text-xs text-brand-muted/75">Time</p>
+          <Chips
+            options={[{ v: 7, label: '7am' }, { v: 8, label: '8am' }, { v: 10, label: '10am' }, { v: 12, label: 'Noon' }, { v: 18, label: '6pm' }, { v: 20, label: '8pm' }]}
+            value={settings.preferredHour}
+            onChange={v => update({ preferredHour: v })}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -218,19 +265,6 @@ function SettingsTab() {
 
         {notifSettings.enabled && (
           <div className="space-y-4">
-            <div className="space-y-1.5">
-              <p className="text-xs text-brand-muted/75">Delivery</p>
-              <Chips
-                options={[
-                  { v: 'inapp' as const, label: 'In-app only' },
-                  { v: 'push' as const, label: 'Push only' },
-                  { v: 'both' as const, label: 'Both' },
-                ]}
-                value={notifSettings.delivery}
-                onChange={v => updateNotif({ delivery: v })}
-              />
-            </div>
-
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-brand-muted">Expiry alerts</p>
@@ -248,6 +282,7 @@ function SettingsTab() {
                 />
               </div>
             )}
+            {notifSettings.expiryEnabled && Capacitor.isNativePlatform() && <PhoneExpiry />}
 
             <div className="flex items-center justify-between">
               <div>
@@ -270,16 +305,7 @@ function SettingsTab() {
             {(notifSettings.expiryEnabled || notifSettings.inventoryEnabled) && (
               <>
                 <div className="space-y-1.5">
-                  <p className="text-xs text-brand-muted/75">Earliest hour for push alerts</p>
-                  <Chips
-                    options={[{ v: 7, label: '7am' }, { v: 8, label: '8am' }, { v: 10, label: '10am' }, { v: 12, label: 'Noon' }, { v: 18, label: '6pm' }, { v: 20, label: '8pm' }]}
-                    value={notifSettings.preferredHour}
-                    onChange={v => updateNotif({ preferredHour: v })}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <p className="text-xs text-brand-muted/75">Repeat interval</p>
+                  <p className="text-xs text-brand-muted/75">Repeat alerts in the app</p>
                   <Chips
                     options={[{ v: 4 as const, label: 'Every 4h' }, { v: 8 as const, label: 'Every 8h' }, { v: 24 as const, label: 'Once daily' }]}
                     value={notifSettings.minIntervalHours}
@@ -430,6 +456,7 @@ function ProfileBody({ onClose: _onClose, pageMode, onNavigate }: { onClose: () 
 // ── Main component ────────────────────────────────────────────
 
 export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClose: () => void; pageMode?: boolean; onNavigate?: (tab: string) => void }) {
+  useBackClose(onClose, !pageMode);
   // Lock body scroll while profile modal is open (modal mode only)
   useEffect(() => {
     if (pageMode) return;

@@ -156,16 +156,15 @@ export interface NutritionGoals {
   fat:      number | null;  // g
 }
 
-export type NotificationDelivery = 'inapp' | 'push' | 'both';
-
 export interface NotificationSettings {
   enabled:               boolean;
-  delivery:              NotificationDelivery;
   expiryEnabled:         boolean;
   expiryThresholdDays:   1 | 2 | 3;
+  /** A phone notification about expiring food, also with the app closed. Off until turned on. */
+  phoneExpiry?:          boolean;
   inventoryEnabled:      boolean;
   inventoryThreshold:    2 | 3 | 5;
-  preferredHour:         number;   // 0–23: earliest hour to fire push that day
+  preferredHour:         number;   // 0–23: when the phone notification comes
   minIntervalHours:      4 | 8 | 24;
 }
 
