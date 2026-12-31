@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's sprout in a bowl in one color, for the widget headers. Same shape as src/components/BrandMark.tsx. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="66"
+    android:viewportHeight="66">
+
+    <group
+        android:translateX="-21"
+        android:translateY="-23">
+        <group
+            android:pivotX="54"
+            android:pivotY="54"
+            android:scaleX="0.62"
+            android:scaleY="0.62"
+            android:translateY="-12">
+            <path
+                android:pathData="M54,88V62"
+                android:strokeColor="@color/widget_accent"
+                android:strokeLineCap="round"
+                android:strokeWidth="7" />
+            <path
+                android:fillColor="@color/widget_accent"
+                android:pathData="M54,68C52,51 41,44 27,45C28,59 38,69 54,68Z" />
+            <path
+                android:fillColor="@color/widget_accent"
+                android:pathData="M54,63C52,44 64,33 81,34C82,51 72,62 54,63Z" />
+        </group>
+        <path
+            android:fillColor="@color/widget_accent"
+            android:pathData="M31,60H77A23,21 0,0 1,31 60Z"
+            android:strokeColor="@color/widget_accent"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+    </group>
+</vector>

@@ -410,7 +410,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             const highlight = stat.filter && stat.value > 0;
             const body = (
               <>
-                <span className={`block text-[28px] leading-none font-bold tracking-tight tabular-nums ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted'}`}>
+                <span className={`block text-[28px] leading-none font-display font-extrabold tracking-tight tabular-nums ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted'}`}>
                   {stat.value}
                 </span>
                 <span className={`block mt-1.5 text-[11px] font-semibold uppercase tracking-normal min-[380px]:tracking-wider ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted/80'}`}>

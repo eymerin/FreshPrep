@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Bundled, from @fontsource/bricolage-grotesque 5.3 (SIL Open Font License, see the file beside it). */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('./assets/fonts/bricolage-grotesque-latin-800-normal.woff2') format('woff2');
+}
+
 /* ── Light mode ───────────────────────────────────────────────────────────────
    MD3 principle: light mode uses tone ~40 (darker, more saturated) so both
    modes feel equally alive. Light raised has higher chroma than dark raised.

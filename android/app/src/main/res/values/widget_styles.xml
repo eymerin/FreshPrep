@@ -21,7 +21,7 @@
         <item name="android:layout_width">24dp</item>
         <item name="android:layout_height">24dp</item>
         <item name="android:layout_marginEnd">8dp</item>
-        <item name="android:src">@mipmap/ic_launcher</item>
+        <item name="android:src">@drawable/ic_brand</item>
     </style>
     <style name="WidgetText">
         <item name="android:layout_width">0dp</item>

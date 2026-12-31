@@ -1,3 +1,4 @@
+import BrandMark from './BrandMark';
 import { useState } from 'react';
 import { useAppStore } from '../store';
 import { UserPrefs } from '../types';
@@ -30,14 +31,7 @@ const FREQ_OPTIONS: { id: PrepFreq; label: string; sub: string }[] = [
 ];
 
 function LeafIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 21 V13" />
-      <path d="M12 16 C10 14 7 14 5 15 C6 18 9 18 12 16Z" />
-      <path d="M12 13 C14 11 17 11 19 12 C18 15 15 15 12 13Z" />
-      <path d="M12 13 C12 11 13 9 12 7" />
-    </svg>
-  );
+  return <BrandMark size={24} />;
 }
 
 function ProgressDots({ step }: { step: 1 | 2 | 3 }) {
