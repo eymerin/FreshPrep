@@ -18,8 +18,14 @@ for (const persona of ['onboarded', 'stocked', 'heavy'] as Persona[]) {
     await scanScreen(page, info, `Profile (${persona})`, persona, 'settings/dashboard', consoleErrors);
     const settings = page.getByRole('button', { name: /^settings$/i }).filter({ visible: true });
     if (await settings.count()) {
-      await settings.first().click();
+      await settings.first().click(); // phones: a page of its own; desktop shows the list already
       await scanScreen(page, info, `Profile settings (${persona})`, persona, 'settings', consoleErrors);
+    }
+    for (const name of ['Daily goals', 'Meals and prep', 'Alerts', 'Your data']) {
+      await visible(page.locator('[data-opens]').filter({ hasText: name })).click();
+      await scanScreen(page, info, `Settings, ${name} (${persona})`, persona, 'settings', consoleErrors);
+      const back = page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true });
+      if (await back.count()) await back.first().click();
     }
   });
 }
@@ -85,8 +91,9 @@ test('hub stays hidden without Hub settings', async ({ page, open }) => {
   test.skip(!!process.env.UX_BASE_URL, 'Only the audit\'s own server is known to have no Hub settings.');
   await open('onboarded');
   await profileEntry(page).click();
-  await visible(page.getByRole('button', { name: /^settings$/i })).click();
-  await expect(visible(page.getByText('Daily Nutrition Goals'))).toBeVisible();
+  const settings = page.getByRole('button', { name: 'Settings', exact: true }).filter({ visible: true });
+  if (await settings.count()) await settings.first().click(); // desktop shows the list already
+  await expect(visible(page.getByText('Daily goals'))).toBeVisible();
   await expect(page.getByText('Hub', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Connect to Hub' })).toHaveCount(0);
 });
