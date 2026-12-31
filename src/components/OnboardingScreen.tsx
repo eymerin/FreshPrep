@@ -102,7 +102,7 @@ export default function OnboardingScreen() {
         <div className="w-full max-w-xs space-y-3">
           <button
             onClick={() => setStep(2)}
-            className="w-full bg-brand-accent text-white py-3.5 rounded-xl text-sm font-semibold hover:bg-brand-accent/80 transition-colors"
+            className="w-full bg-brand-accent text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity"
           >
             Get Started
           </button>
@@ -136,7 +136,7 @@ export default function OnboardingScreen() {
                 onClick={() => { setMealsPerWeek(n); setUseCustom(false); }}
                 className={`flex-1 py-3 rounded-lg border text-sm font-medium transition-colors ${
                   !useCustom && mealsPerWeek === n
-                    ? 'bg-brand-accent text-white border-brand-accent'
+                    ? 'bg-brand-raised text-brand-accent-text border-brand-accent font-semibold'
                     : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                 }`}
               >
@@ -147,7 +147,7 @@ export default function OnboardingScreen() {
               onClick={() => setUseCustom(true)}
               className={`flex-1 py-3 rounded-lg border text-sm font-medium transition-colors ${
                 useCustom
-                  ? 'bg-brand-accent text-white border-brand-accent'
+                  ? 'bg-brand-raised text-brand-accent-text border-brand-accent font-semibold'
                   : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
               }`}
             >
@@ -181,7 +181,7 @@ export default function OnboardingScreen() {
                   onClick={() => toggleMealType(opt.id)}
                   className={`flex-1 py-3 rounded-lg border text-sm font-medium transition-colors flex items-center justify-center gap-1.5 ${
                     selected
-                      ? 'bg-brand-accent text-white border-brand-accent'
+                      ? 'bg-brand-raised text-brand-accent-text border-brand-accent font-semibold'
                       : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                   }`}
                 >
@@ -219,7 +219,7 @@ export default function OnboardingScreen() {
         <button
           onClick={() => setStep(3)}
           disabled={mealTypes.length === 0}
-          className="w-full bg-brand-accent text-white py-3.5 rounded-xl text-sm font-semibold hover:bg-brand-accent/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full bg-brand-accent text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Continue
         </button>
@@ -266,7 +266,7 @@ export default function OnboardingScreen() {
 
       <button
         onClick={handleFinish}
-        className="w-full bg-brand-accent text-white py-3.5 rounded-xl text-sm font-semibold hover:bg-brand-accent/80 transition-colors"
+        className="w-full bg-brand-accent text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity"
       >
         Start Using FreshPrep
       </button>

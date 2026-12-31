@@ -46,9 +46,12 @@ const when = <T>(ok: (v: unknown) => boolean): Read<T> => (v) => {
   return v as T;
 };
 const text = when<string>((v) => typeof v === 'string');
+/** Meals saved by old versions can lack a name. */
+const textIfAny: Read<string> = (v) => (v === undefined || v === null ? '' : text(v));
 const id = when<string>((v) => typeof v === 'string' && v.length > 0);
 const flag = when<boolean>((v) => typeof v === 'boolean');
-const number = when<number>((v) => typeof v === 'number' && Number.isFinite(v));
+/** A sum that went wrong is saved as null (JSON has no NaN). It must not make someone's own backup unreadable. */
+const number: Read<number> = (v) => (v === null ? 0 : when<number>((x) => typeof x === 'number' && Number.isFinite(x))(v));
 const amount = when<number>((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
 const time = when<number>((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < Date.UTC(2200, 0));
 const day = when<string>((v) => {
@@ -138,7 +141,7 @@ const data = object<BackupData>({
     pendingVariants: maybe(list(object<{ id: string; name: string }>({ id, name: text }))), slotPicks: maybe(map(list(text))),
   })),
   preparedMeals: things(object<Item<AppState['preparedMeals']>>({
-    id, prepEventId: text, recipeId: text, variantId: maybe(text), recipeName: text, variantName: text,
+    id, prepEventId: textIfAny, recipeId: text, variantId: maybe(text), recipeName: textIfAny, variantName: textIfAny,
     servingsTotal: amount, servingsRemaining: amount, prepDate: day, storage, nutrientsPerServing: maybe(nutrients),
   })),
   scheduledMeals: things(object<Item<AppState['scheduledMeals']>>({ id, date: day, mealTime, preparedMealId: id })),

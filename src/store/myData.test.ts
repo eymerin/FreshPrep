@@ -245,3 +245,14 @@ describe('erasing everything', () => {
     expect(dataOf(app()).preparedMeals).toEqual([]);
   });
 });
+
+it('still reads a backup holding a nameless old meal and a sum that went wrong', () => {
+  reset();
+  use();
+  const f = parsed();
+  delete f.data.preparedMeals[0].variantName;
+  f.data.preparedMeals[0].nutrientsPerServing = { calories: null, protein: 1, carbs: 1, fat: 1 };
+  const [meal] = good(JSON.stringify(f)).data.preparedMeals;
+  expect(meal.variantName).toBe('');
+  expect(meal.nutrientsPerServing?.calories).toBe(0);
+});
