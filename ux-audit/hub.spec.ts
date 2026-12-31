@@ -17,20 +17,22 @@ const test = base.extend<{ hub: FakeHub }>({
 });
 test.skip(!!process.env.UX_BASE_URL, 'These need the audit\'s own server, which has made-up Hub settings.');
 
-// On phones the recipe editor's own "Saved" status and the words about new recipes stay in the page behind Profile.
-const status = (page: Page) => page.getByRole('status').filter({ visible: true, hasNotText: /^Saved|new recipe/ });
+// Only the Hub's own sync line: other pages have status lines too.
+const status = (page: Page) => page.getByRole('status').filter({ visible: true, hasText: /sync/i });
 
 /** The taps to Settings -> Hub: desktop has one more, for its Hub section tab. */
 async function goToHub(page: Page, tap: (l: ReturnType<typeof visible>, label: string) => Promise<void>) {
   await tap(profileEntry(page), 'Profile');
-  await tap(visible(page.getByRole('button', { name: /^settings$/i })), 'Settings tab');
+  // Desktop always shows the settings list, so there is nothing to open.
+  const settings = page.getByRole('button', { name: /^settings\b/i }).filter({ visible: true });
+  if (await settings.count()) await tap(settings.first(), 'Settings');
   const section = page.getByRole('button', { name: 'Hub', exact: true }).filter({ visible: true });
   if (await section.count()) await tap(section.first(), 'Hub section');
 }
 /** Profile covers the bottom nav on phones, so go back first. */
 async function goToRecipes(page: Page) {
   const back = page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true });
-  if (await back.count()) await back.first().click();
+  for (let i = 0; i < 4 && await back.count(); i++) await back.first().click();
   await nav(page, 'Recipes').click();
 }
 /** For the scans: go there without counting taps, and bring the section into view (phones scroll to it). */

@@ -7,6 +7,7 @@ import type { Recipe } from '../../types';
 import golden from './contracts/golden-exchange.json';
 import type { ExchangeRecipe } from './contracts/index.ts';
 import type { IncomingHandoff } from './contracts/client.ts';
+import { useUndo } from '../../store/undo';
 
 // The store persists to localStorage; give it an in-memory one before it loads.
 const memory = new Map<string, string>();
@@ -161,7 +162,9 @@ describe('import rules', () => {
     store.getState().addPlanEntry(rc);
 
     const undo = (id: string) => handlers.undoItem({ id: `u-${id}`, originId: id, kind: 'recipe', importedRef: id });
+    useUndo.getState().clear();
     expect(undo(ra)).toBe('removed');
+    expect(useUndo.getState().offer, 'nothing to undo here: the other app took it back').toBeNull();
     expect(undo(rb)).toBe('kept');
     expect(undo(rc)).toBe('kept');
     expect(undo('already-gone')).toBe('removed');

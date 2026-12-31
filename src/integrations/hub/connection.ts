@@ -98,12 +98,12 @@ export const receiveHandlers = {
     const recipe = store.recipes.find((r) => r.id === u.importedRef);
     if (!recipe) return 'removed'; // already gone
     if (isEditedSinceImport(recipe) || inUse(recipe.id)) return 'kept';
-    store.deleteRecipe(recipe.id);
+    store.deleteRecipe(recipe.id, true);
     return 'removed';
   },
   discard(ref: string) {
     const store = useAppStore.getState();
-    if (store.recipes.some((r) => r.id === ref) && !inUse(ref)) store.deleteRecipe(ref);
+    if (store.recipes.some((r) => r.id === ref) && !inUse(ref)) store.deleteRecipe(ref, true);
   },
 };
 

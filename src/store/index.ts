@@ -94,7 +94,8 @@ interface AppState {
   /** Steps, photo URL and cook time. Empty values are removed rather than stored. */
   updateRecipeDetails: (id: string, details: RecipeDetails) => void;
   /** Food already cooked from it stays, and so do its scheduled meals. Undo is offered for a moment. */
-  deleteRecipe: (id: string) => void;
+  /** `takenBack`: removed by the app that sent it, which has been told it's gone, so no undo is offered. */
+  deleteRecipe: (id: string, takenBack?: boolean) => void;
   /** Adds a recipe received through the Hub; library entries are only added, never overwritten. */
   importHubRecipe: (recipe: Recipe, libraryAdds: Record<string, FoodRecord>) => void;
   /** Received recipes not opened yet: marked New and listed first. */
@@ -313,7 +314,7 @@ export const useAppStore = create<AppState>()(
     set((s) => ({ recipes: s.recipes.map((r) => r.id === id ? cleanRecipeDetails({ ...r, ...details }) : r) }));
   },
 
-  deleteRecipe: (id) => {
+  deleteRecipe: (id, takenBack) => {
     const before = get();
     const index = before.recipes.findIndex((r) => r.id === id);
     if (index < 0) return;
@@ -330,6 +331,7 @@ export const useAppStore = create<AppState>()(
       unopenedRecipeIds: s.unopenedRecipeIds.filter((x) => x !== id),
       appNotifications: alertsWithout(id, s.appNotifications, s.recipes),
     }));
+    if (takenBack) return;
     offerUndo({
       text: `Deleted ${recipe.name}`,
       undone: `${recipe.name} is back`,
