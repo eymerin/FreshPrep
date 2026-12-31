@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import NotificationCenter from './NotificationCenter';
 import { isNewRecipes } from '../store/recipeAlerts';
 import UndoSnackbar from './UndoSnackbar';
+import WeekPlanned from './WeekPlanned';
+import { Pop } from './Motion';
 import BrandMark from './BrandMark';
 import ProfileScreen from './ProfileScreen';
 import { useAppStore } from '../store';
@@ -122,11 +124,11 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
                   : 'text-brand-muted/75 hover:text-brand-muted hover:bg-brand-muted/5'
               }`}
             >
-              <span className={`flex items-center justify-center w-9 h-8 rounded-xl transition-colors ${
+              <Pop on={isActive} data-tab={tab.id} data-land="icon" className={`flex items-center justify-center w-9 h-8 rounded-xl transition-colors ${
                 isActive ? 'bg-brand-accent/15 text-brand-accent-text' : 'text-brand-muted/75'
               }`}>
                 {tab.icon}
-              </span>
+              </Pop>
               <span className={`text-sm font-medium ${isActive ? 'text-brand-accent-text' : ''}`}>
                 {tab.label}
               </span>
@@ -260,15 +262,16 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
         {showNotifications && <NotificationCenter onClose={() => setShowNotifications(false)} onNavigate={(tab) => openFromAlert(tab as Tab)} />}
         {showProfile && <ProfileScreen onClose={() => setShowProfile(false)} onNavigate={(tab) => { setShowProfile(false); onTabChange(tab as Tab); }} />}
 
-        <main ref={mainRef} tabIndex={-1} className="flex-1 p-6 pb-24 w-full lg:p-10 lg:pb-10 lg:max-w-none focus:outline-none">
+        <main ref={mainRef} tabIndex={-1} className="flex-1 p-6 pb-24 w-full lg:p-10 lg:pb-10 lg:max-w-none focus:outline-none overflow-x-clip">
           {/* Stays in the page while empty, so screen readers hear about recipes as they arrive. */}
           <p role="status" className="sr-only">{newRecipes}</p>
           {children}
         </main>
         <UndoSnackbar onUndone={focusPage} />
+        <WeekPlanned />
 
         {/* Mobile bottom nav — hidden on desktop. Main green (light) / deep green (dark) with white icons and labels, matching the top bar. */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-accent dark:bg-brand-raised border-t border-brand-muted/15">
+        <nav data-bottom-nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-accent dark:bg-brand-raised border-t border-brand-muted/15">
           <div className="flex max-w-4xl mx-auto">
             {navTabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -278,11 +281,11 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
                   onClick={() => onTabChange(tab.id)}
                   className="flex-1 flex flex-col items-center py-2 gap-0.5 transition-colors"
                 >
-                  <span className={`flex items-center justify-center w-11 h-8 rounded-xl transition-colors ${
+                  <Pop on={isActive} data-tab={tab.id} data-land="icon" className={`flex items-center justify-center w-11 h-8 rounded-xl transition-colors ${
                     isActive ? 'bg-white/20 text-white' : 'text-white'
                   }`}>
                     {tab.icon}
-                  </span>
+                  </Pop>
                   <span className={`text-[10px] transition-colors leading-tight ${
                     isActive ? 'text-white font-semibold' : 'text-white font-medium'
                   }`}>

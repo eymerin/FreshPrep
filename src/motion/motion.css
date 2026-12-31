@@ -1,0 +1,44 @@
+/* Copied from hub/packages/motion by scripts/vendor-motion.mjs. Change it there. */
+:root {
+  --spring: cubic-bezier(.2, 1.2, .4, 1);
+  --settle: 380ms;
+  --ease-out: cubic-bezier(.2, 0, 0, 1);
+}
+/* Chrome 113 and later can follow the real spring. */
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.0421, 0.1444, 0.2776, 0.4203, 0.5579, 0.6814, 0.7862, 0.8706, 0.9352, 0.9821, 1.0137, 1.033, 1.0429, 1.046, 1.0443, 1.0398, 1.0337, 1.0272, 1.0208, 1.0151, 1.0102, 1.0062, 1.0032, 1.001, 0.9995, 0.9985, 0.998, 0.9979, 0.998, 0.9982, 0.9984, 1);
+  }
+}
+
+/* Pages. Tabs are equals, so they fade. Inner pages come from the right, and Back reverses it. */
+@keyframes m-tab { from { opacity: 0; transform: scale(.98) } }
+@keyframes m-deeper { from { opacity: 0; transform: translateX(28px) } }
+@keyframes m-back { from { opacity: 0; transform: translateX(-28px) } }
+.m-tab { animation: m-tab .18s var(--ease-out) }
+.m-deeper { animation: m-deeper .24s var(--ease-out) }
+.m-back { animation: m-back .2s var(--ease-out) }
+
+/* Sheets, dialogs and messages. They arrive slower than they leave. */
+@keyframes m-rise { from { opacity: 0; transform: translateY(32px) } }
+@keyframes m-fall { to { opacity: 0; transform: translateY(32px) } }
+@keyframes m-fade { from { opacity: 0 } }
+.m-rise { animation: m-rise var(--settle) var(--spring) }
+.m-fall { animation: m-fall .2s ease-in forwards }
+.m-fade { animation: m-fade .2s linear }
+
+/* A tick: the circle lands, then the check draws. Put pathLength="1" on the check's path. */
+@keyframes m-land { from { transform: scale(.7) } }
+@keyframes m-draw { from { stroke-dashoffset: 1 } }
+.m-land { animation: m-land var(--settle) var(--spring) }
+.m-draw { stroke-dasharray: 1; animation: m-draw .18s ease-out both }
+
+/* A win. Rare. */
+@keyframes m-win { from { transform: scale(.6) } }
+.m-win { animation: m-win calc(var(--settle) * 1.3) var(--spring) both }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-tab, .m-deeper, .m-back, .m-rise, .m-land, .m-win { animation: m-fade .12s linear }
+  .m-fall { animation: m-fade .12s linear reverse forwards }
+  .m-draw { animation: none }
+}

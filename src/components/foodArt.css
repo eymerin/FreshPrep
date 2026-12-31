@@ -1,0 +1,39 @@
+/* The motion in FoodArt.tsx. Every part turns or grows around its own (0, 0). */
+.food-art g { transform-origin: 0 0; transform-box: view-box; }
+.food-art .steam { opacity: .55; }
+
+.food-art.play .bowl { animation: art-set-down .38s var(--spring) both; }
+@keyframes art-set-down { from { transform: translateY(-14px) scale(.9); } }
+
+/* Sprout: up, one leaf, the other leaf, and a nod. */
+.food-art.play .stem { stroke-dasharray: 1 2; animation: art-draw .26s .16s ease-out both; }
+.food-art.play .leaf { animation: art-unfurl .42s .34s var(--spring) both; }
+.food-art.play .leaf.right { --turn: -70deg; animation-delay: .46s; }
+.food-art.play .leaf.left { --turn: 70deg; }
+.food-art.play .sway { animation: art-sway .5s .8s ease-in-out; }
+@keyframes art-draw { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } }
+@keyframes art-unfurl { from { transform: rotate(var(--turn)) scale(0); } }
+@keyframes art-sway { 35% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
+
+/* Steam: the bowl fills, then each wisp curls up and thins out before it comes to rest. */
+.food-art.play .food { animation: art-fill .4s .18s var(--spring) both; }
+@keyframes art-fill { from { opacity: 0; transform: translateY(12px) scaleY(.2); } 15% { opacity: 1; } }
+.food-art.play .steam { stroke-dasharray: 1 2; animation: art-steam 1.2s .45s ease-out both; }
+.food-art.play .steam.two { animation-delay: .6s; }
+.food-art.play .steam.three { animation-delay: .52s; }
+@keyframes art-steam {
+  from { stroke-dashoffset: 1; opacity: 0; transform: translateY(5px); }
+  45% { stroke-dashoffset: 0; opacity: .95; transform: translateY(-1px); }
+  75% { opacity: .3; transform: translateY(-3px); }
+}
+
+/* Eaten: the food sinks behind the bowl, then the check. */
+.eaten-food { opacity: 0; }
+.food-art.play .eaten-food { opacity: 1; animation: art-eat .34s cubic-bezier(.5, 0, .7, 1) forwards; }
+@keyframes art-eat { to { transform: translateY(15px); } }
+.food-art.play .eaten-check { stroke-dasharray: 1 2; animation: art-draw .18s .3s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .food-art.play, .food-art.play * { animation: none !important; }
+  .food-art.play .eaten-food { opacity: 0; }
+}

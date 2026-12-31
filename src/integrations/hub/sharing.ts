@@ -20,5 +20,5 @@ export function privacyText(connected: boolean): { title: string; hub: string } 
     : { title: 'Your data is saved on this device', hub: 'Nothing goes to the Hub unless you connect it in Settings, or you’re signed in to the Hub app on this phone. Once connected, FreshPrep sends it:' };
 }
 
-/** Goes in the exported file, where it can't follow the connection: say what's true either way. */
-export const EXPORT_NOTE = 'FreshPrep activity history, created on this device. If FreshPrep was connected to the Hub, preps, meals and expired food in it were also sent there.';
+/** Goes in the backup file, where it can't follow the connection: say what's true either way. */
+export const BACKUP_NOTE = 'Everything FreshPrep had saved on this device. If it was connected to the Hub, the preps, meals, expired food, meal plan and goals in it were also sent there.';

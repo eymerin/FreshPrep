@@ -247,6 +247,8 @@ interface AppState {
 }
 
 
+export const STORE_VERSION = 5;
+
 // Older saved data, brought up to the current version. Exported for tests.
 export function migrateStore(persisted: any, storedVersion: number) {
   if (storedVersion < 3) {
@@ -1076,7 +1078,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'freshprep-store',
-      version: 5,
+      version: STORE_VERSION,
       migrate: migrateStore,
     }
   )

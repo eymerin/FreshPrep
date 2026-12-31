@@ -11,7 +11,6 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const res = `${root}/android/app/src/main/res`;
 const art = readFileSync(`${root}/brand/icon.svg`, 'utf8').replace(/^<svg[^>]*><rect[^>]*>|<\/svg>$/g, '');
 const GREEN = '#193B2D';
-const SPLASH = '#101211';
 const svg = (w, h, box, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box}">${body}</svg>`;
 
 const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><rect x="18" y="18" width="72" height="72" rx="16" fill="${GREEN}"/>${art}</svg>`;
@@ -38,7 +37,7 @@ const SIZES = { mdpi: [320, 480], hdpi: [480, 800], xhdpi: [720, 1280], xxhdpi: 
 async function splash(file, w, h, d) {
   const n = 288 * d;
   await png(file, w, h, svg(w, h, `0 0 ${w} ${h}`,
-    `<rect width="${w}" height="${h}" fill="${SPLASH}"/><g transform="translate(${(w - n) / 2} ${(h - n) / 2}) scale(${n / 108})">${art}</g>`));
+    `<rect width="${w}" height="${h}" fill="${GREEN}"/><g transform="translate(${(w - n) / 2} ${(h - n) / 2}) scale(${n / 108})">${art}</g>`));
 }
 await splash('drawable/splash.png', 480, 320, 1);
 for (const [name, [short, long]] of Object.entries(SIZES)) {

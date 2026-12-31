@@ -11,6 +11,7 @@ import androidx.webkit.WebViewFeature;
 
 import com.eymerin.hublink.HubLinkPlugin;
 import com.eymerin.hublink.HubVaultPlugin;
+import com.eymerin.hublink.TouchPlugin;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -19,8 +20,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Register plugins before super.onCreate() initialises the bridge
         registerPlugin(WidgetPlugin.class);
+        registerPlugin(FilesPlugin.class);
         registerPlugin(HubLinkPlugin.class);
         registerPlugin(HubVaultPlugin.class);
+        registerPlugin(TouchPlugin.class);
 
         super.onCreate(savedInstanceState);
         matchBars(getResources().getConfiguration());

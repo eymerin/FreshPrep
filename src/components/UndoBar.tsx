@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Leaving } from './Motion';
 
 /**
  * "Marked Chili eaten · Undo", above the tab bar. It goes away after `ms`, but not while a mouse or
@@ -27,16 +28,16 @@ export default function UndoBar({ offer, undone, onUndo, onExpire }: {
   return (
     <div role="status">
       {offer ? (
-        <div
+        <Leaving leave="fall"
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true); }}
           onPointerLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
-          className="fixed left-4 right-4 md:left-auto md:right-8 md:w-96 z-50 flex items-center gap-3 pl-4 pr-2 py-1.5 rounded-xl bg-brand-raised border border-brand-muted/20 shadow-2xl"
+          className="m-rise fixed left-4 right-4 md:left-auto md:right-8 md:w-96 z-50 flex items-center gap-3 pl-4 pr-2 py-1.5 rounded-xl bg-brand-raised border border-brand-muted/20 shadow-2xl"
           style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}>
           <span className="flex-1 text-sm text-brand-muted truncate">{offer.text}</span>
           <button onClick={onUndo} className="min-h-[44px] px-4 text-sm font-semibold text-brand-accent-text">Undo</button>
-        </div>
+        </Leaving>
       ) : (
         <span className="sr-only">{undone}</span>
       )}
