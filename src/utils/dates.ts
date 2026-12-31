@@ -99,3 +99,9 @@ export function computePrepWeekStreak(prepDates: string[]): number {
   }
   return streak;
 }
+
+/** Monday to Sunday of the week this day is in. */
+export function weekOf(dateStr: string): string[] {
+  const monday = parseISO(getMondayOfWeek(dateStr));
+  return Array.from({ length: 7 }, (_, i) => format(addDays(monday, i)));
+}
