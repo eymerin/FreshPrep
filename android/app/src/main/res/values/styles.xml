@@ -17,8 +17,8 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <!-- Android 12 and later draw these themselves; older versions show the splash image. -->
-        <item name="windowSplashScreenBackground">#101211</item>
+        <!-- The color and icon the Hub ends on when it opens this app (hub docs/motion.md). Older Android versions show the splash image. -->
+        <item name="windowSplashScreenBackground">#193B2D</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="android:background">@drawable/splash</item>
     </style>
