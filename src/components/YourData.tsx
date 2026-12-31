@@ -23,6 +23,26 @@ export default function YourData() {
 
   return (
     <div className="space-y-4">
+      <Backup />
+
+      {confirming ? (
+        <div className={`${card} p-4`}>
+          <p role="alert" className="text-sm text-brand-muted leading-snug">
+            This clears the activity history behind Coach and Patterns. Your recipes, inventory, schedule and streak stay.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <button onClick={() => { clearHistory(); setConfirming(false); }} className={dangerButton}>
+              Clear history
+            </button>
+            <button onClick={() => setConfirming(false)} className={quietButton}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <button onClick={() => setConfirming(true)} disabled={count === 0} className={`min-h-[44px] px-4 font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${errorText}`}>
+          Clear history…
+        </button>
+      )}
+
       <div className={`${card} px-4 py-4 text-sm text-brand-muted/80 leading-relaxed space-y-2.5`}>
         <p className="text-base font-semibold text-brand-muted leading-snug">{words.title}</p>
         <p>
@@ -49,26 +69,6 @@ export default function YourData() {
           Uninstalling the app or clearing browser data deletes them from this device.
         </p>
       </div>
-
-      <Backup />
-
-      {confirming ? (
-        <div className={`${card} p-4`}>
-          <p role="alert" className="text-sm text-brand-muted leading-snug">
-            This clears the activity history behind Coach and Patterns. Your recipes, inventory, schedule and streak stay.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-3">
-            <button onClick={() => { clearHistory(); setConfirming(false); }} className={dangerButton}>
-              Clear history
-            </button>
-            <button onClick={() => setConfirming(false)} className={quietButton}>Cancel</button>
-          </div>
-        </div>
-      ) : (
-        <button onClick={() => setConfirming(true)} disabled={count === 0} className={`min-h-[44px] px-4 font-semibold disabled:opacity-40 disabled:cursor-not-allowed ${errorText}`}>
-          Clear history…
-        </button>
-      )}
     </div>
   );
 }
