@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import FirstTip from './FirstTip';
+import { SteamingBowl } from './FoodArt';
+import { Fold } from './Motion';
+import { reflow } from '../hooks/motion';
+import { buzz } from '../motion/motion';
 import { PendingPrep, PrepEvent, StorageType } from '../types';
 import { addDays, computeWeekStreak, format } from '../utils/dates';
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
 // ── Pending prep card (from Plan) ─────────────────────────────
-function PendingCard({ pending, onPrepped }: { pending: PendingPrep; onPrepped: (name: string) => void }) {
+function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; onPrepped: (name: string) => void; onRemove: () => void }) {
   const recipes = useAppStore((s) => s.recipes);
   const markPrepComplete = useAppStore((s) => s.markPrepComplete);
-  const removePendingPrep = useAppStore((s) => s.removePendingPrep);
 
   const recipe = recipes.find((r) => r.id === pending.recipeId);
   const [storage, setStorage] = useState<StorageType>('refrigerated');
@@ -41,7 +44,7 @@ function PendingCard({ pending, onPrepped }: { pending: PendingPrep; onPrepped: 
   }
 
   return (
-    <div className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
+    <div data-row className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
       <div className="flex items-start justify-between px-4 pt-4 pb-3">
         <div>
           <p className="text-sm font-medium text-brand-muted">{pending.recipeName}</p>
@@ -50,7 +53,7 @@ function PendingCard({ pending, onPrepped }: { pending: PendingPrep; onPrepped: 
           )}
           <p className="text-xs text-brand-muted/75 mt-0.5">{pending.servings} serving{pending.servings !== 1 ? 's' : ''}</p>
         </div>
-        <button onClick={() => removePendingPrep(pending.id)} className="text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none">×</button>
+        <button onClick={onRemove} className="text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none">×</button>
       </div>
 
       {/* Resolve flexible slots (composed recipes only) */}
@@ -132,18 +135,16 @@ function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDi
     : null;
 
   return (
-    <div role="status" className="mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div>
+    <div role="status" className="m-rise mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4">
+      <div className="flex items-center gap-4 mb-3">
+        <SteamingBowl moment={`prepped-${prepSessionsLogged}`} />
+        <div className="min-w-0">
           <p className="text-base font-semibold text-brand-muted leading-snug">
             {prepped} prepped.
           </p>
           <p className="text-sm text-brand-muted/75 mt-0.5">
             {available} meal{available !== 1 ? 's' : ''} ready.{coverageLine ? ` ${coverageLine}` : ''}
           </p>
-        </div>
-        <div className="w-7 h-7 rounded-full bg-brand-accent/20 border border-brand-accent/30 flex items-center justify-center shrink-0 mt-0.5">
-          <span className="text-brand-accent-text text-xs font-bold">✓</span>
         </div>
       </div>
       <div className="flex gap-2 mb-3">
@@ -226,6 +227,9 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
   const markPrepComplete   = useAppStore((s) => s.markPrepComplete);
   const prepSessionsLogged = useAppStore((s) => s.prepSessionsLogged);
 
+  const removePendingPrep  = useAppStore((s) => s.removePendingPrep);
+  const root = useRef<HTMLDivElement>(null);
+
   const [recipeId, setRecipeId] = useState('');
   const [variantId, setVariantId] = useState('');
   const [slotPicks, setSlotPicks] = useState<Record<string, string>>({});
@@ -236,6 +240,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
   const [prepped, setPrepped] = useState<string | null>(null);
   function showPrepped(name: string) {
     setPrepped(name);
+    buzz('tick');
     window.scrollTo(0, 0);
   }
   const [logDrawerOpen, setLogDrawerOpen] = useState(false);
@@ -339,7 +344,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
   );
 
   return (
-    <div>
+    <div ref={root}>
       {/* Screen heading (always visible) */}
       <div className="mb-5">
         <h2 className="text-xl font-semibold text-brand-muted">Log Prep</h2>
@@ -353,12 +358,12 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
 
       {/* ── Mobile layout ─────────────────────────────────────── */}
       <div className="lg:hidden">
-        {prepped && <SuccessCard prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
+        {prepped && <SuccessCard key={prepSessionsLogged} prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
         {pendingPreps.length > 0 && (
           <div className="mb-6">
             <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
             <div className="space-y-3">
-              {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} />)}
+              {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} onRemove={() => reflow(root.current, () => removePendingPrep(p.id))} />)}
             </div>
           </div>
         )}
@@ -376,7 +381,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
 
         {/* Manual log — collapsible drawer on mobile when queue exists */}
         {pendingPreps.length > 0 ? (
-          <div className="mt-2">
+          <div data-row className="mt-2">
             <button
               onClick={() => setLogDrawerOpen(o => !o)}
               className="w-full flex items-center justify-between px-4 py-3 bg-brand-surface border border-brand-muted/15 rounded-xl text-sm text-brand-muted/80 hover:text-brand-muted transition-colors"
@@ -390,7 +395,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
                 <polyline points="6 9 12 15 18 9" />
               </svg>
             </button>
-            {logDrawerOpen && <div className="mt-2">{manualForm}</div>}
+            <Fold open={logDrawerOpen}><div className="mt-2">{manualForm}</div></Fold>
           </div>
         ) : (
           manualForm
@@ -430,7 +435,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
             <div>
               <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
               <div className="lg:grid lg:grid-cols-2 lg:gap-3">
-                {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} />)}
+                {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} onRemove={() => reflow(root.current, () => removePendingPrep(p.id))} />)}
               </div>
             </div>
           ) : (
@@ -453,18 +458,18 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
               <span>Log a different meal</span>
               <span className="text-brand-muted/75">{logDrawerOpen ? '▲' : '▼'}</span>
             </button>
-            {logDrawerOpen && (
+            <Fold open={logDrawerOpen}>
               <div className="mt-3">
-                {prepped && <SuccessCard prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
+                {prepped && <SuccessCard key={prepSessionsLogged} prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
                 {manualForm}
               </div>
-            )}
+            </Fold>
           </div>
         </div>
 
         {/* Right col: success card + recent sessions */}
         <div className="hidden lg:block sticky top-6">
-          {prepped && <SuccessCard prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
+          {prepped && <SuccessCard key={prepSessionsLogged} prepped={prepped} onDismiss={() => setPrepped(null)} onNavigate={onNavigate} />}
           <JustPreppedRail />
         </div>
       </div>

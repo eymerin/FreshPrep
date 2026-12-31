@@ -1,6 +1,9 @@
 import { useState, useMemo, useRef, useEffect, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { recipeUse, useAppStore } from '../store';
 import { useBackClose } from '../hooks/back';
+import { useStep } from '../hooks/motion';
+import { Sheet } from './Motion';
+import UndoBar from './UndoBar';
 import FirstTip from './FirstTip';
 import { searchRecipes } from '../utils/searchRecipes';
 import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
@@ -443,11 +446,7 @@ function NutritionModal({
   const usingFallback = isVolumeUnit && !volumeGramsPerUnit[customUnit];
 
   return (
-    <div className="fixed inset-0 bg-black/70 z-50 flex items-end" onClick={onClose}>
-      <div
-        className="bg-brand-surface w-full rounded-t-2xl shadow-2xl flex flex-col max-h-[82vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet edge onClose={onClose} className="flex flex-col max-h-[82vh]">
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 shrink-0">
           <div className="w-10 h-1 bg-brand-muted/20 rounded-full" />
@@ -703,8 +702,7 @@ function NutritionModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -1616,7 +1614,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
   const [editingVariantNames, setEditingVariantNames] = useState<Record<string, string>>({});
 
   const [justAddedVariant, setJustAddedVariant] = useState<string | null>(null);
-  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; ms: number; run: () => void } | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
   const liveRecipe = useAppStore((s) => s.recipes.find((r) => r.id === recipe.id))!;
@@ -1627,12 +1625,6 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
     if (firstRender.current) { firstRender.current = false; return; }
     if (liveRecipe) setSavedAt(Date.now());
   }, [liveRecipe]);
-
-  useEffect(() => {
-    if (!undo) return;
-    const t = setTimeout(() => setUndo(null), 6000);
-    return () => clearTimeout(t);
-  }, [undo]);
 
   useBackClose(() => (showDeleteConfirm ? setShowDeleteConfirm(false) : finish()));
 
@@ -1647,7 +1639,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
     const ing = list[index];
     if (variantId) store.deleteVariantIngredient(liveRecipe.id, variantId, ingId);
     else store.deleteCoreIngredient(liveRecipe.id, ingId);
-    setUndo({ text: `Removed ${ing.name}`, run: () => store.restoreIngredient(liveRecipe.id, variantId, ing, index) });
+    setUndo({ text: `Removed ${ing.name}`, ms: 6000, run: () => store.restoreIngredient(liveRecipe.id, variantId, ing, index) });
   }
 
   function removeVariant(variantId: string) {
@@ -1655,7 +1647,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
     if (index < 0) return;
     const variant = liveRecipe.variants[index];
     store.deleteVariant(liveRecipe.id, variantId);
-    setUndo({ text: `Removed variant ${variant.name}`, run: () => store.restoreVariant(liveRecipe.id, variant, index) });
+    setUndo({ text: `Removed variant ${variant.name}`, ms: 6000, run: () => store.restoreVariant(liveRecipe.id, variant, index) });
   }
 
   function finish() {
@@ -1927,15 +1919,7 @@ function RecipeDetail({ recipe, onBack }: { recipe: Recipe; onBack: () => void }
         </div>
       </details>
 
-      {undo && (
-        <div role="status" aria-live="polite"
-          className="fixed left-4 right-4 md:left-auto md:right-8 md:w-96 z-50 flex items-center gap-3 pl-4 pr-2 py-1.5 rounded-xl bg-brand-raised border border-brand-muted/20 shadow-2xl"
-          style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}>
-          <span className="flex-1 text-sm text-brand-muted truncate">{undo.text}</span>
-          <button onClick={() => { undo.run(); setUndo(null); }}
-            className="min-h-[44px] px-4 text-sm font-semibold text-brand-accent-text">Undo</button>
-        </div>
-      )}
+      <UndoBar offer={undo} undone="" onUndo={() => { undo?.run(); setUndo(null); }} onExpire={() => setUndo(null)} />
     </div>
   );
 }
@@ -2497,9 +2481,13 @@ export default function RecipesScreen() {
   const recipes = useAppStore((s) => s.recipes);
   const selectedRecipe = recipes.find((r) => r.id === selectedId);
 
-  if (selectedRecipe) {
-    return <RecipeDetail recipe={selectedRecipe} onBack={() => setSelectedId(null)} />;
-  }
+  const slide = useStep(selectedRecipe ? 1 : 0);
 
-  return <RecipeList onSelect={setSelectedId} />;
+  return (
+    <div key={selectedRecipe?.id ?? 'list'} className={slide}>
+      {selectedRecipe
+        ? <RecipeDetail recipe={selectedRecipe} onBack={() => setSelectedId(null)} />
+        : <RecipeList onSelect={setSelectedId} />}
+    </div>
+  );
 }

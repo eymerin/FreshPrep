@@ -4,6 +4,9 @@ import { PreparedMeal, MealTime } from '../types';
 import { unscheduledServings } from '../utils/servings';
 import { useBackClose } from '../hooks/back';
 import ExpiredWarning from './ExpiredWarning';
+import { Rolling, Sheet } from './Motion';
+import { carry, reflow, spotOf } from '../hooks/motion';
+import { buzz } from '../motion/motion';
 import { formatDisplay, addDays, format, getDayLabel } from '../utils/dates';
 
 const MEAL_TIMES: MealTime[] = ['breakfast', 'lunch', 'snack', 'dinner'];
@@ -43,16 +46,18 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
     slotsByDate[date].push(mealTime);
   }
 
-  function handlePick(date: string, mealTime: MealTime) {
+  function handlePick(date: string, mealTime: MealTime, row: Element) {
+    const from = spotOf(row);
     scheduleMeal(date, mealTime, meal.id);
     onClose();
+    buzz('tick');
+    carry(meal.recipeName, from, ['[data-tab="schedule"]']); // its slot is on that page
   }
 
   if (expired && !checked) return <ExpiredWarning meal={meal} onContinue={() => setChecked(true)} onClose={onClose} />;
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-brand-surface border border-brand-raised/40 rounded-xl w-full max-w-sm shadow-2xl max-h-[75vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <Sheet onClose={onClose} className="max-h-[75vh] flex flex-col">
         <div className="px-5 py-4 border-b border-brand-raised/30 flex items-start justify-between shrink-0">
           <div>
             <h3 className="font-semibold text-brand-muted">Schedule Meal</h3>
@@ -79,7 +84,7 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
                     {slotsByDate[date].map((mealTime) => (
                       <button
                         key={mealTime}
-                        onClick={() => handlePick(date, mealTime)}
+                        onClick={(e) => handlePick(date, mealTime, e.currentTarget)}
                         className="w-full text-left px-3 py-2.5 rounded-lg border border-brand-raised/30 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors flex items-center justify-between"
                       >
                         <span className="text-sm text-brand-muted">{MEAL_TIME_LABELS[mealTime]}</span>
@@ -92,8 +97,7 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -133,7 +137,7 @@ function MealCard({
   if (viewMode === 'list') {
     const n = meal.nutrientsPerServing;
     return (
-      <div className="bg-brand-surface rounded-lg border border-brand-muted/15 px-4 py-2.5 flex items-center gap-4">
+      <div data-row className="bg-brand-surface rounded-lg border border-brand-muted/15 px-4 py-2.5 flex items-center gap-4">
         {/* Name + variant */}
         <div className="min-w-0" style={{ width: '22%' }}>
           <p className="font-semibold text-brand-muted text-sm leading-tight truncate">{meal.recipeName}</p>
@@ -213,7 +217,7 @@ function MealCard({
   const expiryText = days > 0 ? `${days}d · ${formatDisplay(expDate)}` : `Expired ${formatDisplay(expDate)}`;
 
   return (
-    <div className="bg-brand-surface rounded-xl border border-brand-muted/15 p-4 flex flex-col gap-[11px] relative">
+    <div data-row className="bg-brand-surface rounded-xl border border-brand-muted/15 p-4 flex flex-col gap-[11px] relative">
 
       {/* 1. Head — name + variant left, storage pill right */}
       <div className="flex items-start justify-between gap-[10px]">
@@ -356,6 +360,10 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   const [freshnessFilter, setFreshnessFilter] = useState('any');
   const [scheduleFilter, setScheduleFilter] = useState('any');
 
+  const root = useRef<HTMLDivElement>(null);
+  const remove = (id: string, outcome?: 'ate' | 'tossed') =>
+    reflow(root.current, () => { removePreparedMeal(id, outcome); setConfirmRemoveId(null); });
+
   const available      = preparedMeals.filter((m) => m.servingsRemaining > 0);
   const empty          = preparedMeals.filter((m) => m.servingsRemaining === 0);
   const expiringSoon   = available.filter((m) => getFreshnessStatus(m) === 'expiring');
@@ -417,7 +425,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   });
 
   return (
-    <div>
+    <div ref={root}>
       <div className="flex items-start justify-between gap-4 mb-5">
         {/* Inventory at a glance: three stat tiles. Unscheduled jumps to that filter. */}
         <h2 className="sr-only">Meals ready</h2>
@@ -431,7 +439,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             const body = (
               <>
                 <span className={`block text-[28px] leading-none font-display font-extrabold tracking-tight tabular-nums ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted'}`}>
-                  {stat.value}
+                  <Rolling value={stat.value} />
                 </span>
                 <span className={`block mt-1.5 text-[11px] font-semibold uppercase tracking-normal min-[380px]:tracking-wider ${highlight ? 'text-white dark:text-brand-muted' : 'text-brand-muted/80'}`}>
                   {stat.label}
@@ -516,7 +524,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             </svg>
           </button>
           {filterMenuOpen && (
-            <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-lg border border-brand-muted/15 bg-brand-surface shadow-lg py-1">
+            <div className="m-fade absolute left-0 right-0 top-full mt-1 z-20 rounded-lg border border-brand-muted/15 bg-brand-surface shadow-lg py-1">
               {filterChips.map((chip) => {
                 const checked = chip.id === 'all' ? activeFilters.length === 0 : activeFilters.includes(chip.id);
                 return (
@@ -577,7 +585,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 viewMode={viewMode}
                 unassigned={unscheduled(meal)}
                 onSchedule={() => unscheduled(meal) > 0 && setSchedulingMeal(meal)}
-                onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
+                onRemove={(outcome) => remove(meal.id, outcome)}
                 confirmRemoveId={confirmRemoveId}
                 setConfirmRemoveId={setConfirmRemoveId}
               />
@@ -599,7 +607,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                   viewMode="card"
                   unassigned={unscheduled(meal)}
                   onSchedule={() => unscheduled(meal) > 0 && setSchedulingMeal(meal)}
-                  onRemove={(outcome) => { removePreparedMeal(meal.id, outcome); setConfirmRemoveId(null); }}
+                  onRemove={(outcome) => remove(meal.id, outcome)}
                   confirmRemoveId={confirmRemoveId}
                   setConfirmRemoveId={setConfirmRemoveId}
                 />
@@ -611,9 +619,9 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             <div className="mt-6">
               <p className="text-xs text-brand-muted/75 uppercase tracking-widest font-semibold mb-2">Used Up</p>
               {empty.map((meal) => (
-                <div key={meal.id} className="flex items-center justify-between py-2 px-3 bg-brand-surface/40 rounded-lg mb-1.5 opacity-50">
+                <div key={meal.id} data-row className="flex items-center justify-between py-2 px-3 bg-brand-surface/40 rounded-lg mb-1.5 opacity-50">
                   <p className="text-sm text-brand-muted">{meal.recipeName}</p>
-                  <button onClick={() => removePreparedMeal(meal.id)} className="text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
+                  <button onClick={() => remove(meal.id)} className="text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
                     Remove
                   </button>
                 </div>

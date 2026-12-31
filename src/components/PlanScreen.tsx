@@ -1,10 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { canUndoShopping, useAppStore } from '../store';
-import { useShoppingDone } from '../store/shoppingDone';
+import { useShoppingDone, type ShoppingDone } from '../store/shoppingDone';
 import { useBackClose } from '../hooks/back';
+import { carry, reflow, spotOf, useOnce, useSwitch } from '../hooks/motion';
+import { buzz } from '../motion/motion';
+import { GrowingSprout } from './FoodArt';
+import { Fold, Rolling, Sheet, Struck, Tick } from './Motion';
 import { searchRecipes } from '../utils/searchRecipes';
 import { PlanEntry, Recipe } from '../types';
 import { scaleQuantity } from '../utils/scale';
+import { doneLast } from '../utils/doneLast';
 import { categorizeIngredient, categorizeSlotLabel, CATEGORY_ORDER } from '../utils/categorize';
 
 
@@ -31,7 +36,7 @@ function getEntrySummary(entry: PlanEntry, recipe: Recipe): string {
 
 // ── Recipe picker modal ───────────────────────────────────────
 function RecipePicker({ onSelect, onClose, onNavigate }: {
-  onSelect: (id: string) => void;
+  onSelect: (recipe: Recipe, row: Element) => void;
   onClose: () => void;
   onNavigate: (tab: string) => void;
 }) {
@@ -40,8 +45,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
   const shown = searchRecipes(recipes, query);
   useBackClose(onClose);
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-brand-surface border border-brand-muted/15 rounded-xl w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <Sheet onClose={onClose}>
         <div className="px-5 py-4 border-b border-brand-muted/10 flex items-center justify-between">
           <h3 className="font-semibold text-brand-muted">Add to Plan</h3>
           <button onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
@@ -70,7 +74,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
             shown.map((r) => (
               <button
                 key={r.id}
-                onClick={() => { onSelect(r.id); onClose(); }}
+                onClick={(e) => { onSelect(r, e.currentTarget); onClose(); }}
                 className="w-full text-left px-3 py-3 rounded-lg border border-brand-muted/15 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors"
               >
                 <p className="text-sm font-medium text-brand-muted">{r.name}</p>
@@ -83,25 +87,23 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
             ))
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
 
 // ── Collapsible plan entry card ───────────────────────────────
-function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: Recipe; entryNumber: number }) {
+function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry; recipe: Recipe; entryNumber: number; onRemove: () => void }) {
   const collapsed = useAppStore((s) => !!s.collapsedEntries[entry.id]);
   const toggleCollapsed = useAppStore((s) => s.toggleEntryCollapsed);
   const toggleVariant = useAppStore((s) => s.togglePlanVariant);
   const toggleSlot = useAppStore((s) => s.togglePlanSlotOption);
-  const removeEntry = useAppStore((s) => s.removePlanEntry);
   const sameRecipeCount = useAppStore((s) => s.planEntries.filter((e) => e.recipeId === entry.recipeId).length);
   const updateServings = useAppStore((s) => s.updatePlanServings);
   const hasContent = recipe.type === 'composed' ? (recipe.slots?.length ?? 0) > 0 : recipe.variants.length > 0;
   const summary = getEntrySummary(entry, recipe);
 
   return (
-    <div className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
+    <div data-row data-slot={`plan-${entry.id}`} className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
       {/* Header — always visible */}
       <div className="flex items-center gap-3 px-4 py-3">
         <button
@@ -109,7 +111,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
           className={`flex-1 text-left min-w-0 ${!hasContent ? 'cursor-default' : ''}`}
         >
           <div className="flex items-center gap-2">
-            <p className="text-sm font-medium text-brand-muted">
+            <p data-land className="text-sm font-medium text-brand-muted">
               {recipe.name}{sameRecipeCount > 1 ? ` — Meal ${entryNumber}` : ''}
             </p>
             {hasContent && (
@@ -135,11 +137,11 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
           <span className="text-xs text-brand-muted/75 ml-0.5">meals</span>
         </div>
 
-        <button onClick={() => removeEntry(entry.id)} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
+        <button onClick={onRemove} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
       </div>
 
       {/* Body — only shown when there is content and not collapsed */}
-      {hasContent && !collapsed && (
+      <Fold open={hasContent && !collapsed}>
         <div className="border-t border-brand-muted/10 px-4 py-3 space-y-4">
           {recipe.type === 'composed' && recipe.slots ? (
             <>
@@ -194,7 +196,7 @@ function EntryCard({ entry, recipe, entryNumber }: { entry: PlanEntry; recipe: R
             </div>
           ) : null}
         </div>
-      )}
+      </Fold>
     </div>
   );
 }
@@ -229,9 +231,7 @@ function consolidateQuantities(quantities: string[]): string {
 function FinishAnyway({ missing, onFinish, onClose }: { missing: string[]; onFinish: () => void; onClose: () => void }) {
   useBackClose(onClose);
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="finish-title"
-        className="bg-brand-surface border border-brand-muted/15 rounded-xl w-full max-w-sm shadow-2xl p-5" onClick={(e) => e.stopPropagation()}>
+    <Sheet onClose={onClose} role="dialog" aria-modal="true" aria-labelledby="finish-title" className="p-5">
         <h3 id="finish-title" className="font-semibold text-brand-muted">
           {missing.length} item{missing.length !== 1 ? 's' : ''} not ticked
         </h3>
@@ -245,8 +245,7 @@ function FinishAnyway({ missing, onFinish, onClose }: { missing: string[]; onFin
           <button onClick={onFinish}
             className="flex-1 min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Finish anyway</button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -256,10 +255,18 @@ function ShoppingDoneCard({ onNavigate }: { onNavigate: (tab: string) => void })
   const clear = useShoppingDone((s) => s.clear);
   const undo = useAppStore((s) => s.undoFinishShopping);
   const setSubTab = useAppStore((s) => s.setPlanSubTab);
-  if (!done) return null;
+  // A new card for each finish, so each one plays its own.
+  return done && <DoneCard key={done.activityId} done={done} clear={clear} undo={undo} setSubTab={setSubTab} onNavigate={onNavigate} />;
+}
+
+function DoneCard({ done, clear, undo, setSubTab, onNavigate }: {
+  done: ShoppingDone; clear: () => void; undo: () => void; setSubTab: (tab: 'picks' | 'shopping') => void; onNavigate: (tab: string) => void;
+}) {
+  const moment = `shopped-${done.activityId}`;
+  const rise = useOnce(`${moment}-card`) ? 'm-rise' : '';
   const n = done.moved.length;
   if (n === 0) return (
-    <div role="status" className="mb-5 bg-brand-surface rounded-xl border border-brand-warm/40 p-4">
+    <div role="status" className={`${rise} mb-5 bg-brand-surface rounded-xl border border-brand-warm/40 p-4`}>
       <p className="text-base font-semibold text-brand-muted">Nothing moved to Prep yet</p>
       <p className="text-sm text-brand-muted/80 mt-1">Pick a variant or build first for {done.kept.join(', ')}.</p>
       <button onClick={() => { clear(); setSubTab('picks'); }}
@@ -267,9 +274,12 @@ function ShoppingDoneCard({ onNavigate }: { onNavigate: (tab: string) => void })
     </div>
   );
   return (
-    <div role="status" className="mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4">
-      <p className="text-base font-semibold text-brand-muted">{n} meal{n !== 1 ? 's' : ''} moved to Prep</p>
-      <p className="text-sm text-brand-muted/80 mt-1">{done.moved.map((m) => m.recipeName).join(', ')}. Mark {n !== 1 ? 'them' : 'it'} as prepped there once you've cooked.</p>
+    <div role="status" className={`${rise} mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4`}>
+      <div className="flex items-center gap-4">
+        <GrowingSprout moment={moment} />
+        <p className="text-base font-semibold text-brand-muted">{n} meal{n !== 1 ? 's' : ''} moved to Prep</p>
+      </div>
+      <p className="text-sm text-brand-muted/80 mt-3">{done.moved.map((m) => m.recipeName).join(', ')}. Mark {n !== 1 ? 'them' : 'it'} as prepped there once you've cooked.</p>
       {done.kept.length > 0 && (
         <p className="text-sm text-brand-muted/80 mt-1">Still in your plan: {done.kept.join(', ')}. Pick a variant or build first.</p>
       )}
@@ -280,6 +290,21 @@ function ShoppingDoneCard({ onNavigate }: { onNavigate: (tab: string) => void })
           className="px-5 min-h-[44px] rounded-lg border border-brand-muted/20 text-sm font-semibold text-brand-accent-text">Undo</button>
       </div>
     </div>
+  );
+}
+
+/** Its background stays solid, also under a mouse: it passes over other rows on its way down. */
+function ShopRow({ on, name, quantity, recipe, onToggle }: { on: boolean; name: string; quantity?: string; recipe?: string; onToggle: () => void }) {
+  return (
+    <button data-row role="checkbox" aria-checked={on} onClick={onToggle}
+      className="w-full flex items-center gap-3 px-4 py-3 text-left bg-brand-surface hover:shadow-[inset_0_0_0_99px_rgb(var(--brand-muted)/0.05)]">
+      <Tick on={on} />
+      <div className="flex-1 min-w-0">
+        <Struck on={on} className={`text-sm ${on ? 'text-brand-muted/75' : 'text-brand-muted'}`}>{name}</Struck>
+        {recipe && <span className="ml-2 text-xs text-brand-muted/75">{recipe}</span>}
+      </div>
+      {quantity && <span className="text-xs shrink-0 text-brand-muted/75">{quantity}</span>}
+    </button>
   );
 }
 
@@ -306,24 +331,32 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const chosen = shoppingChosen;
   const collapsedSections = shoppingCollapsed;
 
-  const grabbedRef = useRef(grabbed);
-  const chosenRef = useRef(chosen);
+  // Ticked rows go to the end of their section, and a finished section folds, once the ticking pauses.
+  // So a row never moves away from under a finger, or from the keyboard's focus.
+  const [settled, setSettled] = useState(shoppingGrabbed);
+  const settledSet = new Set(settled);
+  const list = useRef<HTMLDivElement>(null);
+  const pause = useRef<ReturnType<typeof setTimeout>>();
+  function settleSoon() {
+    clearTimeout(pause.current);
+    if (useAppStore.getState().shoppingGrabbed === settled) return;
+    pause.current = setTimeout(() => {
+      if (list.current?.querySelector(':focus-visible')) return; // again when it leaves, see onBlur
+      reflow(list.current, () => setSettled(useAppStore.getState().shoppingGrabbed));
+    }, 700);
+  }
+  useEffect(settleSoon, [shoppingGrabbed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(pause.current), []);
+  const planSubTab = useAppStore((s) => s.planSubTab);
+
   // Tracks sections the user manually expanded after completion — exempt from auto-collapse
   const userExpandedRef = useRef<Set<string>>(new Set());
-  grabbedRef.current = grabbed;
-  chosenRef.current = chosen;
 
-  function toggleGrabbed(key: string) {
-    const next = new Set(shoppingGrabbed);
-    next.has(key) ? next.delete(key) : next.add(key);
-    setShoppingGrabbed([...next]);
-  }
-
-  function toggleMergedGrabbed(keys: string[]) {
-    const next = new Set(shoppingGrabbed);
+  function toggleGrabbed(keys: string[]) {
+    const next = new Set(useAppStore.getState().shoppingGrabbed);
     const allIn = keys.every((k) => next.has(k));
     if (allIn) { keys.forEach((k) => next.delete(k)); }
-    else { keys.forEach((k) => next.add(k)); }
+    else { keys.forEach((k) => next.add(k)); buzz('tick'); }
     setShoppingGrabbed([...next]);
   }
 
@@ -348,6 +381,12 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
     | { kind: 'merged'; mergedKeys: string[]; name: string; quantity?: string; sources: string[] }
     | { kind: 'group';  groupKey: string; label: string; options: string[] }
     | { kind: 'header'; key: string; label: string };
+
+  function itemDone(item: ShoppingItem, ticked = grabbed) {
+    if (item.kind === 'single') return ticked.has(item.key);
+    if (item.kind === 'merged') return item.mergedKeys.every((k) => ticked.has(k));
+    return item.kind === 'group' && !!chosen[item.groupKey];
+  }
 
   type Section = { title: string; items: ShoppingItem[] };
   const sections: Section[] = [];
@@ -467,18 +506,15 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
 
   const displaySections = sortMode === 'category' ? categorySections : sections;
 
-  // Auto-collapse sections when all items are complete
+  // Auto-collapse sections when all items are complete. The list is in the page twice (phone and desktop); only the one in sight decides.
   useEffect(() => {
+    if (!list.current?.offsetParent) return;
     setCollapsedSections((prev) => {
       let changed = false;
       const next = { ...prev };
       for (const section of displaySections) {
         const checkableItems = section.items.filter(i => i.kind !== 'header');
-        const allDone = checkableItems.length > 0 && checkableItems.every((item) => {
-          if (item.kind === 'single') return grabbedRef.current.has(item.key);
-          if (item.kind === 'merged') return (item as { mergedKeys: string[] }).mergedKeys.every((k) => grabbedRef.current.has(k));
-          return !!(chosenRef.current as Record<string, string>)[(item as { groupKey: string }).groupKey];
-        });
+        const allDone = checkableItems.length > 0 && checkableItems.every((item) => itemDone(item, settledSet));
         if (allDone && !next[section.title] && !userExpandedRef.current.has(section.title)) {
           next[section.title] = true;
           changed = true;
@@ -486,7 +522,7 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
       }
       return changed ? next : prev;
     });
-  }, [grabbed, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settled, chosen, sortMode, planEntries, planSubTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleSection(title: string) {
     setCollapsedSections((prev) => {
@@ -504,24 +540,16 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
 
   const totalItems = displaySections.reduce((n, s) => n + s.items.filter(i => i.kind !== 'header').length, 0);
   const checkedItems = displaySections.reduce((n, s) =>
-    n + s.items.filter(i => i.kind !== 'header').filter((item) => {
-      if (item.kind === 'single') return grabbed.has(item.key);
-      if (item.kind === 'merged') return (item as { mergedKeys: string[] }).mergedKeys.every((k) => grabbed.has(k));
-      return !!(chosen as Record<string, string>)[(item as { groupKey: string }).groupKey];
-    }).length, 0);
+    n + s.items.filter(i => i.kind !== 'header').filter((item) => itemDone(item)).length, 0);
   const allChecked = totalItems > 0 && checkedItems === totalItems;
 
-  const itemDone = (item: ShoppingItem) => {
-    if (item.kind === 'single') return grabbed.has(item.key);
-    if (item.kind === 'merged') return item.mergedKeys.every((k) => grabbed.has(k));
-    return item.kind === 'group' && !!chosen[item.groupKey];
-  };
   const missing = displaySections.flatMap((s) => s.items).flatMap((item) =>
     item.kind === 'header' || itemDone(item) ? [] : [item.kind === 'group' ? item.label : item.name]);
 
   function finish() {
     setConfirming(false);
     finishShopping();
+    buzz(useShoppingDone.getState().done?.moved.length ? 'success' : 'error');
     window.scrollTo(0, 0);
   }
 
@@ -562,11 +590,11 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div ref={list} onBlur={settleSoon} className="space-y-3">
         {displaySections.map((section) => {
           const isCollapsed = !!collapsedSections[section.title];
           const checkable = section.items.filter(i => i.kind !== 'header');
-          const sectionDone = checkable.length > 0 && checkable.every(itemDone);
+          const sectionDone = checkable.length > 0 && checkable.every((item) => itemDone(item));
           return (
           <div key={section.title}>
             {/* Section header — always visible, clickable */}
@@ -582,9 +610,9 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
               </span>
             </button>
 
-            {!isCollapsed && (
+            <Fold open={!isCollapsed}>
             <div className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden divide-y divide-brand-muted/10">
-              {section.items.map((item) => {
+              {doneLast(section.items, (i) => itemDone(i, settledSet), (i) => i.kind === 'header').map((item) => {
                 const recipeLabel = sortMode === 'category' ? (item as { recipeLabel?: string }).recipeLabel : undefined;
                 // Variant section header — non-interactive label
                 if (item.kind === 'header') {
@@ -595,65 +623,11 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
                   );
                 }
 
-                if (item.kind === 'single') {
-                  const isGrabbed = grabbed.has(item.key);
+                if (item.kind !== 'group') {
+                  const keys = item.kind === 'single' ? [item.key] : item.mergedKeys;
                   return (
-                    <button
-                      key={item.key}
-                      role="checkbox"
-                      aria-checked={isGrabbed}
-                      onClick={() => toggleGrabbed(item.key)}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-brand-muted/5 transition-colors"
-                    >
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                        isGrabbed ? 'bg-brand-accent border-brand-accent' : 'border-brand-muted/60'
-                      }`}>
-                        {isGrabbed && <span aria-hidden="true" className="text-white text-xs font-bold">✓</span>}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className={`text-sm transition-colors ${isGrabbed ? 'text-brand-muted/75 line-through' : 'text-brand-muted'}`}>
-                          {item.name}
-                        </span>
-                        {recipeLabel && (
-                          <span className="ml-2 text-xs text-brand-muted/75">{recipeLabel}</span>
-                        )}
-                      </div>
-                      {item.quantity && (
-                        <span className={`text-xs shrink-0 text-brand-muted/75`}>
-                          {item.quantity}
-                        </span>
-                      )}
-                    </button>
-                  );
-                }
-
-                if (item.kind === 'merged') {
-                  const mItem = item as { kind: 'merged'; mergedKeys: string[]; name: string; quantity?: string; sources: string[] };
-                  const allGrabbed = mItem.mergedKeys.every((k) => grabbed.has(k));
-                  return (
-                    <button
-                      key={mItem.mergedKeys.join('::')}
-                      role="checkbox"
-                      aria-checked={allGrabbed}
-                      onClick={() => toggleMergedGrabbed(mItem.mergedKeys)}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-brand-muted/5 transition-colors"
-                    >
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                        allGrabbed ? 'bg-brand-accent border-brand-accent' : 'border-brand-muted/60'
-                      }`}>
-                        {allGrabbed && <span aria-hidden="true" className="text-white text-xs font-bold">✓</span>}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className={`text-sm transition-colors ${allGrabbed ? 'text-brand-muted/75 line-through' : 'text-brand-muted'}`}>
-                          {mItem.name}
-                        </span>
-                      </div>
-                      {mItem.quantity && (
-                        <span className={`text-xs shrink-0 text-brand-muted/75`}>
-                          {mItem.quantity}
-                        </span>
-                      )}
-                    </button>
+                    <ShopRow key={keys.join('::')} on={itemDone(item)} name={item.name} quantity={item.quantity}
+                      recipe={item.kind === 'single' ? recipeLabel : undefined} onToggle={() => toggleGrabbed(keys)} />
                   );
                 }
 
@@ -696,7 +670,7 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
                 );
               })}
             </div>
-            )}
+            </Fold>
           </div>
           );
         })}
@@ -732,6 +706,9 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
   const [showPicker, setShowPicker] = useState(false);
   const planEntries = useAppStore((s) => s.planEntries);
   const addPlanEntry = useAppStore((s) => s.addPlanEntry);
+  const removePlanEntry = useAppStore((s) => s.removePlanEntry);
+  const planList = useRef<HTMLDivElement>(null);
+  const subTabFade = useSwitch(subTab) && 'm-fade'; // no scaling: Finish Shopping is fixed to the screen
   const recipes = useAppStore((s) => s.recipes);
 
   const totalShoppingItems = planEntries.reduce((total, entry) => {
@@ -758,8 +735,8 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
       {planEntries.length > 0 && (() => {
         const totalMeals = planEntries.reduce((sum, e) => sum + e.servings, 0);
         return (
-          <div className="flex items-center justify-between mb-4 px-3 py-2.5 bg-brand-surface rounded-lg border border-brand-muted/15">
-            <p className="text-sm font-medium text-brand-muted">{totalMeals} meals planned</p>
+          <div data-plan-total data-land="icon" className="flex items-center justify-between mb-4 px-3 py-2.5 bg-brand-surface rounded-lg border border-brand-muted/15">
+            <p className="text-sm font-medium text-brand-muted"><Rolling value={totalMeals} /> meals planned</p>
             <p className="text-xs text-brand-muted/75">{planEntries.length} recipe{planEntries.length !== 1 ? 's' : ''}</p>
           </div>
         );
@@ -801,7 +778,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
         </div>
       )}
 
-      <div className="space-y-3">
+      <div ref={planList} className="space-y-3">
         {planEntries.map((entry) => {
           const recipe = recipes.find((r) => r.id === entry.recipeId);
           if (!recipe) return null;
@@ -811,6 +788,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
               entry={entry}
               recipe={recipe}
               entryNumber={entryNumberMap[entry.id]}
+              onRemove={() => reflow(planList.current, () => removePlanEntry(entry.id))}
             />
           );
         })}
@@ -850,11 +828,11 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
         {/* On mobile: show picks or shopping per subTab. On desktop: always show plan entries */}
         <div className="lg:block">
           {/* Desktop always shows plan; mobile shows plan only when subTab === 'picks' */}
-          <div className={subTab === 'picks' ? 'block' : 'hidden lg:block'}>
+          <div className={subTab === 'picks' ? `block ${subTabFade}` : 'hidden lg:block'}>
             {planContent}
           </div>
           {/* Mobile-only shopping tab */}
-          <div className={subTab === 'shopping' ? 'block lg:hidden' : 'hidden'}>
+          <div className={subTab === 'shopping' ? `block lg:hidden ${subTabFade}` : 'hidden'}>
             <ShoppingTab onNavigate={onNavigate} />
           </div>
         </div>
@@ -877,7 +855,13 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
 
       {showPicker && (
         <RecipePicker
-          onSelect={(id) => addPlanEntry(id)}
+          onSelect={(recipe, row) => {
+            const from = spotOf(row);
+            addPlanEntry(recipe.id);
+            buzz('tick');
+            const added = useAppStore.getState().planEntries.slice(-1)[0];
+            carry(recipe.name, from, [`[data-slot="plan-${added.id}"] [data-land]`, '[data-plan-total]']);
+          }}
           onClose={() => setShowPicker(false)}
           onNavigate={onNavigate}
         />

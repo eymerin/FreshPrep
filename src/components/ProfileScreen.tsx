@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import { useBackClose } from '../hooks/back';
+import { useLeaving, useStep } from '../hooks/motion';
 import type { CoachAction } from '../analytics/coach';
 import InsightsContent from './InsightsContent';
 import { PAGE_TITLES, SettingsDetail, SettingsList, type SettingsPage } from './SettingsPages';
@@ -76,6 +77,8 @@ export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClo
     setStack((s) => s.slice(0, -1));
   }
   const nested = stack.length > 1;
+  const slide = useStep(stack.length);
+  useLeaving(root, !pageMode); // on phones it covers the app, and slides away
   useBackClose(onClose, !pageMode);
   useBackClose(back, nested);
 
@@ -131,7 +134,7 @@ export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClo
                   <button onClick={back} aria-label="Back" className="lg:hidden w-12 h-12 -ml-3 flex items-center justify-center text-brand-accent-text"><BackIcon /></button>
                   <h3 ref={detailTitle} tabIndex={-1} className="text-lg font-semibold text-brand-muted focus:outline-none">{TITLES[view]}</h3>
                 </div>
-                {detail}
+                <div key={view} className="m-tab">{detail}</div>
               </>
             ) : insights}
           </div>
@@ -141,13 +144,13 @@ export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClo
   }
 
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-labelledby="profile-title" className="fixed inset-0 bg-brand-bg z-50 flex flex-col">
+    <div ref={root} role="dialog" aria-modal="true" aria-labelledby="profile-title" data-leave="back" className="m-deeper fixed inset-0 bg-brand-bg z-50 flex flex-col">
       <div className="flex items-center gap-1 pl-1 pr-4 py-2 bg-brand-accent dark:bg-brand-raised border-b border-brand-muted/15 shrink-0">
         <button onClick={nested ? back : onClose} aria-label="Back" className="w-12 h-12 flex items-center justify-center text-white shrink-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"><BackIcon /></button>
         <h2 id="profile-title" ref={title} tabIndex={-1} className="text-xl font-bold text-white truncate focus:outline-none">{TITLES[view]}</h2>
       </div>
-      <div ref={scroller} className="flex-1 overflow-y-auto overscroll-none">
-        <div className="max-w-2xl mx-auto px-4 pt-4 pb-10 min-[380px]:px-6 min-[380px]:pt-6">
+      <div ref={scroller} className="flex-1 overflow-y-auto overflow-x-hidden overscroll-none">
+        <div key={view} className={`${slide} max-w-2xl mx-auto px-4 pt-4 pb-10 min-[380px]:px-6 min-[380px]:pt-6`}>
           {view === 'profile' && (
             <div className="space-y-6">
               <Identity />

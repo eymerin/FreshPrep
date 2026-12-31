@@ -8,6 +8,7 @@ import { useActivityTracking } from './analytics/useActivityTracking';
 import { useHubAutoSync } from './integrations/hub/connection';
 import { onHubItem } from './integrations/hub/contracts/client.ts';
 import { useShownMeal } from './hooks/useShownMeal';
+import { useSwitch } from './hooks/motion';
 import Layout from './components/Layout';
 import PlanScreen from './components/PlanScreen';
 import PrepScreen from './components/PrepScreen';
@@ -40,6 +41,10 @@ export default function App() {
   }), []);
   useShownMeal(meal);
 
+  // Plan has a button fixed to the screen, which only a plain fade leaves in place.
+  const tabFade = useSwitch(activeTab);
+  const fade = tabFade && activeTab === 'plan' ? 'm-fade' : tabFade;
+
   if (!onboardingComplete) {
     return <OnboardingScreen />;
   }
@@ -48,14 +53,16 @@ export default function App() {
 
   return (
     <Layout activeTab={activeTab} onTabChange={setActiveTab}>
-      {activeTab === 'plan'     && <PlanScreen onNavigate={navigate} />}
-      {activeTab === 'prep'     && <PrepScreen onNavigate={navigate} />}
-      {activeTab === 'schedule' && <ScheduleScreen key={meal?.at} onNavigate={navigate} />}
-      {activeTab === 'meals'    && <MealsScreen onNavigate={navigate} />}
-      {activeTab === 'recipes'  && <RecipesScreen />}
-      {activeTab === 'profile'  && (
-        <ProfileScreen onClose={() => setActiveTab('schedule')} pageMode onNavigate={navigate} />
-      )}
+      <div key={activeTab} className={fade}>
+        {activeTab === 'plan'     && <PlanScreen onNavigate={navigate} />}
+        {activeTab === 'prep'     && <PrepScreen onNavigate={navigate} />}
+        {activeTab === 'schedule' && <ScheduleScreen key={meal?.at} onNavigate={navigate} />}
+        {activeTab === 'meals'    && <MealsScreen onNavigate={navigate} />}
+        {activeTab === 'recipes'  && <RecipesScreen />}
+        {activeTab === 'profile'  && (
+          <ProfileScreen onClose={() => setActiveTab('schedule')} pageMode onNavigate={navigate} />
+        )}
+      </div>
     </Layout>
   );
 }

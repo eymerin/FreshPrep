@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAppStore } from '../store';
 import { useBackClose } from '../hooks/back';
+import { Leaving } from './Motion';
 
 function timeAgo(ts: number): string {
   const mins = Math.floor((Date.now() - ts) / 60_000);
@@ -20,38 +21,27 @@ export default function NotificationCenter({ onClose, onNavigate }: {
   const markAllRead        = useAppStore(s => s.markAllNotificationsRead);
   const clearNotifications = useAppStore(s => s.clearNotifications);
 
-  // Drive the slide-in animation
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    // Defer one frame so the transition fires
-    const t = requestAnimationFrame(() => setVisible(true));
-    return () => cancelAnimationFrame(t);
-  }, []);
-
   // Lock body scroll
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
   }, []);
 
-  function handleClose() {
-    setVisible(false);
-    setTimeout(onClose, 280); // wait for slide-out
-  }
-  useBackClose(handleClose);
+  useBackClose(onClose);
 
   return (
-    <div className="fixed inset-0 z-50 flex">
+    <Leaving leave="fade" className="m-fade fixed inset-0 z-50 flex bg-black/50">
       {/* Sidebar */}
       <div
-        className={`relative flex flex-col w-80 max-w-[85vw] h-full bg-brand-surface shadow-2xl transition-transform duration-[280ms] ease-in-out ${visible ? 'translate-x-0' : '-translate-x-full'}`}
+        data-leave="left"
+        className="from-left relative flex flex-col w-80 max-w-[85vw] h-full bg-brand-surface shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-brand-raised border-b border-brand-muted/15 shrink-0">
           <h2 className="text-base font-semibold text-brand-muted">Alerts</h2>
           <button
-            onClick={handleClose}
+            onClick={onClose}
             className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg text-brand-muted/75 hover:text-brand-muted hover:bg-brand-muted/10 transition-colors"
             aria-label="Close"
           >
@@ -92,9 +82,9 @@ export default function NotificationCenter({ onClose, onNavigate }: {
                   key={n.id}
                   onClick={() => {
                     markRead(n.id);
-                    if (n.type === 'expiry')    { handleClose(); onNavigate('meals'); }
-                    if (n.type === 'inventory') { handleClose(); onNavigate('plan'); }
-                    if (n.type === 'recipes')   { handleClose(); onNavigate('recipes'); }
+                    if (n.type === 'expiry')    { onClose(); onNavigate('meals'); }
+                    if (n.type === 'inventory') { onClose(); onNavigate('plan'); }
+                    if (n.type === 'recipes')   { onClose(); onNavigate('recipes'); }
                   }}
                   className={`w-full text-left px-5 py-4 hover:bg-brand-raised/30 transition-colors ${n.read ? 'opacity-45' : ''}`}
                 >
@@ -125,9 +115,9 @@ export default function NotificationCenter({ onClose, onNavigate }: {
 
       {/* Backdrop — tap to close */}
       <div
-        className={`flex-1 bg-black/50 transition-opacity duration-[280ms] ${visible ? 'opacity-100' : 'opacity-0'}`}
-        onClick={handleClose}
+        className="flex-1"
+        onClick={onClose}
       />
-    </div>
+    </Leaving>
   );
 }
