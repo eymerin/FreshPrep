@@ -7,6 +7,7 @@ import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
 import { computeRecipeNutrientsPerServing, servesOf } from '../utils/nutrition';
 import { cleanRecipeDetails } from '../utils/recipeDetails';
 import { track, trackDaily, useActivityStore, BatchOutcome, EatSource } from '../analytics/activity';
+import { widgetEntryId } from '../integrations/hub/events';
 import { useEatUndo, type EatUndo } from './eatUndo';
 import { offerUndo } from './undo';
 import { useShoppingDone, type ShoppingDone } from './shoppingDone';
@@ -688,7 +689,7 @@ export const useAppStore = create<AppState>()(
       date: slot.date,
       mealTime: slot.mealTime,
       source,
-    }, eatenAt);
+    }, eatenAt, source === 'widget' ? widgetEntryId(id) : undefined);
     if (source === 'widget') trackDaily({ k: 'feature_used', feature: 'widget' });
     set((s) => ({
       preparedMeals: s.preparedMeals.map((m) =>

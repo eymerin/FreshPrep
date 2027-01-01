@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useActivityStore } from '../analytics/activity';
+import { queueHubEvents } from '../integrations/hub';
+import { createOutbox, createRevisions, eventId } from '../integrations/hub/contracts/index.ts';
+import { widgetTaps } from '../integrations/hub/events';
 import { useAppStore } from '../store';
 import type { WidgetPending } from '../plugins/widgetPlugin';
 import { createWidgetSender } from './sender';
@@ -108,5 +111,35 @@ describe('createWidgetSender', () => {
     await Promise.resolve();
     send(data, '[]');
     expect(plugin.updateWidgetData).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('what the phone already sent for a tap', () => {
+  const keep = (data = new Map<string, string>()) => ({ getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is what the app makes when it catches up, so the Hub keeps one of each', async () => {
+    vi.stubGlobal('localStorage', keep());
+    const today = '2026-12-30';
+    useAppStore.setState({
+      scheduledMeals: [{ id: 's2', date: today, mealTime: 'lunch', preparedMealId: 'b1' }, { id: 's3', date: today, mealTime: 'dinner', preparedMealId: 'b1' }],
+    });
+    const outbox = createOutbox(localStorage, 'box');
+    queueHubEvents(outbox);
+    outbox.ack(outbox.pending(99).map((e) => e.id));
+
+    const tapsNow = () => widgetTaps(useAppStore.getState(), new Date(), createRevisions(localStorage, 'freshprep-hub-revisions'));
+    const { taps, lists } = tapsNow();
+    const [first, second] = [Date.now() + 60_000, Date.now() + 120_000];
+    expect(taps.s3.list).toEqual({ record: `plan:${today}`, index: 1 });
+    expect(lists![`plan:${today}`].n).toBeLessThan(first);
+
+    vi.setSystemTime(second + 60_000);
+    await applyWidgetInteractions(widget({ pendingEaten: { s3: second, s2: first } }));
+    queueHubEvents(outbox);
+    const ids = outbox.pending(99).map((e) => e.id);
+    // The plan after each tap: the phone made both, and the app only needs the last.
+    expect(new Set(ids)).toEqual(new Set([taps.s2.event.id, taps.s3.event.id, eventId('freshprep', 'meals.planned', `plan:${today}#${second}`)]));
+    expect(tapsNow().taps).toEqual({});
   });
 });

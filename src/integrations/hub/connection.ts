@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useAppStore } from '../../store';
+import { useEatUndo } from '../../store/eatUndo';
 import { createAutoSync, type Outcome, type Want } from './autoSync';
 import { capacitorHubLink, createHubClient, HubError, hubSessionKey, vaultStorage, type HubClient, type IncomingHandoff, type ReceiveResult, type UndoRequest } from './contracts/client.ts';
 import { hubOutbox, queueHubEvents, watchHubStores } from './index';
@@ -189,7 +190,12 @@ export const tryHubAgain = () => autoSync.tryNow();
 
 /** Keeps FreshPrep and the Hub in step while connected (see autoSync.ts for when). Returns how to stop. */
 export function startHubAutoSync(): () => void {
-  const onVisibility = () => (document.visibilityState === 'visible' ? autoSync.shown() : autoSync.hidden());
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') return autoSync.shown();
+    // Leaving settles a "Marked eaten": if the app is closed now, nothing here runs again to send it.
+    useEatUndo.getState().setOffer(null);
+    autoSync.hidden();
+  };
   const unwatch = watchHubStores(autoSync.changed);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('online', autoSync.online);

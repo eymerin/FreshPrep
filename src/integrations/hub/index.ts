@@ -7,19 +7,29 @@
 //
 // App code never calls the Hub directly; it only goes through this folder. Only
 // connection.ts touches the network (sign-in, sync, receiving recipes, all opt-in),
-// and receive.ts turns incoming recipes into FreshPrep recipes.
+// and receive.ts turns incoming recipes into FreshPrep recipes. On Android the phone also keeps a copy
+// of the outbox and sends it once the app is closed (HubSendPlugin.java), only while connected.
 
 import { useActivityStore } from '../../analytics/activity';
 import { useAppStore } from '../../store';
 import { useEatUndo } from '../../store/eatUndo';
+import { phoneCopy, savePhoneTaps } from './contracts/client.ts';
 import { createOutbox, createRevisions, type KeyValueStore, type Outbox } from './contracts/index.ts';
-import { buildFreshPrepEvents } from './events';
+import { buildFreshPrepEvents, notePlanAfterTap, widgetTaps } from './events';
 
 export const OUTBOX_KEY = 'freshprep-hub-outbox';
 export const REVISIONS_KEY = 'freshprep-hub-revisions';
 
 export function hubOutbox(store: KeyValueStore = localStorage): Outbox {
-  return createOutbox(store, OUTBOX_KEY);
+  return createOutbox(store, OUTBOX_KEY, { copy: phoneCopy });
+}
+
+/** What the events are made from, with a meal whose "Marked eaten" can still be undone left as not eaten. */
+function snapshot() {
+  const { offer } = useEatUndo.getState();
+  const { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, ...app } = useAppStore.getState();
+  const eatenScheduledIds = app.eatenScheduledIds.filter((id) => id !== offer?.scheduledId);
+  return { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, eatenScheduledIds };
 }
 
 /**
@@ -35,10 +45,22 @@ export function hubOutbox(store: KeyValueStore = localStorage): Outbox {
 export function queueHubEvents(outbox: Outbox = hubOutbox(), now: Date = new Date(), revisions: KeyValueStore = localStorage): number {
   const { offer } = useEatUndo.getState();
   const events = useActivityStore.getState().events.filter((e) => e.id !== offer?.activityId);
-  const { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, ...app } = useAppStore.getState();
-  const eatenScheduledIds = app.eatenScheduledIds.filter((id) => id !== offer?.scheduledId);
-  const snap = { recipes, preparedMeals, userPrefs, nutritionGoals, scheduledMeals, eatenScheduledIds };
-  return outbox.enqueue(buildFreshPrepEvents(events, snap, now, createRevisions(revisions, REVISIONS_KEY)));
+  const snap = snapshot();
+  const revise = createRevisions(revisions, REVISIONS_KEY);
+  const added = outbox.enqueue(buildFreshPrepEvents(events, snap, now, revise));
+  savePhoneTaps(widgetTaps(snap, now, revise));
+  return added;
+}
+
+/** A meal was marked eaten on the widget at `at`, and the app has just caught up with it. */
+export function noteWidgetMeal(scheduledId: string, at: number, revisions: KeyValueStore = localStorage): void {
+  const snap = snapshot();
+  const date = snap.scheduledMeals.find((s) => s.id === scheduledId)?.date;
+  try {
+    if (date) notePlanAfterTap(snap, date, at, createRevisions(revisions, REVISIONS_KEY));
+  } catch {
+    // Storage is full. The Hub gets the same plan twice, and nothing counts it twice.
+  }
 }
 
 type AppState = ReturnType<typeof useAppStore.getState>;
