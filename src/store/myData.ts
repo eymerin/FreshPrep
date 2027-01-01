@@ -9,9 +9,9 @@ import { create } from 'zustand';
 import { useAppStore } from '.';
 import { useActivityStore } from '../analytics/activity';
 import { SEED_RECIPES } from '../data/seed';
-import { hubSessionKey, vaultStorage } from '../integrations/hub/contracts/client.ts';
-import { disconnectFromHub, hubConfigured, useHubStore } from '../integrations/hub/connection';
-import { OUTBOX_KEY } from '../integrations/hub';
+import { hubSessionKey, stopPhone, vaultStorage } from '../integrations/hub/contracts/client.ts';
+import { disconnectFromHub, hubClient, hubConfigured, useHubStore } from '../integrations/hub/connection';
+import { hubOutbox, OUTBOX_KEY } from '../integrations/hub';
 import { activityOf, buildBackup, dataOf, MAX_FILE_BYTES, PROBLEMS, readBackup, type Backup, type BackupActivity, type BackupData } from '../utils/backup';
 import { useEatUndo } from './eatUndo';
 import { useShoppingDone } from './shoppingDone';
@@ -119,6 +119,7 @@ export function undoLoad(): boolean {
   const now = parse(localStorage.getItem(OUTBOX_KEY));
   const had = new Set((parse(before.queue).queue ?? []).map((e) => e.id));
   if (now.queue?.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify({ ...now, queue: now.queue.filter((e) => had.has(e.id)) }));
+  if (hubConfigured) hubClient().copyToPhone(hubOutbox());
   useImportUndo.setState({ before: null, loaded: '' });
   return true;
 }
@@ -153,6 +154,7 @@ export async function eraseEverything(restart: () => void = () => location.reloa
   useAppStore.setState(useAppStore.getInitialState(), true);
 
   vaultStorage(localStorage, [SESSION]).removeItem(SESSION);
+  stopPhone();
   const ours = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
     .filter((key) => (key.startsWith('freshprep') || key.startsWith(SESSION)) && key !== HUB_OFF);
   for (const key of ours) localStorage.removeItem(key);

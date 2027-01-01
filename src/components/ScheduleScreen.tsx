@@ -6,6 +6,7 @@ import { freshnessMessage } from '../utils/freshness';
 import { useBackClose } from '../hooks/back';
 import ExpiredWarning from './ExpiredWarning';
 import FirstTip from './FirstTip';
+import ServingNutrition from './ServingNutrition';
 import { EatenMark } from './FoodArt';
 import { Sheet, Struck } from './Motion';
 import { carry, spotOf, useStep, useSwitch } from '../hooks/motion';
@@ -100,6 +101,7 @@ function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: Meal
               <p className="text-xs text-brand-muted/75 mt-0.5">
                 {unscheduledServings(meal, scheduledMeals, eatenScheduledIds)} unscheduled
               </p>
+              <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
             </button>
           ))}
         </div>
@@ -161,6 +163,7 @@ function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onCl
                 <p className="text-xs text-brand-muted/75 mt-1">
                   {meal.storage === 'refrigerated' ? 'Fridge' : 'Frozen'} · {meal.servingsRemaining} serving{meal.servingsRemaining !== 1 ? 's' : ''}
                 </p>
+                <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
               </button>
             );
           })}

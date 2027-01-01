@@ -4,6 +4,7 @@ import { PreparedMeal, MealTime } from '../types';
 import { unscheduledServings } from '../utils/servings';
 import { useBackClose } from '../hooks/back';
 import ExpiredWarning from './ExpiredWarning';
+import ServingNutrition from './ServingNutrition';
 import { Rolling, Sheet } from './Motion';
 import { carry, reflow, spotOf } from '../hooks/motion';
 import { buzz } from '../motion/motion';
@@ -64,6 +65,7 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
             <p className="text-xs text-brand-muted/75 mt-0.5 truncate max-w-[220px]">
               {meal.recipeName}{meal.variantName && meal.variantName !== meal.recipeName ? ` · ${meal.variantName}` : ''}
             </p>
+            <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
           </div>
           <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none ml-3 shrink-0">×</button>
         </div>
@@ -155,7 +157,7 @@ function MealCard({
         </div>
         {/* Macros — 4 columns */}
         {n ? (
-          <div className="flex gap-5 shrink-0" style={{ width: '38%' }}>
+          <div className="flex gap-5 shrink-0" style={{ width: '38%' }} aria-label="Per serving" title="Per serving">
             {[
               { val: Math.round(n.calories), label: 'cal' },
               { val: Math.round(n.protein),  label: 'protein' },
@@ -260,7 +262,8 @@ function MealCard({
       </div>
 
       {/* 4. Macros mini — border-top, 4 stacked value/label columns */}
-      <div className="flex gap-[12px] pt-[10px] border-t border-brand-muted/[0.08] text-[11px] text-brand-muted/75">
+      <div className="flex items-center gap-[12px] pt-[10px] border-t border-brand-muted/[0.08] text-[11px] text-brand-muted/75">
+        {meal.nutrientsPerServing && <span className="leading-tight">Per<br />serving</span>}
         {meal.nutrientsPerServing ? (
           [
             { val: Math.round(meal.nutrientsPerServing.calories), label: 'cal' },

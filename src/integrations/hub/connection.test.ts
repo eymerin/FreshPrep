@@ -103,13 +103,20 @@ describe('while connected', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
-  it('sends a meal marked eaten once it can no longer be undone, even from the background', async () => {
+  it('sends a meal marked eaten once it can no longer be undone', async () => {
     useAppStore.getState().eatScheduledMeal('s1');
-    turn('hidden');
     await pass(DEBOUNCE_MS);
     expect(calls).toEqual([]);
     useEatUndo.getState().setOffer(null);
+    await pass(DEBOUNCE_MS);
+    expect(calls.flatMap((c) => c.body.events ?? []).map((e) => e.type)).toContain('meal.eaten');
+  });
+
+  it('leaving the app settles a meal marked eaten, and sends it', async () => {
+    useAppStore.getState().eatScheduledMeal('s1');
+    turn('hidden');
     await pass(0);
+    expect(useEatUndo.getState().offer).toBeNull();
     expect(calls.flatMap((c) => c.body.events ?? []).map((e) => e.type)).toContain('meal.eaten');
   });
 

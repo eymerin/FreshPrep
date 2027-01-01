@@ -14,6 +14,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -44,8 +45,12 @@ public class HubVaultPlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= 23) getBridge().getWebView().addJavascriptInterface(new Vault(getContext()), "HubVault");
     }
 
-    /** Its methods never throw: the page falls back to its own storage when they say no. */
+    /**
+     * Its methods never throw: the page falls back to its own storage when they say no. The page and
+     * the background send (HubSendJob.java) each have one, so they take turns on the class, not the object.
+     */
     static class Vault {
+        private static final AtomicInteger CHANGES = new AtomicInteger();
         private final SharedPreferences prefs;
 
         Vault(Context ctx) {
@@ -54,7 +59,13 @@ public class HubVaultPlugin extends Plugin {
 
         /** Null when there's nothing, or it can't be opened (its key is gone, or the phone said no). */
         @JavascriptInterface
-        public synchronized String get(String name) {
+        public String get(String name) {
+            synchronized (Vault.class) {
+                return open(name);
+            }
+        }
+
+        private String open(String name) {
             String saved = prefs.getString(name, null);
             if (saved == null) return null;
             try {
@@ -71,7 +82,13 @@ public class HubVaultPlugin extends Plugin {
 
         /** True once it's on disk: a renewed sign-in replaces one that no longer works. */
         @JavascriptInterface
-        public synchronized boolean set(String name, String value) {
+        public boolean set(String name, String value) {
+            synchronized (Vault.class) {
+                return save(name, value);
+            }
+        }
+
+        private boolean save(String name, String value) {
             try {
                 Cipher c = Cipher.getInstance(CIPHER);
                 c.init(Cipher.ENCRYPT_MODE, key());
@@ -82,7 +99,9 @@ public class HubVaultPlugin extends Plugin {
                 byte[] all = new byte[IV_BYTES + body.length];
                 System.arraycopy(iv, 0, all, 0, IV_BYTES);
                 System.arraycopy(body, 0, all, IV_BYTES, body.length);
-                return prefs.edit().putString(name, Base64.encodeToString(all, Base64.NO_WRAP)).commit();
+                if (!prefs.edit().putString(name, Base64.encodeToString(all, Base64.NO_WRAP)).commit()) return false;
+                CHANGES.incrementAndGet();
+                return true;
             } catch (Exception e) {
                 Log.w("HubVault", "Couldn't save a sign-in: " + e.getClass().getSimpleName());
                 return false;
@@ -90,8 +109,29 @@ public class HubVaultPlugin extends Plugin {
         }
 
         @JavascriptInterface
-        public synchronized boolean remove(String name) {
-            return prefs.edit().remove(name).commit();
+        public boolean remove(String name) {
+            synchronized (Vault.class) {
+                if (!prefs.contains(name)) return true;
+                CHANGES.incrementAndGet();
+                return prefs.edit().remove(name).commit();
+            }
+        }
+
+        /** Goes up with every change, so the page knows when what it remembers is old. */
+        @JavascriptInterface
+        public int changes() {
+            return CHANGES.get();
+        }
+
+        boolean has(String name) {
+            return prefs.contains(name);
+        }
+
+        /** Saves only over what was there before: someone may have signed out or in again meanwhile. */
+        boolean swap(String name, String from, String to) {
+            synchronized (Vault.class) {
+                return from.equals(open(name)) && save(name, to);
+            }
         }
 
         private static SecretKey key() throws Exception {

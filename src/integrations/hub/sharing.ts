@@ -8,7 +8,7 @@ export const HUB_SENDS = [
   'Each prep: the recipe’s name, servings, date, and fridge or freezer',
   'Each meal eaten: the recipe’s name, meal time, date, calories, protein, carbs and fat',
   'Food that expired or was tossed: the recipe’s name and servings lost',
-  'Your planned meals for today and the next 7 days, with calories',
+  'Your planned meals for today and the next 7 days, with calories, protein, carbs and fat',
   'Your goals: meals a week, calories, protein, carbs and fat',
 ];
 

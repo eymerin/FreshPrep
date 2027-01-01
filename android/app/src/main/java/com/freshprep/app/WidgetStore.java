@@ -49,11 +49,13 @@ final class WidgetStore {
         return parse(prefs(ctx).getString(SHOPPING_CHANGES, "{}"));
     }
 
-    static synchronized void markEaten(Context ctx, String scheduledId) {
+    /** False if it was marked already. */
+    static synchronized boolean markEaten(Context ctx, String scheduledId, long at) {
         JSONObject pending = pendingEaten(ctx);
-        if (pending.has(scheduledId)) return;
-        put(pending, scheduledId, System.currentTimeMillis());
+        if (pending.has(scheduledId)) return false;
+        put(pending, scheduledId, at);
         save(ctx, PENDING_EATEN, pending);
+        return true;
     }
 
     static synchronized void setChecked(Context ctx, String itemKey, boolean checked) {

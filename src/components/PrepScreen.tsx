@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import FirstTip from './FirstTip';
+import ServingNutrition from './ServingNutrition';
+import { servesOf, servingOf } from '../utils/nutrition';
 import { SteamingBowl } from './FoodArt';
 import { Fold } from './Motion';
 import { reflow } from '../hooks/motion';
@@ -52,6 +54,10 @@ function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; o
             <p className="text-xs text-brand-muted/75 mt-0.5">{displayName}</p>
           )}
           <p className="text-xs text-brand-muted/75 mt-0.5">{pending.servings} serving{pending.servings !== 1 ? 's' : ''}</p>
+          {recipe && <ServingNutrition {...servingOf(recipe, {
+            variantIds: pending.variantId ? [pending.variantId] : pending.pendingVariants?.map((v) => v.id),
+            slotPicks: { ...pending.slotPicks, ...Object.fromEntries(Object.entries(resolvedSlots).map(([slot, pick]) => [slot, [pick]])) },
+          })} className="mt-1" />}
         </div>
         <button onClick={onRemove} className="text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none">×</button>
       </div>
@@ -210,6 +216,7 @@ function JustPreppedRail() {
                   <p className="text-xs text-brand-muted/75">{formatDisplay(meal.prepDate)}</p>
                   <p className="text-xs text-brand-muted/75">{meal.servingsRemaining} left</p>
                 </div>
+                <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
               </div>
             ))}
           </div>
@@ -252,7 +259,11 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
 
   const inputClass = 'w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-transparent';
 
-  function handleRecipeChange(id: string) { setRecipeId(id); setVariantId(''); setSlotPicks({}); }
+  function handleRecipeChange(id: string) {
+    setRecipeId(id); setVariantId(''); setSlotPicks({});
+    const picked = recipes.find((r) => r.id === id);
+    if (picked) setServings(servesOf(picked)); // a whole batch, until you say otherwise
+  }
   function pickSlot(slotId: string, option: string) { setSlotPicks((prev) => ({ ...prev, [slotId]: option })); }
 
   function handleSubmit(e: React.FormEvent) {
@@ -309,6 +320,11 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
           <p className="text-sm text-brand-muted/80">{(recipe.slots || []).map((s) => slotPicks[s.id]).filter(Boolean).join(' · ')}</p>
         </div>
       )}
+
+      {recipe && <ServingNutrition {...servingOf(recipe, {
+        variantIds: variantId ? [variantId] : undefined,
+        slotPicks: Object.fromEntries(Object.entries(slotPicks).map(([slot, pick]) => [slot, [pick]])),
+      })} />}
 
       <div>
         <label className="block text-sm font-medium text-brand-muted/80 mb-1.5">Servings</label>

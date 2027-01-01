@@ -2,6 +2,7 @@
 
 import type { MealTime, PlanEntry, PreparedMeal, Recipe, ScheduledMeal } from '../types';
 import { addDays, format } from '../utils/dates';
+import { servingWords } from '../utils/nutrition';
 import { scaleQuantity } from '../utils/scale';
 
 /** Days sent ahead, today included, so the widget is right after midnight without the app opening. */
@@ -15,6 +16,7 @@ export interface WidgetMeal {
   slot: string;
   name: string;
   kcal?: number;   // per serving, when known
+  macros?: string; // the rest of that serving: "32g protein · 40g carbs · 18g fat"
   eaten: boolean;
 }
 
@@ -59,7 +61,7 @@ export function buildMealsByDate(state: MealsState, now: Date): Record<string, W
           id: s.id,
           slot: SLOT_LABELS[s.mealTime],
           name: batch.recipeName,
-          ...(kcal != null ? { kcal: Math.round(kcal) } : {}),
+          ...(kcal != null ? { kcal: Math.round(kcal), macros: servingWords(batch.nutrientsPerServing!).slice(1).map((w) => `${w.value} ${w.label}`).join(' · ') } : {}),
           eaten: eaten.has(s.id),
         }];
       });

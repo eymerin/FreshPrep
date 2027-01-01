@@ -5,11 +5,12 @@ import { useStep } from '../hooks/motion';
 import { Sheet } from './Motion';
 import UndoBar from './UndoBar';
 import FirstTip from './FirstTip';
+import ServingNutrition from './ServingNutrition';
 import { searchRecipes } from '../utils/searchRecipes';
 import { Recipe, IngredientNutrition, NutrientInfo } from '../types';
 import { CATEGORY_ORDER } from '../utils/categorize';
 import { searchFoods, getFoodPortions, UsdaFood, UsdaPortion, gramsToDisplay, GRAMS_PER_OZ, FALLBACK_VOLUME_GRAMS } from '../utils/usda';
-import { quantityToGrams, sumNutrients, scaleNutrients, ingredientNutritionCoverage } from '../utils/nutrition';
+import { quantityToGrams, sumNutrients, scaleNutrients, ingredientNutritionCoverage, servingOf, servingWords } from '../utils/nutrition';
 import { CookingCard, PhotoUrlField, RecipePhoto } from './RecipeCooking';
 
 interface IngredientSuggestion { name: string; quantity: string; category?: string; nutrition?: IngredientNutrition; }
@@ -235,31 +236,6 @@ const COMMON_AMOUNTS: Record<CustomUnit, { label: string; value: number }[]> = {
     { label: '100', value: 100 }, { label: '150', value: 150 }, { label: '200', value: 200 },
   ],
 };
-
-// For a composed (build-your-own) recipe, compute the calorie range by picking the
-// lowest-cal and highest-cal option from each slot independently.
-function composedCalRange(recipe: Recipe): { min: number; max: number } | null {
-  if (recipe.type !== 'composed') return null;
-  const slots = recipe.slots ?? [];
-  if (slots.length === 0) return null;
-
-  let totalMin = 0;
-  let totalMax = 0;
-  let slotsWithData = 0;
-
-  for (const slot of slots) {
-    const cals = slot.options
-      .filter(o => o.nutrition)
-      .map(o => (quantityToGrams(o.quantity, o.nutrition!.gramsPerUnit) / 100) * o.nutrition!.per100g.calories);
-    if (cals.length === 0) continue;
-    slotsWithData++;
-    totalMin += Math.min(...cals);
-    totalMax += Math.max(...cals);
-  }
-
-  if (slotsWithData === 0) return null;
-  return { min: Math.round(totalMin), max: Math.round(totalMax) };
-}
 
 function fmtFraction(val: number): string {
   const fracs: [number, string][] = [
@@ -1578,27 +1554,22 @@ function TagEditor({ recipe }: { recipe: Recipe }) {
 // ── Recipe detail / edit view ─────────────────────────────────
 
 function ComposedCalSummary({ recipe }: { recipe: Recipe }) {
-  const range = composedCalRange(recipe);
-  if (!range) return null;
+  const serving = servingOf(recipe);
+  if (!serving) return null;
 
   return (
     <div className="bg-brand-surface rounded-lg border border-brand-muted/15 p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide">Calorie range per plate</p>
-        <p className="text-[11px] text-brand-muted/75">one pick per slot</p>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide">Nutrition per meal</p>
+        <p className="text-[11px] text-brand-muted/75">{serving.max ? 'depends on your picks' : 'one pick per slot'}</p>
       </div>
-      <div className="flex items-stretch gap-3">
-        <div className="flex-1 bg-brand-raised rounded-lg px-3 py-2.5 text-center">
-          <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide mb-1">Low</p>
-          <p className="text-xl font-semibold text-brand-muted leading-none">{range.min}</p>
-          <p className="text-[10px] text-brand-muted/75 mt-1">cal</p>
-        </div>
-        <div className="flex items-center text-brand-muted/75 text-sm font-light">–</div>
-        <div className="flex-1 bg-brand-raised rounded-lg px-3 py-2.5 text-center">
-          <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide mb-1">High</p>
-          <p className="text-xl font-semibold text-brand-muted leading-none">{range.max}</p>
-          <p className="text-[10px] text-brand-muted/75 mt-1">cal</p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {servingWords(serving.n, serving.max).map(({ value, label }) => (
+          <div key={label} className="bg-brand-raised rounded-lg px-2 py-2 text-center">
+            <p className="text-sm font-semibold text-brand-muted leading-none whitespace-nowrap">{value}</p>
+            <p className="text-[10px] text-brand-muted/75 mt-1 leading-tight">{label}</p>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -2262,6 +2233,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4}${recipe.servesEstimated ? ' (est.)' : ''} meals`}</span>
                       {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                     </div>
+                    <ServingNutrition {...servingOf(recipe)} className="mt-2" />
                   </button>
                 );
               })}
@@ -2303,9 +2275,9 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                         </span>
                         {recipe.type === 'standard' && recipe.variants.length > 0 && <span className="text-xs text-brand-muted/75">{recipe.variants.length} variant{recipe.variants.length !== 1 ? 's' : ''}</span>}
                         <span className="text-xs text-brand-muted/75">{recipe.type === 'composed' ? 'Build-Your-Own · 1 meal per build' : `Makes ${recipe.serves ?? 4}${recipe.servesEstimated ? ' (est.)' : ''} meals`}</span>
-                        {recipe.type === 'composed' && (() => { const range = composedCalRange(recipe); if (!range) return null; return <span className="text-xs text-brand-accent-text">{range.min}–{range.max} cal</span>; })()}
                         {total > 0 && <span className={`text-xs ${linked === total ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{linked === total ? '● nutrition' : `○ ${linked}/${total} nutrition`}</span>}
                       </div>
+                      <ServingNutrition {...servingOf(recipe)} className="mt-2" />
                     </button>
                   );
                 })}
@@ -2315,20 +2287,7 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                 {desktopVisibleRecipes.map((recipe) => {
                   const { linked, total } = recipe.type === 'standard' ? ingredientNutritionCoverage(recipe) : { linked: 0, total: 0 };
                   const displayTags = recipe.tags?.slice(0, 2) ?? [];
-                  const serves = recipe.serves ?? 4;
-
-                  // Compute per-serving macros from base ingredients
-                  let perMeal: NutrientInfo | null = null;
-                  if (recipe.type === 'standard' && linked > 0) {
-                    const parts = computeBaseNutrients(recipe);
-                    const total = sumNutrients(parts);
-                    perMeal = scaleNutrients(total, 1 / serves);
-                  } else if (recipe.type === 'composed') {
-                    const range = composedCalRange(recipe);
-                    if (range) {
-                      perMeal = { calories: Math.round((range.min + range.max) / 2), protein: 0, carbs: 0, fat: 0 };
-                    }
-                  }
+                  const perMeal = servingOf(recipe);
 
                   return (
                     <button key={recipe.id} onClick={() => onSelect(recipe.id)}
@@ -2346,32 +2305,13 @@ function RecipeList({ onSelect }: { onSelect: (id: string) => void }) {
                       </div>
                       {/* Macros */}
                       {perMeal ? (
-                        <div className="flex gap-5 shrink-0" style={{ width: '36%' }}>
-                          {recipe.type === 'composed' ? (
-                            <>
-                              <div className="flex flex-col min-w-[48px]">
-                                <span className="text-sm font-semibold text-brand-muted leading-none">
-                                  {(() => { const r = composedCalRange(recipe); return r ? `${r.min}–${r.max}` : '—'; })()}
-                                </span>
-                                <span className="text-[10px] text-brand-muted/75 mt-0.5">cal range</span>
-                              </div>
-                              <span className="text-xs text-brand-muted/75 self-center">Build-Your-Own</span>
-                            </>
-                          ) : (
-                            [
-                              { val: Math.round(perMeal.calories), label: 'cal' },
-                              { val: Math.round(perMeal.protein),  label: 'protein' },
-                              { val: Math.round(perMeal.carbs),    label: 'carbs' },
-                              { val: Math.round(perMeal.fat),      label: 'fat' },
-                            ].map(({ val, label }) => (
-                              <div key={label} className="flex flex-col min-w-[32px]">
-                                <span className="text-sm font-semibold text-brand-muted leading-none">
-                                  {val}{label !== 'cal' ? 'g' : ''}
-                                </span>
-                                <span className="text-[10px] text-brand-muted/75 mt-0.5">{label}</span>
-                              </div>
-                            ))
-                          )}
+                        <div className="flex gap-5 shrink-0" style={{ width: '36%' }} title="Per serving" aria-label="Per serving">
+                          {servingWords(perMeal.n, perMeal.max).map(({ value, label }) => (
+                            <div key={label} className="flex flex-col min-w-[32px]">
+                              <span className="text-sm font-semibold text-brand-muted leading-none whitespace-nowrap">{value}</span>
+                              <span className="text-[10px] text-brand-muted/75 mt-0.5">{label}</span>
+                            </div>
+                          ))}
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 shrink-0" style={{ width: '36%' }}>

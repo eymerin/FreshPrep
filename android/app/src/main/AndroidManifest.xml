@@ -82,6 +82,9 @@
                 android:resource="@xml/widget_glance_info" />
         </receiver>
 
+        <!-- Sends what's waiting for the Hub with the app closed. -->
+        <service android:name="com.eymerin.hublink.HubSendJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -98,6 +101,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- The notifications plugin adds this. Expiry reminders don't need an exact time. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <!-- The job that sends to the Hub waits for a connection (HubSendJob). Without this, Android refuses it. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- To sign in through the Hub app when it's on this phone. -->
     <queries>
         <package android:name="com.eymerin.hub" />

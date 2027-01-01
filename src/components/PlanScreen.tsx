@@ -6,11 +6,12 @@ import { carry, reflow, spotOf, useOnce, useSwitch } from '../hooks/motion';
 import { buzz } from '../motion/motion';
 import { GrowingSprout } from './FoodArt';
 import { Fold, Rolling, Sheet, Struck, Tick } from './Motion';
+import ServingNutrition from './ServingNutrition';
 import { searchRecipes } from '../utils/searchRecipes';
+import { servingOf } from '../utils/nutrition';
 import { PlanEntry, Recipe } from '../types';
-import { scaleQuantity } from '../utils/scale';
+import { countShopping, shoppingItemDone, shoppingSections, type ShoppingItem } from '../utils/shoppingList';
 import { doneLast } from '../utils/doneLast';
-import { categorizeIngredient, categorizeSlotLabel, CATEGORY_ORDER } from '../utils/categorize';
 
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -83,6 +84,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
                     ? '1 meal per build'
                     : `Makes ${r.serves ?? 4} meals`}
                 </p>
+                <ServingNutrition {...servingOf(r)} className="mt-1" />
               </button>
             ))
           )}
@@ -101,6 +103,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
   const updateServings = useAppStore((s) => s.updatePlanServings);
   const hasContent = recipe.type === 'composed' ? (recipe.slots?.length ?? 0) > 0 : recipe.variants.length > 0;
   const summary = getEntrySummary(entry, recipe);
+  const serving = servingOf(recipe, { variantIds: entry.selectedVariantIds, slotPicks: entry.slotPicks });
 
   return (
     <div data-row data-slot={`plan-${entry.id}`} className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
@@ -139,6 +142,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
 
         <button onClick={onRemove} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
       </div>
+      <ServingNutrition {...serving} className="px-4 pb-3 -mt-1" />
 
       {/* Body — only shown when there is content and not collapsed */}
       <Fold open={hasContent && !collapsed}>
@@ -202,31 +206,6 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
 }
 
 // ── Shopping list ─────────────────────────────────────────────
-function consolidateQuantities(quantities: string[]): string {
-  if (quantities.length === 0) return '';
-  if (quantities.length === 1) return quantities[0] ?? '';
-  const parsed = quantities.map((q) => {
-    if (!q) return null;
-    const m = q.match(/^(\d+\/\d+|\d*\.?\d+)\s*(.*)/);
-    if (!m) return null;
-    const numStr = m[1].trim();
-    const unit = m[2].trim();
-    const num = numStr.includes('/')
-      ? (() => { const [a, b] = numStr.split('/').map(Number); return a / b; })()
-      : parseFloat(numStr);
-    return { num, unit };
-  });
-  if (parsed.every((p) => p !== null)) {
-    const units = parsed.map((p) => p!.unit);
-    if (units.every((u) => u === units[0])) {
-      const total = parsed.reduce((s, p) => s + p!.num, 0);
-      const fmt = Number.isInteger(total) ? total.toString() : parseFloat(total.toFixed(2)).toString();
-      return units[0] ? `${fmt} ${units[0]}` : fmt;
-    }
-  }
-  return quantities.filter(Boolean).join(' + ');
-}
-
 /** Asked when something isn't ticked: it may be at home already, or out of stock. */
 function FinishAnyway({ missing, onFinish, onClose }: { missing: string[]; onFinish: () => void; onClose: () => void }) {
   useBackClose(onClose);
@@ -375,136 +354,8 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
     }
   }
 
-  // Build sections
-  type ShoppingItem =
-    | { kind: 'single'; key: string; name: string; quantity?: string; category?: string }
-    | { kind: 'merged'; mergedKeys: string[]; name: string; quantity?: string; sources: string[] }
-    | { kind: 'group';  groupKey: string; label: string; options: string[] }
-    | { kind: 'header'; key: string; label: string };
-
-  function itemDone(item: ShoppingItem, ticked = grabbed) {
-    if (item.kind === 'single') return ticked.has(item.key);
-    if (item.kind === 'merged') return item.mergedKeys.every((k) => ticked.has(k));
-    return item.kind === 'group' && !!chosen[item.groupKey];
-  }
-
-  type Section = { title: string; items: ShoppingItem[] };
-  const sections: Section[] = [];
-
-  const recipeCounts: Record<string, number> = {};
-  for (const e of planEntries) {
-    recipeCounts[e.recipeId] = (recipeCounts[e.recipeId] || 0) + 1;
-  }
-  const recipeSeen: Record<string, number> = {};
-
-  for (const entry of planEntries) {
-    const recipe = recipes.find((r) => r.id === entry.recipeId);
-    if (!recipe) continue;
-
-    recipeSeen[entry.recipeId] = (recipeSeen[entry.recipeId] || 0) + 1;
-    const mealNum = recipeSeen[entry.recipeId];
-    const base = recipeCounts[entry.recipeId] > 1 ? `${recipe.name} — Meal ${mealNum}` : recipe.name;
-    const title = entry.servings > 1 ? `${base} (×${entry.servings})` : base;
-
-    // Scale quantities so shopping list shows what you actually need for the planned servings.
-    // e.g. Bolognese (serves 6) planned at 6 → scale ×1. Planned at 12 → scale ×2.
-    const scaleFactor = entry.servings / Math.max(1, recipe.serves ?? 1);
-    const scale = (q: string) => scaleQuantity(q, scaleFactor);
-    const items: ShoppingItem[] = [];
-
-    if (recipe.type === 'composed' && recipe.slots) {
-      for (const slot of recipe.slots) {
-        const picks = entry.slotPicks[slot.id] || [];
-        if (picks.length === 0) continue;
-        // Look up quantity for each picked option name
-        const getQty = (name: string) => {
-          const opt = slot.options.find((o) => o.name === name);
-          return opt ? scale(opt.quantity) : undefined;
-        };
-        if (picks.length === 1) {
-          const slotOpt = slot.options.find((o) => o.name === picks[0]);
-          items.push({ kind: 'single', key: `${entry.id}-${slot.id}-${picks[0]}`, name: picks[0], quantity: getQty(picks[0]), category: slotOpt?.category });
-        } else {
-          // Multiple picks for this slot — show ALL as individual checkable items.
-          // Same pattern as multi-variant: a header for context, individual checkboxes underneath.
-          items.push({ kind: 'header', key: `${entry.id}::slot-header::${slot.id}`, label: slot.label });
-          for (const name of picks) {
-            const slotOpt = slot.options.find((o) => o.name === name);
-            items.push({ kind: 'single', key: `${entry.id}-${slot.id}-${name}`, name, quantity: getQty(name), category: slotOpt?.category });
-          }
-        }
-      }
-    } else {
-      for (const ing of recipe.coreIngredients) {
-        items.push({ kind: 'single', key: `${entry.id}-core-${ing.id}`, name: ing.name, quantity: scale(ing.quantity), category: ing.category });
-      }
-      const selectedVariants = recipe.variants.filter((v) => entry.selectedVariantIds.includes(v.id));
-      if (selectedVariants.length === 1) {
-        for (const ing of selectedVariants[0].additionalIngredients) {
-          items.push({ kind: 'single', key: `${entry.id}-${selectedVariants[0].id}-${ing.id}`, name: ing.name, quantity: scale(ing.quantity), category: ing.category });
-        }
-      } else if (selectedVariants.length > 1) {
-        // Each variant needs ALL its ingredients — show a non-interactive header
-        // per variant followed by individual checkable items, not a pick-one group.
-        selectedVariants.forEach((variant) => {
-          items.push({ kind: 'header', key: `${entry.id}::variant-header::${variant.id}`, label: variant.name });
-          for (const ing of variant.additionalIngredients) {
-            items.push({ kind: 'single', key: `${entry.id}-${variant.id}-${ing.id}`, name: ing.name, quantity: scale(ing.quantity), category: ing.category });
-          }
-        });
-      }
-    }
-
-    if (items.length > 0) sections.push({ title, items });
-  }
-
-  // ── Build category-grouped view ───────────────────────────
-  type CatItem = ShoppingItem & { recipeLabel: string };
-  const categoryMap: Record<string, CatItem[]> = {};
-
-  for (const section of sections) {
-    for (const item of section.items) {
-      if (item.kind === 'header') continue;
-      const cat = item.kind === 'single'
-        ? (item.category || categorizeIngredient(item.name))
-        : categorizeSlotLabel((item as { label: string }).label);
-      if (!categoryMap[cat]) categoryMap[cat] = [];
-      categoryMap[cat].push({ ...item, recipeLabel: section.title } as CatItem);
-    }
-  }
-
-  const categorySections = CATEGORY_ORDER
-    .filter((cat) => categoryMap[cat]?.length)
-    .map((cat) => {
-      const catItems = categoryMap[cat];
-      // Consolidate single items that share the same ingredient name
-      const singlesByName = new Map<string, CatItem[]>();
-      const nonSingles: (ShoppingItem & { recipeLabel?: string })[] = [];
-      for (const item of catItems) {
-        if (item.kind !== 'single') { nonSingles.push(item); continue; }
-        const k = (item as { name: string }).name.toLowerCase().trim();
-        if (!singlesByName.has(k)) singlesByName.set(k, []);
-        singlesByName.get(k)!.push(item as CatItem & { kind: 'single'; key: string; name: string; quantity?: string });
-      }
-      const consolidated: (ShoppingItem & { recipeLabel?: string })[] = [...nonSingles];
-      for (const [, group] of singlesByName) {
-        if (group.length === 1) {
-          consolidated.push(group[0]);
-        } else {
-          const qtys = group.map((i) => (i as { quantity?: string }).quantity).filter((q): q is string => !!q);
-          consolidated.push({
-            kind: 'merged',
-            mergedKeys: group.map((i) => (i as { key: string }).key),
-            name: (group[0] as { name: string }).name,
-            quantity: qtys.length ? consolidateQuantities(qtys) : undefined,
-            sources: group.map((i) => (i as { recipeLabel: string }).recipeLabel),
-          });
-        }
-      }
-      return { title: cat, items: consolidated };
-    });
-
-  const displaySections = sortMode === 'category' ? categorySections : sections;
+  const itemDone = (item: ShoppingItem, ticked = grabbed) => shoppingItemDone(item, ticked, chosen);
+  const displaySections = shoppingSections(planEntries, recipes, sortMode);
 
   // Auto-collapse sections when all items are complete. The list is in the page twice (phone and desktop); only the one in sight decides.
   useEffect(() => {
@@ -538,9 +389,7 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
     });
   }
 
-  const totalItems = displaySections.reduce((n, s) => n + s.items.filter(i => i.kind !== 'header').length, 0);
-  const checkedItems = displaySections.reduce((n, s) =>
-    n + s.items.filter(i => i.kind !== 'header').filter((item) => itemDone(item)).length, 0);
+  const { total: totalItems, done: checkedItems } = countShopping(displaySections, grabbed, chosen);
   const allChecked = totalItems > 0 && checkedItems === totalItems;
 
   const missing = displaySections.flatMap((s) => s.items).flatMap((item) =>
@@ -553,8 +402,8 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
     window.scrollTo(0, 0);
   }
 
-  if (sections.length === 0 && done) return <ShoppingDoneCard onNavigate={onNavigate} />;
-  if (sections.length === 0) {
+  if (displaySections.length === 0 && done) return <ShoppingDoneCard onNavigate={onNavigate} />;
+  if (displaySections.length === 0) {
     return (
       <div className="text-center py-16">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="text-brand-muted/20 mx-auto mb-4">
@@ -711,16 +560,11 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
   const subTabFade = useSwitch(subTab) && 'm-fade'; // no scaling: Finish Shopping is fixed to the screen
   const recipes = useAppStore((s) => s.recipes);
 
-  const totalShoppingItems = planEntries.reduce((total, entry) => {
-    const recipe = recipes.find((r) => r.id === entry.recipeId);
-    if (!recipe) return total;
-    if (recipe.type === 'composed') {
-      return total + (recipe.slots || []).filter((s) => (entry.slotPicks[s.id] || []).length > 0).length;
-    }
-    return total + recipe.coreIngredients.length +
-      recipe.variants.filter((v) => entry.selectedVariantIds.includes(v.id))
-        .reduce((n, v) => n + v.additionalIngredients.length, 0);
-  }, 0);
+  const sortMode = useAppStore((s) => s.shoppingSortMode);
+  const grabbed = useAppStore((s) => s.shoppingGrabbed);
+  const chosen = useAppStore((s) => s.shoppingChosen);
+  const shopping = countShopping(shoppingSections(planEntries, recipes, sortMode), new Set(grabbed), chosen);
+  const leftToBuy = shopping.total - shopping.done;
 
   const entryNumbers: Record<string, number> = {};
   const entryNumberMap: Record<string, number> = {};
@@ -817,9 +661,9 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
             }`}
           >
             Shopping List
-            {totalShoppingItems > 0 && (
+            {leftToBuy > 0 && (
               <span className="ml-1.5 inline-flex items-center justify-center w-4 h-4 text-xs bg-brand-warm text-brand-muted dark:text-brand-bg rounded-full font-semibold">
-                {totalShoppingItems}
+                {leftToBuy}
               </span>
             )}
           </button>
@@ -843,8 +687,8 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
         <div className="bg-brand-surface rounded-xl border border-brand-muted/15 overflow-hidden">
           <div className="px-4 py-3 border-b border-brand-muted/10 flex items-center justify-between">
             <p className="text-sm font-semibold text-brand-muted">Shopping List</p>
-            {totalShoppingItems > 0 && (
-              <span className="text-xs font-semibold text-brand-warm-text">{totalShoppingItems} items</span>
+            {leftToBuy > 0 && (
+              <span className="text-xs font-semibold text-brand-warm-text">{leftToBuy} left</span>
             )}
           </div>
           <div className="max-h-[calc(100vh-12rem)] overflow-y-auto">

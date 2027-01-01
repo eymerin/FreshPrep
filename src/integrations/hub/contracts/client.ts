@@ -5,12 +5,13 @@
 // code runs in Vite, Expo and, with types stripped, plain JavaScript.
 //
 // Each app keeps its own Hub session, separate from any account it already has (Recipe Swipe's
-// community account, Brobot's anonymous one). Nothing here runs on its own: the app decides
-// when to sync (on open, after a change, from a "Sync now" button).
+// community account, Brobot's anonymous one). The app decides when to sync: on open, after a change,
+// on the way out. In the Android apps, what's still waiting after that is sent by the phone with the
+// app closed (HubSendPlugin.java), from a copy of the outbox that's kept here.
 
 import {
   CONTRACTS_VERSION, habitReminderId, localDate, validateBrobotContext, validateReminderHandoff,
-  type AppId, type BrobotContext, type KeyValueStore, type Outbox, type ReminderHandoff,
+  type AnyHubEvent, type AppId, type BrobotContext, type KeyValueStore, type Outbox, type OutboxCopy, type ReminderHandoff,
 } from './index.ts';
 
 export type HubConfig = {
@@ -146,11 +147,13 @@ export type HubLink = {
   done(): Promise<void>;
 };
 
-type NativeBridge = { isNativePlatform?(): boolean; nativePromise?(plugin: string, method: string, options: object): Promise<{ code?: string; item?: string } | undefined> };
-const askHub = async (method: string) => {
+type Answer = { code?: string; item?: string; status?: number; session?: string };
+type NativeBridge = { isNativePlatform?(): boolean; nativePromise?(plugin: string, method: string, options: object): Promise<Answer | undefined> };
+const askPhone = async (plugin: string, method: string, options: object) => {
   const cap = (globalThis as { Capacitor?: NativeBridge }).Capacitor;
-  return cap?.isNativePlatform?.() && cap.nativePromise ? cap.nativePromise('HubLink', method, {}) : undefined;
+  return cap?.isNativePlatform?.() && cap.nativePromise ? cap.nativePromise(plugin, method, options) : undefined;
 };
+const askHub = (method: string) => askPhone('HubLink', method, {});
 
 /** The link in the Capacitor apps, through HubLinkPlugin.java. On the web it finds nothing. */
 export function capacitorHubLink(): HubLink {
@@ -158,6 +161,50 @@ export function capacitorHubLink(): HubLink {
     claim: async () => (await askHub('claim'))?.code ?? null,
     done: async () => void (await askHub('done')),
   };
+}
+
+/** HubSendPlugin.java. Does nothing on the web, and a failure only means the app sends it when it's next open. */
+const askSender = (method: string, options: object) => askPhone('HubSend', method, options).catch(() => undefined);
+
+/** For createOutbox: keeps the phone's copy of what's waiting the same as the page's. */
+export const phoneCopy: OutboxCopy = {
+  added: (events) => void askSender('added', { events }),
+  sent: (ids) => void askSender('sent', { ids }),
+};
+
+/** Deletes the phone's copy and stops sending from it. Disconnecting does this by itself. */
+export const stopPhone = () => void askSender('stop', {});
+
+type Untimed = Omit<AnyHubEvent, 'id' | 'occurredAt' | 'localDate' | 'tzOffsetMin'>;
+/**
+ * What tapping each thing on the app's widget should send, written ahead of time so it can go with the
+ * app closed. The phone only adds when it happened (HubTaps.java), so the id must be the one the app
+ * will make when it opens and catches up: then the Hub keeps one of the two.
+ */
+export type PhoneTaps = {
+  taps: Record<string, {
+    event: Untimed & { id: string };
+    /** It can't have happened before this... */
+    from?: number;
+    /** ...or at or after this, where the day it counts for ends. */
+    until?: number;
+    /** A payload field that gets the time of the tap. */
+    stamp?: string;
+    /** The meal in one of `lists` that the tap also marks eaten. */
+    list?: { record: string; index: number };
+  }>;
+  /** By the record createRevisions knows it by. `n` is its latest revision. */
+  lists?: Record<string, { n: number; event: Untimed }>;
+};
+/** An event without its times. */
+export function untimed<E extends AnyHubEvent>(e: E): Omit<E, 'occurredAt' | 'localDate' | 'tzOffsetMin'> {
+  const { occurredAt: _at, localDate: _date, tzOffsetMin: _tz, ...rest } = e;
+  return rest;
+}
+let phoneTaps: PhoneTaps | undefined;
+export function savePhoneTaps(taps: PhoneTaps): void {
+  phoneTaps = taps;
+  void askSender('taps', { taps });
 }
 
 /** The row that was tapped in the Hub: "workout", "reminder", "meal" or "practice", and its name. */
@@ -188,7 +235,7 @@ export function onHubItem(show: (item: HubItem) => void): () => void {
 export const sameItem = (a: string, b: string) => tidy(a) === tidy(b);
 const tidy = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
-type Vault = { get(name: string): string | null; set(name: string, value: string): boolean; remove(name: string): boolean };
+type Vault = { get(name: string): string | null; set(name: string, value: string): boolean; remove(name: string): boolean; changes?(): number };
 type PageStorage = KeyValueStore & { removeItem(key: string): void };
 
 /** Where createHubClient keeps an app's sign-in, for vaultStorage. */
@@ -199,18 +246,26 @@ export const hubSessionKey = (app: AppId) => SESSION_KEY(app);
  * (HubVaultPlugin.java) and out of phone backups. A sign-in saved in localStorage by an older version
  * moves over the first time it's read, and the old copy goes only once the new one reads back the
  * same. If the phone's encryption fails, or on the web, it all stays in localStorage: losing the
- * sign-in would be worse. A copy still in localStorage is therefore always the newest.
+ * sign-in would be worse. A copy still in localStorage is therefore always the newest, and the only
+ * one. The phone renews the sign-in by itself too, so what's remembered here lasts until the vault changes.
  */
 export function vaultStorage(local: PageStorage, secrets: readonly string[]): PageStorage {
   const vault = (globalThis as { HubVault?: Vault }).HubVault;
   if (!vault) return local;
-  const known = new Map<string, string>(); // opening one takes a moment, and it's read often
+  const known = new Map<string, { value: string; at: number }>(); // opening one takes a moment, and it's read often
+  const changes = () => {
+    try {
+      return vault.changes?.() ?? 0;
+    } catch {
+      return 0;
+    }
+  };
   const keep = (key: string, value: string): boolean => {
     try {
-      return vault.set(key, value) && vault.get(key) === value;
-    } catch {
-      return false;
-    }
+      if (vault.set(key, value) && vault.get(key) === value) return true;
+      vault.remove(key); // an older one left there would be renewed by the phone, and that ends the newer one
+    } catch { /* the page keeps it */ }
+    return false;
   };
   const forget = (key: string) => {
     known.delete(key);
@@ -222,23 +277,24 @@ export function vaultStorage(local: PageStorage, secrets: readonly string[]): Pa
   return {
     getItem(key) {
       if (!secrets.includes(key)) return local.getItem(key);
+      const at = changes(); // first: a change while this reads means reading again
       const cached = known.get(key);
-      if (cached !== undefined) return cached;
+      if (cached?.at === at) return cached.value;
       const old = local.getItem(key);
       if (old && keep(key, old)) local.removeItem(key);
       let value: string | null = old || null;
       try {
         value ??= vault.get(key) ?? null;
       } catch { /* the same as nothing saved */ }
-      if (value) known.set(key, value);
-      return value;
+      if (value) known.set(key, { value, at });
+      return value ?? cached?.value ?? null; // only this page deletes one, so with none the phone just didn't open it
     },
     setItem(key, value) {
       if (!secrets.includes(key)) return local.setItem(key, value);
       if (!value) return forget(key);
       if (keep(key, value)) local.removeItem(key);
       else local.setItem(key, value);
-      known.set(key, value);
+      known.delete(key);
     },
     removeItem(key) {
       if (secrets.includes(key)) forget(key);
@@ -270,7 +326,11 @@ export function createHubClient(cfg: HubConfig) {
       return null;
     }
   };
-  const write = (s: HubSession | null) => cfg.storage.setItem(SESSION_KEY(cfg.app), s ? JSON.stringify(s) : '');
+  const write = (s: HubSession | null) => {
+    cfg.storage.setItem(SESSION_KEY(cfg.app), s ? JSON.stringify(s) : '');
+    if (!s) stopPhone();
+  };
+  const phoneConfig = { url: base, key: cfg.publishableKey, app: cfg.app, version: cfg.appVersion ?? '', contracts: CONTRACTS_VERSION, session: SESSION_KEY(cfg.app) };
 
   async function request(path: string, init: { method: string; body?: unknown; token?: string; prefer?: string }): Promise<{ status: number; data: Record<string, unknown> }> {
     let res: Response;
@@ -311,14 +371,37 @@ export function createHubClient(cfg: HubConfig) {
     };
   }
 
+  /**
+   * Makes the phone's copy of what's waiting exactly this, if the app is connected. Every sync does it,
+   * because the phone keeps nothing until the first one.
+   * Call it after changing the saved outbox directly, like undoing an import.
+   */
+  function copyToPhone(outbox: Outbox): void {
+    if (read()) void askSender('start', { config: phoneConfig, events: outbox.pending(Infinity), taps: phoneTaps });
+  }
+
   let refreshing: Promise<HubSession> | null = null;
-  /** One at a time: a refresh token works once, so two renewals at once could end the sign-in. */
+  /**
+   * One at a time: a refresh token works once, so two renewals at once could end the sign-in. In the
+   * Android apps the phone does it, for the page and for itself, so those two never overlap either.
+   */
   function refresh(s: HubSession): Promise<HubSession> {
     refreshing ??= refreshOnce(s).finally(() => { refreshing = null; });
     return refreshing;
   }
   async function refreshOnce(s: HubSession): Promise<HubSession> {
-    const { status, data } = await request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refreshToken } });
+    const phone = await askSender('renew', { config: phoneConfig, spent: s.refreshToken });
+    if (phone?.status === 200 && phone.session) {
+      const saved = read();
+      if (!saved) throw new HubError('Sign in to the Hub first.', 401, 'signed_out');
+      if (saved.refreshToken !== s.refreshToken) return saved;
+      const renewed = JSON.parse(phone.session) as HubSession; // the phone couldn't save it
+      write(renewed);
+      return renewed;
+    }
+    if (phone?.status === 0) throw new HubError('Couldn’t reach the Hub. Check your connection.', 0, 'network');
+    const { status, data } = phone?.status !== undefined ? { status: phone.status, data: {} }
+      : await request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refreshToken } });
     const same = read()?.refreshToken === s.refreshToken; // or they signed out, or in again, meanwhile
     if (status === 400 || status === 401 || status === 403) {
       if (same) write(null); // the refresh token is spent or revoked: sign in again
@@ -332,17 +415,19 @@ export function createHubClient(cfg: HubConfig) {
     return next;
   }
 
-  async function token(force = false): Promise<string> {
+  /** `refused` is the one the Hub just turned down. */
+  async function token(refused?: string): Promise<string> {
     const s = read();
     if (!s) throw new HubError('Sign in to the Hub first.', 401, 'signed_out');
-    if (force || s.expiresAt - REFRESH_MARGIN_S <= now() / 1000) return (await refresh(s)).accessToken;
+    if (s.accessToken === refused || s.expiresAt - REFRESH_MARGIN_S <= now() / 1000) return (await refresh(s)).accessToken;
     return s.accessToken;
   }
 
   /** POST to an edge function, refreshing the session once if the token was rejected. */
   async function fn(name: string, body: unknown): Promise<Record<string, unknown>> {
-    let res = await request(`/functions/v1/${name}`, { method: 'POST', body, token: await token() });
-    if (res.status === 401) res = await request(`/functions/v1/${name}`, { method: 'POST', body, token: await token(true) });
+    const first = await token();
+    let res = await request(`/functions/v1/${name}`, { method: 'POST', body, token: first });
+    if (res.status === 401) res = await request(`/functions/v1/${name}`, { method: 'POST', body, token: await token(first) });
     if (res.status >= 200 && res.status < 300) return res.data;
     const message = typeof res.data.error === 'string' ? res.data.error : `The Hub answered ${res.status}`;
     throw new HubError(message, res.status, res.status === 401 ? 'signed_out' : 'hub_error');
@@ -355,11 +440,12 @@ export function createHubClient(cfg: HubConfig) {
    */
   async function reportConnected(): Promise<void> {
     const body = { app: cfg.app, last_sync_at: new Date(now()).toISOString(), app_version: cfg.appVersion ?? null, contracts_version: CONTRACTS_VERSION };
-    const send = async (force: boolean) => request('/rest/v1/app_connections?on_conflict=user_id,app', {
-      method: 'POST', body, token: await token(force), prefer: 'resolution=merge-duplicates,return=minimal',
+    const send = (by: string) => request('/rest/v1/app_connections?on_conflict=user_id,app', {
+      method: 'POST', body, token: by, prefer: 'resolution=merge-duplicates,return=minimal',
     });
     try {
-      if ((await send(false)).status === 401) await send(true);
+      const first = await token();
+      if ((await send(first)).status === 401) await send(await token(first));
     } catch (e) {
       if (e instanceof HubError && e.status === 401) throw e;
     }
@@ -427,6 +513,7 @@ export function createHubClient(cfg: HubConfig) {
     },
 
     reportConnected,
+    copyToPhone,
 
     async signOut(): Promise<void> {
       const s = read();
@@ -444,6 +531,7 @@ export function createHubClient(cfg: HubConfig) {
       const size = Math.min(opts.batchSize ?? 100, 500);
       let sent = 0;
       let rejected = 0;
+      copyToPhone(outbox); // from here on the phone finishes the job if the app is closed before this does
       if (!outbox.size()) await reportConnected();
       for (let i = 0; i < (opts.maxBatches ?? 50); i++) {
         const batch = outbox.pending(size);
