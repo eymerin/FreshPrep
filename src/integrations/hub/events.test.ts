@@ -37,8 +37,8 @@ describe('mealPlanEvents', () => {
     for (const e of meals) expect(validateEvent(e)).toEqual([]);
     expect(meals).toHaveLength(8);
     expect(meals[0].payload).toEqual({ date: '2026-12-16', meals: [
-      { name: 'Turkey Bolognese', mealTime: 'lunch', kcal: 378, eaten: true },
-      { name: 'Turkey Bolognese', mealTime: 'dinner', kcal: 378, eaten: false },
+      { name: 'Turkey Bolognese', mealTime: 'lunch', kcal: 378, protein: 20, carbs: 53, fat: 9, eaten: true },
+      { name: 'Turkey Bolognese', mealTime: 'dinner', kcal: 378, protein: 20, carbs: 53, fat: 9, eaten: false },
     ] });
     expect(meals[1].payload).toEqual({ date: '2026-12-17', meals: [] });
   });

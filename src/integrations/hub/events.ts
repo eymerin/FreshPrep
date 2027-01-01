@@ -87,8 +87,7 @@ export function mealPlanEvents(snap: FreshPrepSnapshot, now: Date = new Date(), 
       .flatMap((s) => {
         const meal = snap.preparedMeals.find((m) => m.id === s.preparedMealId);
         if (!meal) return [];
-        const kcal = meal.nutrientsPerServing?.calories;
-        return [{ name: meal.recipeName, mealTime: s.mealTime, ...(kcal != null ? { kcal } : {}), eaten: eatenScheduledIds.includes(s.id) }];
+        return [{ name: meal.recipeName, mealTime: s.mealTime, ...macros(meal.nutrientsPerServing), eaten: eatenScheduledIds.includes(s.id) }];
       });
     return makeEvent(APP, 'meals.planned', revise(`plan:${date}`, meals), now, { date, meals });
   });

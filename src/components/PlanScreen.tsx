@@ -6,7 +6,9 @@ import { carry, reflow, spotOf, useOnce, useSwitch } from '../hooks/motion';
 import { buzz } from '../motion/motion';
 import { GrowingSprout } from './FoodArt';
 import { Fold, Rolling, Sheet, Struck, Tick } from './Motion';
+import ServingNutrition from './ServingNutrition';
 import { searchRecipes } from '../utils/searchRecipes';
+import { servingOf } from '../utils/nutrition';
 import { PlanEntry, Recipe } from '../types';
 import { scaleQuantity } from '../utils/scale';
 import { doneLast } from '../utils/doneLast';
@@ -83,6 +85,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
                     ? '1 meal per build'
                     : `Makes ${r.serves ?? 4} meals`}
                 </p>
+                <ServingNutrition {...servingOf(r)} className="mt-1" />
               </button>
             ))
           )}
@@ -101,6 +104,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
   const updateServings = useAppStore((s) => s.updatePlanServings);
   const hasContent = recipe.type === 'composed' ? (recipe.slots?.length ?? 0) > 0 : recipe.variants.length > 0;
   const summary = getEntrySummary(entry, recipe);
+  const serving = servingOf(recipe, { variantIds: entry.selectedVariantIds, slotPicks: entry.slotPicks });
 
   return (
     <div data-row data-slot={`plan-${entry.id}`} className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
@@ -139,6 +143,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
 
         <button onClick={onRemove} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
       </div>
+      <ServingNutrition {...serving} className="px-4 pb-3 -mt-1" />
 
       {/* Body — only shown when there is content and not collapsed */}
       <Fold open={hasContent && !collapsed}>

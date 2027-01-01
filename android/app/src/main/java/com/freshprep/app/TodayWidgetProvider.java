@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
@@ -128,6 +129,9 @@ public class TodayWidgetProvider extends AppWidgetProvider {
             if (meal.has("kcal")) detail += " · " + ctx.getString(R.string.widget_calories, meal.optInt("kcal"));
 
             RemoteViews row = WidgetViews.row(ctx, eaten, name, detail, wide);
+            String macros = meal.optString("macros");
+            row.setTextViewText(R.id.row_more, macros);
+            row.setViewVisibility(R.id.row_more, macros.isEmpty() ? View.GONE : View.VISIBLE);
             row.setContentDescription(R.id.row_check,
                     ctx.getString(eaten ? R.string.widget_eaten : R.string.widget_mark_eaten, name));
             row.setOnClickFillInIntent(R.id.widget_row, new Intent());

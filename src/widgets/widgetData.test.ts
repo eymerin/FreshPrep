@@ -37,7 +37,7 @@ describe('buildMealsByDate', () => {
     ], ['b']);
     expect(days['2026-12-30'].map((m) => m.id)).toEqual(['b', 'l', 's', 'd']);
     expect(days['2026-12-30'][0]).toEqual({ id: 'b', slot: 'Breakfast', name: 'Overnight oats', eaten: true });
-    expect(days['2026-12-30'][1]).toEqual({ id: 'l', slot: 'Lunch', name: 'Chili', kcal: 450, eaten: false });
+    expect(days['2026-12-30'][1]).toEqual({ id: 'l', slot: 'Lunch', name: 'Chili', kcal: 450, macros: '30g protein · 40g carbs · 12g fat', eaten: false });
   });
 
   it('keeps both meals when two share a slot', () => {

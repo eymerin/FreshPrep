@@ -49,6 +49,53 @@ export function scaleNutrients(n: NutrientInfo, factor: number): NutrientInfo {
   return { calories: n.calories * factor, protein: n.protein * factor, carbs: n.carbs * factor, fat: n.fat * factor };
 }
 
+/** How many servings a recipe's amounts make. */
+export const servesOf = (recipe: Recipe): number => Math.max(1, recipe.serves ?? (recipe.type === 'composed' ? 1 : 4));
+
+/** "520 cal", "32g protein"…, or from one to another ("450–700 cal") when it depends on the picks. */
+export function servingWords(n: NutrientInfo, max?: NutrientInfo | null): { value: string; label: string }[] {
+  const between = (k: keyof NutrientInfo, unit: string) => {
+    const [a, b] = [Math.round(n[k]), Math.round(max?.[k] ?? n[k])];
+    return a === b ? `${a}${unit}` : `${a}–${b}${unit}`;
+  };
+  return [
+    { value: between('calories', ''), label: 'cal' },
+    { value: between('protein', 'g'), label: 'protein' },
+    { value: between('carbs', 'g'), label: 'carbs' },
+    { value: between('fat', 'g'), label: 'fat' },
+  ];
+}
+
+const KEYS = ['calories', 'protein', 'carbs', 'fat'] as const;
+const each = (of: (k: keyof NutrientInfo) => number) => Object.fromEntries(KEYS.map((k) => [k, of(k)])) as unknown as NutrientInfo;
+
+/**
+ * One serving of a recipe before it's cooked. `max` is there when it depends on a choice still open:
+ * which variant, or what goes in each slot. Null when none of its ingredients has nutrition.
+ */
+export function servingOf(recipe: Recipe, chosen: { variantIds?: string[]; slotPicks?: Record<string, string[]> } = {}): { n: NutrientInfo; max?: NutrientInfo } | null {
+  const known = (ings: { quantity: string; nutrition?: IngredientNutrition }[]) => ings.flatMap((i) => (i.nutrition ? [ingredientMacros(i.quantity, i.nutrition)] : []));
+  // Each list holds the choices for one part of the meal.
+  const parts: NutrientInfo[][] = [];
+  if (recipe.type === 'composed') {
+    for (const slot of recipe.slots ?? []) {
+      const picks = chosen.slotPicks?.[slot.id] ?? [];
+      const options = known(slot.options.filter((o) => picks.length === 0 || picks.includes(o.name)));
+      if (options.length > 0) parts.push(options);
+    }
+  } else {
+    const ids = chosen.variantIds ?? [];
+    const variants = recipe.variants.filter((v) => ids.length === 0 || ids.includes(v.id)).map((v) => known(v.additionalIngredients));
+    const core = known(recipe.coreIngredients);
+    if (core.length > 0) parts.push([sumNutrients(core)]);
+    if (variants.some((v) => v.length > 0)) parts.push(variants.map(sumNutrients));
+  }
+  if (parts.length === 0) return null;
+  const end = (pick: (...v: number[]) => number) => each((k) => parts.reduce((sum, options) => sum + pick(...options.map((o) => o[k])), 0) / servesOf(recipe));
+  const n = end(Math.min), max = end(Math.max);
+  return KEYS.some((k) => max[k] !== n[k]) ? { n, max } : { n };
+}
+
 /**
  * Computes per-serving macros for a recipe at log time.
  * Returns null if no ingredients have nutrition data linked.

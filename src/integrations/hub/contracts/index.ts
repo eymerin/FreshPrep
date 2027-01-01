@@ -25,7 +25,8 @@ export type ReasonCategory = 'time' | 'tired' | 'sick' | 'injured' | 'motivation
 export type EncouragementStage = 'on_a_roll' | 'slipping' | 'rut' | 'comeback';
 export type WorkoutDayResolved = {
   date: string;
-  status: WorkoutStatus;
+  /** 'due' when a Done was taken back: the workout is still to do. The latest status counts. */
+  status: WorkoutStatus | 'due';
   minutesPlanned: number | null;
   tier?: string | null;
   place?: 'home' | 'gym' | null;
@@ -81,7 +82,7 @@ export type MealEaten = {
  */
 export type MealsPlanned = {
   date: string;
-  meals: { name: string; mealTime: 'breakfast' | 'lunch' | 'snack' | 'dinner'; kcal?: number; eaten: boolean }[];
+  meals: { name: string; mealTime: 'breakfast' | 'lunch' | 'snack' | 'dinner'; /** One serving, when FreshPrep knows it. */ kcal?: number; protein?: number; carbs?: number; fat?: number; eaten: boolean }[];
 };
 export type MealExpired = { preparedMealId: string; recipeId: string; recipeName: string; servingsLost: number };
 export type RecipeImported = { recipeId: string; origin: RecipeOrigin };
@@ -306,6 +307,8 @@ export type Outbox = {
   /** Removes delivered events and remembers their ids, so they're never queued again. */
   ack(ids: string[]): void;
   size(): number;
+  /** Whether this event was ever queued. */
+  has(id: string): boolean;
 };
 
 type OutboxState = { queue: AnyHubEvent[]; sent: string[] };
@@ -358,6 +361,10 @@ export function createOutbox(store: KeyValueStore, key: string, opts: { remember
     },
     size() {
       return read().queue.length;
+    },
+    has(id) {
+      const s = read();
+      return s.sent.includes(id) || s.queue.some((e) => e.id === id);
     },
   };
 }

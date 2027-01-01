@@ -4,7 +4,7 @@ import { alertsWith, alertsWithout, isNewRecipes } from './recipeAlerts';
 import { Recipe, RecipeVariant, Ingredient, ComponentSlot, SlotOption, PreparedMeal, PrepEvent, ScheduledMeal, MealTime, PlanEntry, PendingPrep, StorageType, UserPrefs, IngredientNutrition, FoodRecord, NotificationSettings, AppNotification, UserProfile, NutritionGoals, PendingCelebration, RecipeDetails } from '../types';
 import { SEED_RECIPES, SHELF_LIFE_DAYS } from '../data/seed';
 import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
-import { computeRecipeNutrientsPerServing } from '../utils/nutrition';
+import { computeRecipeNutrientsPerServing, servesOf } from '../utils/nutrition';
 import { cleanRecipeDetails } from '../utils/recipeDetails';
 import { track, trackDaily, useActivityStore, BatchOutcome, EatSource } from '../analytics/activity';
 import { useEatUndo, type EatUndo } from './eatUndo';
@@ -848,7 +848,7 @@ export const useAppStore = create<AppState>()(
       servingsRemaining: pending.servings,
       prepDate: format(new Date()),
       storage,
-      nutrientsPerServing: computeRecipeNutrientsPerServing(recipe, pending.servings, variantId, resolvedSlotPicks) ?? undefined,
+      nutrientsPerServing: computeRecipeNutrientsPerServing(recipe, servesOf(recipe), variantId, resolvedSlotPicks) ?? undefined,
     };
 
     track({
@@ -898,7 +898,7 @@ export const useAppStore = create<AppState>()(
       servingsRemaining: event.servings,
       prepDate: event.prepDate,
       storage: event.storage,
-      nutrientsPerServing: computeRecipeNutrientsPerServing(recipe, event.servings, event.variantId, event.slotPicks) ?? undefined,
+      nutrientsPerServing: computeRecipeNutrientsPerServing(recipe, servesOf(recipe), event.variantId, event.slotPicks) ?? undefined,
     };
     track({
       k: 'prep_logged', batchId: meal.id, recipeId: meal.recipeId, recipeName: meal.recipeName,
