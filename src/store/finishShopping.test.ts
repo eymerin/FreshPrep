@@ -42,6 +42,20 @@ describe('finishing the shopping list', () => {
     expect(done()!.moved).toHaveLength(3);
   });
 
+  it('keeps every pick for a part of a meal, so Prep can ask which was used', () => {
+    useAppStore.setState({ planEntries: [entry('e3', 'build', { slotPicks: { p: ['Beef', 'Chicken'], c: ['Rice'] } })] });
+    app().finishShopping();
+    expect(app().pendingPreps[0].slotPicks).toEqual({ p: ['Beef', 'Chicken'], c: ['Rice'] });
+  });
+
+  it('logs a meal with a part left out', () => {
+    useAppStore.setState({ planEntries: [entry('e3', 'build', { slotPicks: { p: ['Beef'] } })], preparedMeals: [] });
+    app().finishShopping();
+    app().markPrepComplete(app().pendingPreps[0].id, 'frozen', { p: 'Beef' });
+    expect(app().pendingPreps).toEqual([]);
+    expect(app().preparedMeals).toMatchObject([{ recipeName: 'Plate', variantName: 'Beef', storage: 'frozen' }]);
+  });
+
   it('keeps a meal whose variant was never picked, with its ticks', () => {
     useAppStore.setState({ planEntries: [entry('e1', 'plain'), entry('e2', 'var')], shoppingGrabbed: ['e1-core-i1', 'e2-core-i1'] });
     app().finishShopping();
