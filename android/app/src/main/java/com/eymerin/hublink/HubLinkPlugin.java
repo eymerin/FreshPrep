@@ -84,7 +84,9 @@ public class HubLinkPlugin extends Plugin {
             PackageManager pm = ctx.getPackageManager();
             ProviderInfo info = pm.resolveContentProvider(AUTHORITY, 0);
             // Same signer as this app, so another app can't pose as the Hub.
-            if (info == null || !HUB.equals(info.packageName) || pm.checkSignatures(ctx.getPackageName(), HUB) != PackageManager.SIGNATURE_MATCH) return null;
+            // Its current signer, not checkSignatures: that also accepts the test key both were once signed with.
+            byte[] mine = pm.getPackageInfo(ctx.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners()[0].toByteArray();
+            if (info == null || !HUB.equals(info.packageName) || !pm.hasSigningCertificate(HUB, mine, PackageManager.CERT_INPUT_RAW_X509)) return null;
             return ctx.getContentResolver().call(Uri.parse("content://" + AUTHORITY), method, null, null);
         } catch (Exception e) {
             return null;
