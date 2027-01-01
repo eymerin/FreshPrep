@@ -30,11 +30,9 @@ function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; o
     return init;
   });
 
-  const needsSlotResolution = recipe?.type === 'composed' && recipe.slots?.some(
-    (s) => (pending.slotPicks?.[s.id] || []).length > 1
-  );
-  const allSlotsResolved = !recipe?.slots || recipe.slots.every((s) => resolvedSlots[s.id]);
-  const canComplete = allSlotsResolved;
+  // Several picks need an answer. A part left open in the plan can be filled in here, or left out.
+  const openSlots = recipe?.type === 'composed' ? (recipe.slots || []).filter((s) => (pending.slotPicks?.[s.id] || []).length !== 1) : [];
+  const canComplete = openSlots.every((s) => resolvedSlots[s.id] || !pending.slotPicks?.[s.id]?.length);
 
   // Build display label
   let displayName = '';
@@ -63,17 +61,23 @@ function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; o
       </div>
 
       {/* Resolve flexible slots (composed recipes only) */}
-      {needsSlotResolution && recipe?.slots?.map((slot) => {
+      {openSlots.map((slot) => {
         const picks = pending.slotPicks?.[slot.id] || [];
-        if (picks.length <= 1) return null;
+        const optional = picks.length === 0;
+        const choices = optional ? slot.options.map((o) => o.name) : picks;
+        if (choices.length === 0) return null;
         return (
-          <div key={slot.id} className="px-4 pb-3">
-            <p className="text-xs text-brand-muted/75 mb-2">Which {slot.label.toLowerCase()} did you use?</p>
+          <div key={slot.id} role="group" aria-label={slot.label} className="px-4 pb-3">
+            <p className="text-xs text-brand-muted/75 mb-2">Which {slot.label.toLowerCase()} did you use?{optional && ' (optional)'}</p>
             <div className="flex flex-wrap gap-2">
-              {picks.map((opt) => (
+              {choices.map((opt) => (
                 <button
                   key={opt}
-                  onClick={() => setResolvedSlots((prev) => ({ ...prev, [slot.id]: opt }))}
+                  aria-pressed={resolvedSlots[slot.id] === opt}
+                  onClick={() => setResolvedSlots((prev) => {
+                    if (!optional || prev[slot.id] !== opt) return { ...prev, [slot.id]: opt };
+                    return Object.fromEntries(Object.entries(prev).filter(([id]) => id !== slot.id));
+                  })}
                   className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
                     resolvedSlots[slot.id] === opt
                       ? 'bg-brand-accent text-white border-brand-accent'

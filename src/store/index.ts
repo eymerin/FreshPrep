@@ -57,14 +57,14 @@ export function canUndoShopping(s: Pick<AppState, 'pendingPreps'>, done: Shoppin
   return done.moved.every((m) => s.pendingPreps.some((p) => p.id === m.id));
 }
 
-/** A planned meal as it goes to Prep, or null while its variant or build isn't picked. */
+/** A planned meal as it goes to Prep, or null while its variant or build isn't picked. Prep asks which of several picks was used. */
 function toPending(entry: PlanEntry, recipe: Recipe): PendingPrep | null {
   const base = { id: uid(), recipeId: recipe.id, recipeName: recipe.name, servings: entry.servings };
   if (recipe.type === 'composed') {
     const slotPicks: Record<string, string[]> = {};
     for (const slot of recipe.slots ?? []) {
       const picks = entry.slotPicks[slot.id] ?? [];
-      if (picks.length > 0) slotPicks[slot.id] = [picks[0]];
+      if (picks.length > 0) slotPicks[slot.id] = [...picks];
     }
     return Object.keys(slotPicks).length > 0 ? { ...base, slotPicks } : null;
   }
