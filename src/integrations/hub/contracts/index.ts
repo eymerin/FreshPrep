@@ -311,6 +311,9 @@ export type Outbox = {
   has(id: string): boolean;
 };
 
+/** Told about every change to the queue, so a copy can be kept somewhere else (phoneCopy in client.ts). */
+export type OutboxCopy = { added(events: AnyHubEvent[]): void; sent(ids: string[]): void };
+
 type OutboxState = { queue: AnyHubEvent[]; sent: string[] };
 
 /**
@@ -318,7 +321,7 @@ type OutboxState = { queue: AnyHubEvent[]; sent: string[] };
  * keeps the ids of the last `rememberSent` delivered events so a re-run backfill is a no-op.
  * Nothing here talks to the network; a Hub client drains it with pending() and ack().
  */
-export function createOutbox(store: KeyValueStore, key: string, opts: { rememberSent?: number } = {}): Outbox {
+export function createOutbox(store: KeyValueStore, key: string, opts: { rememberSent?: number; copy?: OutboxCopy } = {}): Outbox {
   const rememberSent = opts.rememberSent ?? 50_000;
   const read = (): OutboxState => {
     try {
@@ -335,18 +338,18 @@ export function createOutbox(store: KeyValueStore, key: string, opts: { remember
     enqueue(events) {
       const s = read();
       const known = new Set([...s.sent, ...s.queue.map((e) => e.id)]);
-      let added = 0;
+      const added: AnyHubEvent[] = [];
       for (const e of events) {
         if (known.has(e.id)) continue;
         known.add(e.id);
-        s.queue.push(e);
-        added++;
+        added.push(e);
       }
-      if (added) {
-        s.queue.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+      if (added.length) {
+        s.queue = [...s.queue, ...added].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
         write(s);
+        opts.copy?.added(added);
       }
-      return added;
+      return added.length;
     },
     pending(limit = 100) {
       return read().queue.slice(0, limit);
@@ -358,6 +361,7 @@ export function createOutbox(store: KeyValueStore, key: string, opts: { remember
       s.queue = s.queue.filter((e) => !done.has(e.id));
       s.sent = [...s.sent, ...ids].slice(-rememberSent);
       write(s);
+      opts.copy?.sent(ids);
     },
     size() {
       return read().queue.length;
@@ -375,10 +379,11 @@ export function createOutbox(store: KeyValueStore, key: string, opts: { remember
  * Tells one state of a record from the next, for events that say how something stands now (a
  * plan, a schedule). Putting the content in the event id isn't enough: moving a reminder from 8
  * to 9 and back to 8 would make the first id again, and the outbox would drop it. The same
- * content gives the same key; a change, even back to an old value, gives a new one.
+ * content gives the same key; a change, even back to an old value, gives a new one. `at` is when it
+ * changed, for one made on a widget before the app heard of it: HubTaps.java makes the same key.
  */
-export function createRevisions(store: KeyValueStore, key: string): (record: string, content: unknown) => string {
-  return (record, content) => {
+export function createRevisions(store: KeyValueStore, key: string): (record: string, content: unknown, at?: number) => string {
+  return (record, content, at = Date.now()) => {
     let all: Record<string, { n: number; content: string }> = {};
     try {
       all = JSON.parse(store.getItem(key) ?? '{}') ?? {};
@@ -388,7 +393,7 @@ export function createRevisions(store: KeyValueStore, key: string): (record: str
     const text = JSON.stringify(content);
     const last = all[record];
     if (last?.content === text) return `${record}#${last.n}`;
-    const n = Math.max(Date.now(), (last?.n ?? 0) + 1);
+    const n = Math.max(at, (last?.n ?? 0) + 1);
     all[record] = { n, content: text };
     store.setItem(key, JSON.stringify(all));
     return `${record}#${n}`;

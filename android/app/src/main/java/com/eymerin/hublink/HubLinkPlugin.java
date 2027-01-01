@@ -78,7 +78,7 @@ public class HubLinkPlugin extends Plugin {
     }
 
     /** Null when there's no Hub, or something else is using its name. */
-    private static Bundle ask(Context ctx, String method) {
+    static Bundle ask(Context ctx, String method) {
         if (Build.VERSION.SDK_INT < 28) return null; // the Hub can't check who is asking
         try {
             PackageManager pm = ctx.getPackageManager();

@@ -7,6 +7,8 @@
 //   while on screen      → look for incoming items once a minute
 //   a sync failed        → try again after 30 seconds, 2 minutes, then every 10, or when the network returns
 //   the sign-in is over  → stop until the app is opened or connected again
+//
+// On Android the phone sends what's still waiting once the app is closed (HubSendPlugin.java).
 
 export const DEBOUNCE_MS = 2_000;
 export const POLL_MS = 60_000;
@@ -90,14 +92,13 @@ export function createAutoSync({ sync, hasUnsent, after, cancel }: AutoSyncDeps)
   /** Sends what's waiting. Nothing new means no request. */
   function flush() {
     if (!on || signedOut) return;
-    if (busy) return void run('send');
-    let unsent = false;
+    let unsent = false; // found out even during a sync: queued, it goes with the app closed too
     try {
       unsent = hasUnsent();
     } catch {
       // Storage is full or unreadable. The next full sync says so.
     }
-    if (unsent) void run('send');
+    if (unsent || busy) void run('send');
   }
 
   function poll() {

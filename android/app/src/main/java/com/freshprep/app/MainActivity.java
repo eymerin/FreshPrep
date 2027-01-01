@@ -10,6 +10,7 @@ import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
 
 import com.eymerin.hublink.HubLinkPlugin;
+import com.eymerin.hublink.HubSendPlugin;
 import com.eymerin.hublink.HubVaultPlugin;
 import com.eymerin.hublink.TouchPlugin;
 import com.getcapacitor.BridgeActivity;
@@ -22,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
         registerPlugin(FilesPlugin.class);
         registerPlugin(HubLinkPlugin.class);
+        registerPlugin(HubSendPlugin.class);
         registerPlugin(HubVaultPlugin.class);
         registerPlugin(TouchPlugin.class);
 
