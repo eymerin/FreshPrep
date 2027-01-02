@@ -4,6 +4,7 @@ import { alertsWith, alertsWithout, isNewRecipes } from './recipeAlerts';
 import { unscheduledServings } from '../utils/servings';
 import { Recipe, RecipeVariant, Ingredient, ComponentSlot, SlotOption, PreparedMeal, PrepEvent, ScheduledMeal, MealTime, PlanEntry, PendingPrep, StorageType, UserPrefs, IngredientNutrition, FoodRecord, NotificationSettings, AppNotification, UserProfile, NutritionGoals, PendingCelebration, RecipeDetails } from '../types';
 import { SEED_RECIPES, SHELF_LIFE_DAYS } from '../data/seed';
+import { withStarterCooking } from '../data/starterCooking';
 import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
 import { computeRecipeNutrientsPerServing, servesOf } from '../utils/nutrition';
 import { cleanRecipeDetails } from '../utils/recipeDetails';
@@ -254,10 +255,17 @@ interface AppState {
 }
 
 
-export const STORE_VERSION = 5;
+export const STORE_VERSION = 6;
 
 // Older saved data, brought up to the current version. Exported for tests.
 export function migrateStore(persisted: any, storedVersion: number) {
+  const saved = migrateTo5(persisted, storedVersion);
+  if (storedVersion >= 6 || !Array.isArray(saved.recipes)) return saved;
+  // The starter recipes came without cooking steps.
+  return { ...saved, recipes: (saved.recipes as Recipe[]).map((r) => withStarterCooking(r, SEED_RECIPES)) };
+}
+
+function migrateTo5(persisted: any, storedVersion: number) {
   if (storedVersion < 3) {
     return {
       ...persisted,

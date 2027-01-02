@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, useEffect, useCallback, type KeyboardEvent a
 import { recipeUse, useAppStore } from '../store';
 import { useBackClose } from '../hooks/back';
 import { useStep } from '../hooks/motion';
+import CloseButton from './CloseButton';
 import { Sheet } from './Motion';
 import UndoBar from './UndoBar';
 import FirstTip from './FirstTip';
@@ -441,7 +442,7 @@ function NutritionModal({
             </div>
             <div className="flex items-center gap-2 shrink-0 mt-0.5">
               {nutrMode === 'usda' && !selectedFood && <UnitToggle />}
-              <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-xl leading-none">×</button>
+              <CloseButton onClick={onClose} />
             </div>
           </div>
           {/* Source tabs — manual first (#15) */}
@@ -1329,8 +1330,7 @@ function SlotManager({ recipe }: { recipe: Recipe }) {
                 </button>
                 <div className="flex items-center gap-2">
                   <span className="text-brand-muted/75 text-xs">{isExpanded ? '▲' : '▼'}</span>
-                  <button onClick={() => store.deleteSlot(recipe.id, slot.id)}
-                    className="text-brand-muted/75 hover:text-red-400 transition-colors text-lg leading-none ml-1">×</button>
+                  <CloseButton danger label={`Remove ${slot.label}`} onClick={() => store.deleteSlot(recipe.id, slot.id)} />
                 </div>
               </div>
 
@@ -1523,7 +1523,7 @@ function TagEditor({ recipe }: { recipe: Recipe }) {
               {isCustom && (
                 <button
                   onClick={() => removeCustom(tag)}
-                  className="min-h-[36px] min-w-[28px] pr-2 opacity-60 hover:opacity-100 transition-opacity leading-none"
+                  className="min-h-[44px] min-w-[44px] -my-1 opacity-60 hover:opacity-100 transition-opacity leading-none"
                   aria-label={`Remove ${tag}`}
                 >
                   ×

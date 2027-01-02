@@ -5,6 +5,7 @@ import { useBackClose } from '../hooks/back';
 import { carry, reflow, spotOf, useOnce, useSwitch } from '../hooks/motion';
 import { buzz } from '../motion/motion';
 import { GrowingSprout } from './FoodArt';
+import CloseButton from './CloseButton';
 import { Fold, Rolling, Sheet, Struck, Tick } from './Motion';
 import ServingNutrition from './ServingNutrition';
 import { searchRecipes } from '../utils/searchRecipes';
@@ -50,7 +51,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
     <Sheet onClose={onClose}>
         <div className="px-5 py-4 border-b border-brand-muted/10 flex items-center justify-between">
           <h3 className="font-semibold text-brand-muted">Add to Plan</h3>
-          <button onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
+          <CloseButton onClick={onClose} />
         </div>
         {recipes.length > 10 && (
           <div className="px-4 pt-4">
@@ -141,7 +142,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
           <span className="text-xs text-brand-muted/75 ml-0.5">meals</span>
         </div>
 
-        <button onClick={onRemove} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
+        <CloseButton danger label="Remove from plan" onClick={onRemove} />
       </div>
       <ServingNutrition {...serving} className="px-4 pb-3 -mt-1" />
 

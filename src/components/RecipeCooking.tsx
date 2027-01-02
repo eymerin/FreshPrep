@@ -28,6 +28,19 @@ export function RecipePhoto({ url, name }: { url: string; name: string }) {
   );
 }
 
+export function StepList({ steps }: { steps: string[] }) {
+  return (
+    <ol className="space-y-2" aria-label="Steps">
+      {steps.map((step, i) => (
+        <li key={i} className="flex gap-3 text-sm text-brand-muted leading-snug">
+          <span aria-hidden="true" className="shrink-0 w-6 h-6 rounded-full bg-brand-bg border border-brand-muted/20 text-xs font-semibold text-brand-muted/80 flex items-center justify-center">{i + 1}</span>
+          <span className="pt-0.5">{step}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Cook time and steps, one step per line. Edits save when the field loses focus. */
 export function CookingCard({ recipe }: { recipe: Recipe }) {
   const updateRecipeDetails = useAppStore((s) => s.updateRecipeDetails);
@@ -79,14 +92,7 @@ export function CookingCard({ recipe }: { recipe: Recipe }) {
       </label>
 
       {steps.length > 0 && (
-        <ol className="mt-3 space-y-2" aria-label="Steps">
-          {steps.map((step, i) => (
-            <li key={i} className="flex gap-3 text-sm text-brand-muted leading-snug">
-              <span aria-hidden="true" className="shrink-0 w-6 h-6 rounded-full bg-brand-bg border border-brand-muted/20 text-xs font-semibold text-brand-muted/80 flex items-center justify-center">{i + 1}</span>
-              <span className="pt-0.5">{step}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-3"><StepList steps={steps} /></div>
       )}
     </div>
   );
