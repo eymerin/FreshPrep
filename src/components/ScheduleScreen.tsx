@@ -785,7 +785,7 @@ function InventorySidebar({
         {available.map((meal) => {
           const days    = getDaysRemaining(meal);
           const status  = getFreshnessStatus(meal);
-          const dayColor   = status === 'fresh' ? 'text-brand-muted/75' : status === 'expiring' ? 'text-amber-400' : 'text-red-700 dark:text-red-400';
+          const dayColor   = status === 'fresh' ? 'text-brand-muted/75' : status === 'expiring' ? 'text-brand-warm-text' : 'text-red-700 dark:text-red-400';
           const barColor   = status === 'fresh' ? 'bg-brand-accent' : status === 'expiring' ? 'bg-amber-400' : 'bg-red-500';
           const shelfLife  = meal.storage === 'refrigerated' ? 4 : 90;
           const pct        = Math.max(0, Math.min(100, (days / shelfLife) * 100));
@@ -961,7 +961,7 @@ function DesktopWeeklyGrid({
                         <div className="flex items-center gap-1.5 mt-1.5">
                           {isEaten    && <Eaten id={scheduled.id} className="text-[11px]" />}
                           {isExpired  && <ExpiredLine meal={meal} date={date} />}
-                          {isExpiring && <span className="text-[11px] text-amber-400 font-medium">! Expiring</span>}
+                          {isExpiring && <span className="text-[11px] text-brand-warm-text font-medium">! Expiring</span>}
                         </div>
                       )}
                       {date <= today && !isEaten && (
