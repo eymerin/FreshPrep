@@ -12,6 +12,7 @@ import { servingOf } from '../utils/nutrition';
 import { PlanEntry, Recipe } from '../types';
 import { countShopping, shoppingItemDone, shoppingSections, type ShoppingItem } from '../utils/shoppingList';
 import { doneLast } from '../utils/doneLast';
+import { mealWord } from '../utils/servings';
 
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -115,7 +116,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
         >
           <div className="flex items-center gap-2">
             <p data-land className="text-sm font-medium text-brand-muted">
-              {recipe.name}{sameRecipeCount > 1 ? ` — Meal ${entryNumber}` : ''}
+              {recipe.name}{sameRecipeCount > 1 ? `, batch ${entryNumber}` : ''}
             </p>
             {hasContent && (
               <span className="text-brand-muted/75 text-xs">{collapsed ? '▼' : '▲'}</span>
@@ -256,7 +257,7 @@ function DoneCard({ done, clear, undo, setSubTab, onNavigate }: {
     <div role="status" className={`${rise} mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4`}>
       <div className="flex items-center gap-4">
         <GrowingSprout moment={moment} />
-        <p className="text-base font-semibold text-brand-muted">{n} meal{n !== 1 ? 's' : ''} moved to Prep</p>
+        <p className="text-base font-semibold text-brand-muted">{mealWord(done.moved.reduce((sum, m) => sum + m.servings, 0))} moved to Prep</p>
       </div>
       <p className="text-sm text-brand-muted/80 mt-3">{done.moved.map((m) => m.recipeName).join(', ')}. Mark {n !== 1 ? 'them' : 'it'} as prepped there once you've cooked.</p>
       {done.kept.length > 0 && (

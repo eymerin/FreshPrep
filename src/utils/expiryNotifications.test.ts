@@ -32,7 +32,7 @@ describe('expiry notifications', () => {
   it('come once a day at most, naming everything', () => {
     const list = build([batch('Chili', '2026-12-30'), batch('Stew', '2026-12-29'), batch('Soup', '2026-12-29')]);
     expect(list.map((n) => n[0])).toEqual(['2026-12-31', '2027-01-01', '2027-01-02']);
-    expect(list[1].slice(2)).toEqual(['Last day for 2 meals', 'Eat Stew, Soup today. Chili: 2 days left.']);
+    expect(list[1].slice(2)).toEqual(['Last day for 8 meals', 'Eat Stew, Soup today. Chili: 2 days left.']);
   });
 
   it('leave out expired and empty batches and times that have passed', () => {

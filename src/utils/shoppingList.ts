@@ -63,7 +63,7 @@ export function shoppingSections(planEntries: PlanEntry[], recipes: Recipe[], so
 
     recipeSeen[entry.recipeId] = (recipeSeen[entry.recipeId] || 0) + 1;
     const mealNum = recipeSeen[entry.recipeId];
-    const base = recipeCounts[entry.recipeId] > 1 ? `${recipe.name} — Meal ${mealNum}` : recipe.name;
+    const base = recipeCounts[entry.recipeId] > 1 ? `${recipe.name}, batch ${mealNum}` : recipe.name;
     const title = entry.servings > 1 ? `${base} (×${entry.servings})` : base;
 
     // Scale quantities so shopping list shows what you actually need for the planned servings.

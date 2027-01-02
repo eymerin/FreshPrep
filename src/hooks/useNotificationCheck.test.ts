@@ -3,8 +3,8 @@ import { useAppStore } from '../store';
 import { checkAlerts } from './useNotificationCheck';
 
 const titles = () => useAppStore.getState().appNotifications.map((n) => n.title);
-const batch = (recipeName: string, prepDate: string) => ({
-  id: recipeName, prepEventId: 'p', recipeId: 'r', recipeName, variantName: '', servingsTotal: 4, servingsRemaining: 4,
+const batch = (recipeName: string, prepDate: string, servingsRemaining = 4) => ({
+  id: recipeName, prepEventId: 'p', recipeId: 'r', recipeName, variantName: '', servingsTotal: 4, servingsRemaining,
   prepDate, storage: 'refrigerated' as const,
 });
 
@@ -26,7 +26,16 @@ it('says when someone who preps has run out', () => {
 });
 
 it('does not call expired food expiring', () => {
-  useAppStore.setState({ prepSessionsLogged: 2, preparedMeals: [batch('Old', '2026-12-20'), batch('Chili', '2026-12-28')] });
+  useAppStore.setState({ prepSessionsLogged: 2, preparedMeals: [batch('Old', '2026-12-20'), batch('Chili', '2026-12-28', 2)] });
   checkAlerts();
   expect(titles()).toEqual(['Running low on meals', 'Chili expiring soon']);
+});
+
+it('counts meals, not batches, before saying food is low', () => {
+  useAppStore.setState({ prepSessionsLogged: 2, preparedMeals: [batch('Chili', '2026-12-30', 8)] });
+  checkAlerts();
+  expect(titles()).toEqual([]);
+  useAppStore.setState({ preparedMeals: [batch('Chili', '2026-12-30', 1)] });
+  checkAlerts();
+  expect(useAppStore.getState().appNotifications[0].body).toMatch(/^Only 1 meal left\./);
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppStore } from '../store';
 import { MealTime, PreparedMeal, NutrientInfo } from '../types';
-import { unscheduledServings } from '../utils/servings';
+import { countMeals, coverage, mealsReady, mealWord, readyBatches, unscheduledServings } from '../utils/servings';
 import { freshnessMessage } from '../utils/freshness';
 import { useBackClose } from '../hooks/back';
 import ExpiredWarning from './ExpiredWarning';
@@ -54,8 +54,7 @@ function mealSubtitle(meal: PreparedMeal): string | null {
 /** Expired food isn't offered when filling a slot, so say where it went. */
 function ExpiredNote() {
   const preparedMeals = useAppStore((s) => s.preparedMeals);
-  const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
-  const n = preparedMeals.filter((m) => m.servingsRemaining > 0 && getFreshnessStatus(m) === 'expired').length;
+  const n = countMeals(preparedMeals) - mealsReady(preparedMeals);
   if (n === 0) return null;
   return <p className="text-xs text-brand-muted/75 text-center pb-2">{n} expired meal{n !== 1 ? 's are' : ' is'} not listed. See Ready.</p>;
 }
@@ -203,11 +202,11 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
 
   const batches = preparedMeals.filter((m) => m.servingsRemaining > 0);
   // Expired food doesn't count as food to eat.
-  const available = batches.filter((m) => getFreshnessStatus(m) !== 'expired');
-  const servingsLeft = available.reduce((n, m) => n + m.servingsRemaining, 0);
+  const available = readyBatches(batches);
+  const servingsLeft = countMeals(available);
   const freshness = freshnessMessage(
-    batches.length - available.length,
-    available.filter((m) => getFreshnessStatus(m) === 'expiring').length,
+    countMeals(batches) - servingsLeft,
+    countMeals(available.filter((m) => getFreshnessStatus(m) === 'expiring')),
   );
   const todayScheduled = scheduledMeals.filter((s) => s.date === today);
   const todayEaten     = todayScheduled.filter((s) => eatenScheduledIds.includes(s.id));
@@ -244,7 +243,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
       urgency: 'success',
     };
   } else if (todayScheduled.length === 0) {
-    action = { message: `${available.length} meal${available.length !== 1 ? 's' : ''} ready — none scheduled for today.`, urgency: 'normal' };
+    action = { message: `${mealWord(servingsLeft)} ready, none scheduled for today.`, urgency: 'normal' };
   } else if (planEntries.length > 0) {
     action = { message: 'Shopping list in progress.', cta: 'Continue →', tab: 'plan', urgency: 'normal' };
   } else if (servingsLeft <= 2) {
@@ -280,7 +279,7 @@ function ThisWeekZone() {
 
   const weekDates      = getWeekDates();
   const weekScheduled  = scheduledMeals.filter((s) => weekDates.includes(s.date));
-  const available      = preparedMeals.filter((m) => m.servingsRemaining > 0);
+  const ready          = mealsReady(preparedMeals);
   const target         = userPrefs?.mealsPerWeek ?? null;
   const weekEaten      = mealEatenDates.filter((d) => weekDates.includes(d)).length;
   const pct            = target ? Math.min(100, Math.round((weekScheduled.length / target) * 100)) : null;
@@ -317,7 +316,7 @@ function ThisWeekZone() {
       <div className="flex gap-2">
         <div className="flex-1 bg-brand-surface rounded-lg border border-brand-muted/15 px-3 py-3">
           <p className="text-[11px] text-brand-muted/75 mb-1.5">In inventory</p>
-          <p className="text-base font-semibold text-brand-muted leading-none">{available.length}</p>
+          <p className="text-base font-semibold text-brand-muted leading-none">{ready}</p>
         </div>
         <div className="flex-1 bg-brand-surface rounded-lg border border-brand-muted/15 px-3 py-3">
           <p className="text-[11px] text-brand-muted/75 mb-1.5">Eaten this week</p>
@@ -961,7 +960,7 @@ function DesktopWeekStrip() {
 
   const weekDates     = getWeekDates();
   const weekScheduled = scheduledMeals.filter(s => weekDates.includes(s.date));
-  const available     = preparedMeals.filter(m => m.servingsRemaining > 0);
+  const ready         = mealsReady(preparedMeals);
   const target        = userPrefs?.mealsPerWeek ?? null;
   const weekEaten     = mealEatenDates.filter(d => weekDates.includes(d)).length;
   const pct           = target ? Math.min(100, Math.round((weekScheduled.length / target) * 100)) : null;
@@ -996,7 +995,7 @@ function DesktopWeekStrip() {
       {/* In inventory */}
       <div className="flex-1 flex flex-col gap-0.5">
         <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">In inventory</p>
-        <p className="text-sm font-semibold text-brand-muted">{available.length}</p>
+        <p className="text-sm font-semibold text-brand-muted">{ready}</p>
         <p className="text-[10px] text-brand-muted/75">meals ready</p>
       </div>
 
@@ -1049,14 +1048,9 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
   const sunday = desktopWeekDates[6];
 
   // Inventory coverage summary (#24)
-  const available    = preparedMeals.filter(m => m.servingsRemaining > 0).length;
-  const mealsPerDay  = userPrefs ? userPrefs.mealsPerWeek / 7 : 1;
-  const coverageDays = available > 0 ? Math.round(available / mealsPerDay) : 0;
-  const covThrough   = coverageDays >= 7
-    ? 'Set for the week'
-    : coverageDays > 0
-    ? `Covered through ${addDays(new Date(), coverageDays - 1).toLocaleDateString('en-US', { weekday: 'long' })}`
-    : null;
+  const ready      = mealsReady(preparedMeals);
+  const covered    = coverage(preparedMeals, userPrefs?.mealsPerWeek ?? 7);
+  const covThrough = covered.setForWeek ? 'Set for the week' : covered.through ? `Covered through ${covered.through}` : null;
 
   return (
     <div>
@@ -1111,9 +1105,9 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
               </button>
             </div>
           </div>
-          {available > 0 && (
+          {ready > 0 && (
             <p className="text-xs text-brand-muted/75">
-              <span className="text-brand-accent-text font-medium">{available} meal{available !== 1 ? 's' : ''} ready</span>
+              <span className="text-brand-accent-text font-medium">{mealWord(ready)} ready</span>
               {covThrough && <span> · {covThrough}</span>}
             </p>
           )}

@@ -6,6 +6,7 @@ import { computeAnalytics, MEAL_TIMES, WEEKDAYS } from '../analytics/metrics';
 import { buildCoachTips, dataReadiness, type CoachAction, type CoachTip } from '../analytics/coach';
 import { card, Icon, LinkRow, SectionLabel } from './SettingsUI';
 import { PAGE_ICONS, PAGE_TITLES, type SettingsPage } from './SettingsPages';
+import { mealWord } from '../utils/servings';
 import {
   computeWeekStreak, computeBestWeekStreak, computeWeeksOnTarget,
   getMondayOfWeek, format, addDays,
@@ -199,16 +200,16 @@ export default function InsightsContent({ onAction, onOpenData }: { onAction: (a
         <div className="grid grid-cols-3 gap-2.5">
           <Stat value={`${tw.eaten}/${tw.target}`} label="Eaten of target" highlight={tw.eaten >= tw.target} />
           <Stat value={tw.scheduled} label="Scheduled" />
-          <Stat value={tw.prepped} label="Servings prepped" />
+          <Stat value={tw.prepped} label="Meals prepped" />
         </div>
         <p className="text-sm text-brand-muted/80 mt-2.5 leading-snug">
           {tw.available === 0
             ? 'Inventory is empty. Your next prep sets up the rest of the week.'
             : tw.setForWeek
-            ? `${tw.available} servings ready. You're set for the week.`
+            ? `${mealWord(tw.available)} ready. You're set for the week.`
             : tw.coverageDay
-            ? `${tw.available} serving${tw.available !== 1 ? 's' : ''} ready. Covered through ${tw.coverageDay}.`
-            : `${tw.available} serving${tw.available !== 1 ? 's' : ''} ready.`}
+            ? `${mealWord(tw.available)} ready. Covered through ${tw.coverageDay}.`
+            : `${mealWord(tw.available)} ready.`}
         </p>
       </div>
 

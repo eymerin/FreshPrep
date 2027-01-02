@@ -8,7 +8,8 @@ import { Fold } from './Motion';
 import { reflow } from '../hooks/motion';
 import { buzz } from '../motion/motion';
 import { PendingPrep, PrepEvent, StorageType } from '../types';
-import { addDays, computeWeekStreak, format } from '../utils/dates';
+import { computeWeekStreak, format } from '../utils/dates';
+import { coverage, mealsReady, mealWord } from '../utils/servings';
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
@@ -128,20 +129,14 @@ function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDi
   const mealEatenDates     = useAppStore((s) => s.mealEatenDates);
   const userPrefs          = useAppStore((s) => s.userPrefs);
 
-  const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
-  const available = preparedMeals.filter((m) => m.servingsRemaining > 0 && getFreshnessStatus(m) !== 'expired').length;
+  const available = mealsReady(preparedMeals);
   const streak    = computeWeekStreak(mealEatenDates);
 
-  const mealsPerDay   = userPrefs ? userPrefs.mealsPerWeek / 7 : 1;
-  const coverageDays  = available > 0 ? Math.round(available / mealsPerDay) : 0;
-  const setForWeek    = coverageDays >= 7;
-  const coverageLabel = (!setForWeek && coverageDays > 0)
-    ? addDays(new Date(), coverageDays - 1).toLocaleDateString('en-US', { weekday: 'long' })
-    : null;
-  const coverageLine = setForWeek
+  const covered = coverage(preparedMeals, userPrefs?.mealsPerWeek ?? 7);
+  const coverageLine = covered.setForWeek
     ? "You're set for the week."
-    : coverageLabel
-    ? `Covered through ${coverageLabel}.`
+    : covered.through
+    ? `Covered through ${covered.through}.`
     : null;
 
   return (
@@ -153,7 +148,7 @@ function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDi
             {prepped} prepped.
           </p>
           <p className="text-sm text-brand-muted/75 mt-0.5">
-            {available} meal{available !== 1 ? 's' : ''} ready.{coverageLine ? ` ${coverageLine}` : ''}
+            {mealWord(available)} ready.{coverageLine ? ` ${coverageLine}` : ''}
           </p>
         </div>
       </div>
@@ -370,7 +365,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
         <h2 className="text-xl font-semibold text-brand-muted">Log Prep</h2>
         {pendingPreps.length > 0 && (
           <p className="text-sm text-brand-muted/75 mt-1">
-            {pendingPreps.length} meal{pendingPreps.length !== 1 ? 's' : ''} from your plan ready to confirm.
+            {mealWord(totalPendingServings)} from your plan ready to confirm.
           </p>
         )}
       </div>
@@ -432,16 +427,16 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
             <div className="bg-brand-accent/15 border border-brand-accent/25 rounded-xl p-4 flex items-center justify-between mb-5">
               <div>
                 <p className="text-sm font-semibold text-brand-muted">
-                  {pendingPreps.length} meal{pendingPreps.length !== 1 ? 's' : ''} ready to confirm
+                  {mealWord(totalPendingServings)} ready to confirm
                 </p>
-                <p className="text-xs text-brand-muted/75 mt-0.5">{totalPendingServings} total servings</p>
+                <p className="text-xs text-brand-muted/75 mt-0.5">{pendingPreps.length} batch{pendingPreps.length !== 1 ? 'es' : ''}</p>
               </div>
               <button
                 onClick={() => {
                   pendingPreps.forEach(p => {
                     markPrepComplete(p.id, 'refrigerated', {}, p.variantId || undefined);
                   });
-                  showPrepped(pendingPreps.length === 1 ? pendingPreps[0].recipeName : `${pendingPreps.length} meals`);
+                  showPrepped(pendingPreps.length === 1 ? pendingPreps[0].recipeName : mealWord(totalPendingServings));
                 }}
                 className="px-4 py-2 bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors shrink-0"
               >

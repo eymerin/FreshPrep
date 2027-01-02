@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import { PreparedMeal, MealTime } from '../types';
-import { unscheduledServings } from '../utils/servings';
+import { countMeals, unscheduledServings } from '../utils/servings';
 import { useBackClose } from '../hooks/back';
 import ExpiredWarning from './ExpiredWarning';
 import ServingNutrition from './ServingNutrition';
@@ -315,7 +315,7 @@ function MealCard({
         {status !== 'expired' && <button
             onClick={() => setConfirmRemoveId(meal.id)}
             className="w-8 h-8 flex items-center justify-center text-brand-muted/75 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
-            aria-label="Remove meal"
+            aria-label={`Remove ${meal.recipeName}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="3 6 5 6 21 6" />
@@ -434,8 +434,8 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
         <h2 className="sr-only">Meals ready</h2>
         <div className="grid grid-cols-3 gap-2.5 flex-1 lg:max-w-xl">
           {([
-            { label: 'Meals',       value: available.length },
-            { label: 'Servings',    value: available.reduce((n, m) => n + m.servingsRemaining, 0) },
+            { label: available.length === 1 ? 'Batch' : 'Batches', value: available.length },
+            { label: 'Meals', value: countMeals(available) },
             { label: 'Unscheduled', value: available.reduce((n, m) => n + unscheduled(m), 0), filter: 'unscheduled' as MealFilter },
           ]).map((stat) => {
             const highlight = stat.filter && stat.value > 0;
@@ -575,7 +575,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
 
           {desktopFiltered.length === 0 && available.length > 0 && (
             <div className="text-center py-10">
-              <p className="text-sm text-brand-muted/75">No meals match this filter.</p>
+              <p className="text-sm text-brand-muted/75">No batches match this filter.</p>
             </div>
           )}
 
@@ -599,7 +599,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
           <div className="lg:hidden">
             {mobileFiltered.length === 0 && available.length > 0 && (
               <div className="text-center py-10">
-                <p className="text-sm text-brand-muted/75">No meals match this filter.</p>
+                <p className="text-sm text-brand-muted/75">No batches match this filter.</p>
               </div>
             )}
             <div className="grid grid-cols-1 gap-3">
