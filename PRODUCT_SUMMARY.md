@@ -125,7 +125,7 @@ Collected during onboarding. Used in coverage calculations, weekly target progre
 UserPrefs {
   mealsPerWeek: number                               // weekly scheduling target
   mealTypes: ('breakfast' | 'lunch' | 'dinner')[]   // multi-select, ≥ 1 required
-  prepFrequency: '1x' | '2x' | 'flexible'
+  prepFrequency?: '1x' | '2x' | 'flexible'           // no longer asked; kept for older saved data
 }
 ```
 
@@ -184,12 +184,6 @@ Four chips: `3` · `5` · `7` · `Other`. Selecting Other reveals a number input
 *Question 2 — What meals are these mostly for?*
 Multi-select chips: `Breakfast` · `Lunch` · `Dinner`. Any combination valid. Selected chips show a ✓. At least one must be selected — Continue is disabled otherwise. Defaults to Lunch + Dinner.
 
-*Question 3 — How often do you typically prep?*
-Stacked single-select cards with sub-descriptions:
-- **Once a week** — "Sunday or weekend batch prep"
-- **Twice a week** — "Two smaller prep sessions"
-- **Flexible** — "Whenever it works for me"
-
 Action: **Continue** (disabled if no meal types selected).
 
 **Screen 3 — Confirmation**
@@ -198,12 +192,11 @@ All three progress segments filled. Checkmark icon in a soft accent circle. Head
 
 Summary card:
 - "N meals per week, for [meal types]"
-- "Prepping [frequency]"
 - "3 starter recipes ready to use"
 
 Numbered "Your first steps" checklist pointing to Plan → Prep → Calendar.
 
-Action: **Start Using FreshPrep** — lands on Calendar tab.
+Action: **Plan your first meal** — lands on the Plan tab.
 
 **Discoverability Tooltip**
 
@@ -305,7 +298,7 @@ Appears for 3 seconds after a successful log. Reads live store values at render 
 
 *Coverage line logic:*
 - `mealsPerDay = userPrefs.mealsPerWeek ÷ 7` (falls back to 1 if no prefs)
-- `coverageDays = round(available ÷ mealsPerDay)`
+- `available` counts servings. Each batch covers only the days up to the one it expires (`src/utils/servings.ts`)
 - ≥ 7 days: "You're set for the week."
 - < 7 days and > 0: "Covered through [Weekday]."
 - 0: no coverage line shown
@@ -365,7 +358,9 @@ Message variants:
 - ≥ 5 meals last week: "Strong week. Build this week's plan to keep the momentum."
 - 3–4 meals last week: "You stayed on track last week. Ready to plan this week?"
 
-*Meal time slots* — Breakfast, Lunch, Dinner cards with dark navy headers.
+*Yesterday's meals* — a booked meal not marked eaten shows "Yesterday's lunch: eaten?" with Yes and No.
+
+*Meal time slots* — one card for each meal type picked in setup. "+ Add breakfast or snack" shows the others.
 
 *Empty slot:* "+ Assign meal" tap area → Assign Modal.
 
@@ -373,15 +368,15 @@ Message variants:
 - **Not yet eaten:** "Mark as Eaten" (primary), "Swap" (secondary), "×" (remove).
 - **Eaten:** Name with strikethrough, "✓ Eaten" in accent color.
 
-Marking as eaten: decrements `servingsRemaining`, appends ID to `eatenScheduledIds`, increments `mealsEatenAllTime`, appends today to `mealEatenDates`.
+Marking as eaten: decrements `servingsRemaining`, appends ID to `eatenScheduledIds`, increments `mealsEatenAllTime`, appends the day it was eaten to `mealEatenDates` (the meal's own day when it is marked late).
 
 ---
 
 **THIS WEEK zone**
 
 *Scheduled progress card:*
-- "Meals scheduled" label + "N / target" count
-- Progress bar at `scheduled ÷ mealsPerWeek` width (hidden if `userPrefs` null)
+- Meals eaten this week + "/ target"
+- Progress bar: meals eaten, then booked meals as a lighter part (hidden if `userPrefs` null)
 - Sub-label: "N more to hit your weekly target" or "Weekly target hit" (accent color)
 
 *Two stat chips:*
@@ -410,15 +405,15 @@ Streak is computed on render via `computeWeekStreak(mealEatenDates)` — never s
 
 Heading: **Weekly Plan** label (`text-brand-muted/40`) + subtitle "Assign and adjust meals across the week" (`text-brand-muted/45`).
 
-Seven day-cards stacked. Each card:
+Seven day-cards stacked, from today on a phone, with arrows to other weeks. Each card:
 - Header: day name + date
-- Row per meal time (Breakfast, Lunch, Dinner)
-- Filled slot: meal name + Swap pill + × remove
+- Row per meal type picked in setup
+- Filled slot: meal name + Swap + × remove; today and earlier days can also be marked eaten
 - Empty slot: "+ Assign meal" → Assign Modal
 
 #### Assign Modal
 
-Opened from any empty slot (daily or weekly). Scrollable list of available PreparedMeals (servings > 0, not expired). Shows recipe name, variant, and unassigned count. Tapping assigns to the slot.
+Opened from any empty slot (daily or weekly). Scrollable list of available PreparedMeals (servings > 0, not expired). Shows recipe name, variant, and unassigned count. Batches that expire before the day are listed last, and the app asks before booking one.
 
 #### Swap Modal
 
@@ -435,7 +430,7 @@ Heading: **Meals Ready**
 - Coverage line — `text-brand-accent font-medium`, shown when inventory > 0 and coverage is computable:
   - "You're set for the week." — coverage ≥ 7 days
   - "Covered through [Weekday]." — partial coverage
-  - Same formula as Prep reward card: `round(available ÷ (mealsPerWeek ÷ 7))`
+  - Same formula as the Prep reward card
 
 **Sort context line** — shown just below the header when expiring meals exist:
 "Sorted by urgency — eat oldest meals first." (`text-[11px] text-brand-muted/35`)
@@ -456,9 +451,10 @@ Heading: **Meals Ready**
 
 **Card actions:**
 - **Schedule** — opens Schedule Modal. Disabled + "Fully Scheduled" when all servings are assigned.
-- **Remove** — deletes the meal and removes all associated ScheduledMeals.
+- **Freeze** — moves some or all servings of a fridge batch to the freezer.
+- **Remove** — asks what happened. "Eaten" counts its meals, anything else removes it and its ScheduledMeals.
 
-**Schedule Modal** (from Meals): 7-day week view showing open meal time slots. Tapping assigns one serving.
+**Schedule Modal** (from Meals): 7-day week view showing open meal time slots. Tapping assigns one serving. Days after the batch expires sit under their own heading, and the app asks before booking one.
 
 **Used Up section:** Meals with `servingsRemaining === 0` shown below main list at 50% opacity. Label: "Used Up". Remove button only.
 
