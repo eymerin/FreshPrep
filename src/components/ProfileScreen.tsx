@@ -34,7 +34,7 @@ function Identity() {
   }
   return (
     <div className={`${card} flex items-center gap-4 px-4 py-4`}>
-      <div aria-hidden="true" className="w-16 h-16 rounded-full bg-brand-accent flex items-center justify-center text-2xl font-semibold text-white shrink-0">{initials}</div>
+      <div aria-hidden="true" className="w-16 h-16 rounded-full bg-brand-fill flex items-center justify-center text-2xl font-semibold text-white shrink-0">{initials}</div>
       <div className="flex-1 min-w-0">
         <div className="relative -mt-2">
           <input value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -145,7 +145,7 @@ export default function ProfileScreen({ onClose, pageMode, onNavigate }: { onClo
 
   return (
     <div ref={root} role="dialog" aria-modal="true" aria-labelledby="profile-title" data-leave="back" className="m-deeper fixed inset-0 bg-brand-bg z-50 flex flex-col">
-      <div className="flex items-center gap-1 pl-1 pr-4 py-2 bg-brand-accent dark:bg-brand-raised border-b border-brand-muted/15 shrink-0">
+      <div className="flex items-center gap-1 pl-1 pr-4 py-2 bg-brand-fill dark:bg-brand-raised border-b border-brand-muted/15 shrink-0">
         <button onClick={nested ? back : onClose} aria-label="Back" className="w-12 h-12 flex items-center justify-center text-white shrink-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"><BackIcon /></button>
         <h2 id="profile-title" ref={title} tabIndex={-1} className="text-xl font-bold text-white truncate focus:outline-none">{TITLES[view]}</h2>
       </div>

@@ -70,7 +70,7 @@ export function CookingCard({ recipe }: { recipe: Recipe }) {
             onBlur={() => updateRecipeDetails(recipe.id, { minutes: minutesText ? Number(minutesText) : undefined })}
             placeholder="—"
             aria-label="Cook time in minutes"
-            className="w-20 min-h-[44px] bg-brand-bg border border-brand-muted/20 rounded-md px-2 text-sm text-brand-muted text-right placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
+            className="w-20 min-h-[44px] bg-brand-bg border border-brand-muted/20 rounded-md px-2 text-sm text-brand-muted text-right placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent-text"
           />
           <span className="text-xs text-brand-muted/80">min</span>
         </span>
@@ -87,7 +87,7 @@ export function CookingCard({ recipe }: { recipe: Recipe }) {
           onBlur={() => updateRecipeDetails(recipe.id, { steps: stepsFromText(stepsText) })}
           rows={Math.min(12, Math.max(3, steps.length + 1))}
           placeholder={'Preheat the oven to 200°C\nChop the vegetables'}
-          className="mt-1 w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 py-2 text-sm text-brand-muted leading-relaxed placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60 resize-y"
+          className="mt-1 w-full bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 py-2 text-sm text-brand-muted leading-relaxed placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent-text resize-y"
         />
       </label>
 
@@ -115,10 +115,10 @@ export function PhotoUrlField({ recipe }: { recipe: Recipe }) {
         placeholder="https://…"
         aria-invalid={invalid}
         aria-describedby={invalid ? `photo-url-error-${recipe.id}` : undefined}
-        className="mt-1 w-full min-h-[44px] bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60"
+        className="mt-1 w-full min-h-[44px] bg-brand-bg border border-brand-muted/20 rounded-md px-2.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent-text"
       />
       {invalid && (
-        <span id={`photo-url-error-${recipe.id}`} className="block text-[11px] text-red-400 mt-1">
+        <span id={`photo-url-error-${recipe.id}`} className="block text-[11px] text-red-700 dark:text-red-400 mt-1">
           Use a full web link starting with https://
         </span>
       )}

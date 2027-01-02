@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useActivityStore } from '../analytics/activity';
 import { hubConfigured, useHubStore } from '../integrations/hub/connection';
-import { HUB_KEEPS, HUB_SENDS, privacyText } from '../integrations/hub/sharing';
+import { HUB_SENDS, hubKeeps, privacyText, USDA_NOTE } from '../integrations/hub/sharing';
 import Backup, { dangerButton } from './Backup';
 import { card, errorText, quietButton } from './SettingsUI';
 
@@ -55,12 +55,10 @@ export default function YourData() {
             <ul className="list-disc pl-4 space-y-1">
               {HUB_SENDS.map((line) => <li key={line}>{line}</li>)}
             </ul>
-            <p>{HUB_KEEPS}</p>
+            <p>{hubKeeps(Capacitor.isNativePlatform())}</p>
           </>
         )}
-        <p>
-          When you tap Search USDA, the food name you typed is sent to the USDA nutrition database.
-        </p>
+        <p>{USDA_NOTE}</p>
         {Capacitor.isNativePlatform() && (
           <p>If your phone backs up apps to your Google account, FreshPrep's saved data may be in that backup.</p>
         )}

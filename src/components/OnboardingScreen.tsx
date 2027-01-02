@@ -92,13 +92,13 @@ export default function OnboardingScreen({ onPlan }: { onPlan: () => void }) {
         <div className="w-full max-w-xs space-y-3">
           <button
             onClick={() => setStep(2)}
-            className="w-full bg-brand-accent text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity"
+            className="w-full bg-brand-fill text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity"
           >
             Get Started
           </button>
           <button
             onClick={handleFinish}
-            className="w-full text-sm text-brand-muted/75 hover:text-brand-muted transition-colors py-1"
+            className="tap w-full text-sm text-brand-muted/75 hover:text-brand-muted transition-colors py-1"
           >
             Skip setup
           </button>
@@ -186,7 +186,7 @@ export default function OnboardingScreen({ onPlan }: { onPlan: () => void }) {
         <button
           onClick={() => setStep(3)}
           disabled={mealTypes.length === 0}
-          className="w-full bg-brand-accent text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full bg-brand-fill text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Continue
         </button>
@@ -227,7 +227,7 @@ export default function OnboardingScreen({ onPlan }: { onPlan: () => void }) {
 
       <button
         onClick={() => { onPlan(); handleFinish(); }}
-        className="w-full bg-brand-accent text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity"
+        className="w-full bg-brand-fill text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity"
       >
         Plan your first meal
       </button>

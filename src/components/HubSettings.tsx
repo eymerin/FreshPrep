@@ -1,7 +1,8 @@
 // Settings → Hub: connect FreshPrep to your Hub account so recipes sent from Recipe Swipe arrive
 // here and your prep and meals show up in the Hub. Hidden unless this build has Hub settings.
 import { useState, type FormEvent } from 'react';
-import { HUB_KEEPS, HUB_SENDS } from '../integrations/hub/sharing';
+import { Capacitor } from '@capacitor/core';
+import { HUB_SENDS, hubKeeps } from '../integrations/hub/sharing';
 import { connectToHub, disconnectFromHub, hubConfigured, tryHubAgain, useHubStore, type LastSync } from '../integrations/hub/connection';
 import { card, errorText, LinkRow, mainButton, quietButton, SHIELD } from './SettingsUI';
 
@@ -81,7 +82,7 @@ export default function HubSettings({ onOpenData }: { onOpenData: () => void }) 
         <ul className="list-disc pl-4 space-y-1">
           {HUB_SENDS.map((line) => <li key={line}>{line}</li>)}
         </ul>
-        <p>{HUB_KEEPS}</p>
+        <p>{hubKeeps(Capacitor.isNativePlatform())}</p>
       </div>
       <div className={`${card} p-4 space-y-4`}>
         <label className="block">

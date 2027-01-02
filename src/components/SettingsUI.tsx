@@ -4,8 +4,8 @@ import { useId, type ReactNode } from 'react';
 
 export const card = 'bg-brand-surface rounded-xl border border-brand-muted/15';
 export const quietButton = 'min-h-[44px] px-4 inline-flex items-center gap-2 rounded-lg border border-brand-muted/20 text-sm font-semibold text-brand-muted hover:border-brand-accent/50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors';
-/** White on the green fill needs large text (19px bold) to be readable enough: WCAG 1.4.3. */
-export const mainButton = 'min-h-[48px] px-5 rounded-lg bg-brand-accent text-white text-[19px] leading-tight font-bold hover:opacity-90 disabled:opacity-50 transition-opacity';
+/** The one main button of a page. */
+export const mainButton = 'min-h-[48px] px-5 rounded-lg bg-brand-fill text-white text-[19px] leading-tight font-bold hover:opacity-90 disabled:opacity-50 transition-opacity';
 export const errorText = 'text-sm text-red-700 dark:text-red-400';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent-text';
 const peerFocusRing = 'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-accent-text';

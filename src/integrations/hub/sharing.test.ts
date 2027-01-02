@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEvent } from '../../analytics/activity';
 import { buildFreshPrepEvents } from './events';
-import { HUB_SENDS, privacyText } from './sharing';
+import { HUB_SENDS, hubKeeps, privacyText } from './sharing';
 
 // Every field events.ts can send, and the word in HUB_SENDS that covers it. Null: an id or a date
 // that says nothing by itself.
 const COVERED: Record<string, RegExp | null> = {
   prepEventId: null, preparedMealId: null, recipeId: null, app: null,
   recipeName: /recipe’s name/, name: /planned meals/i, servings: /servings/, storage: /fridge or freezer/, prepDate: /date/,
-  mealTime: /meal time/, scheduledFor: /date/, date: /next 7 days/, eaten: /meal eaten/, meals: /planned meals/i,
+  mealTime: /meal time/, scheduledFor: /date/, date: /next 7 days/, eaten: /whether you’ve eaten it/, meals: /planned meals/i,
   nutrientsPerServing: /protein, carbs and fat/, kcal: /calories/, calories: /calories/, protein: /protein/, carbs: /carbs/, fat: /fat/,
   servingsLost: /servings lost/, mealsPerWeek: /meals a week/, nutritionGoals: /goals/,
 };
@@ -39,6 +39,11 @@ describe('what FreshPrep says it shares', () => {
       expect(COVERED, `${key} is sent but not described`).toHaveProperty(key);
       if (COVERED[key]) expect(text, key).toMatch(COVERED[key]!);
     }
+  });
+
+  it('says what’s waiting is sent with the app closed only where that happens', () => {
+    expect(hubKeeps(true)).toMatch(/while FreshPrep is closed/);
+    expect(hubKeeps(false)).not.toMatch(/closed/);
   });
 
   it('never says nothing is shared while connected', () => {

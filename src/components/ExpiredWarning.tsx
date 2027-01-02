@@ -21,7 +21,7 @@ export default function ExpiredWarning({ meal, date, onContinue, onClose }: { me
         </p>
         <div className="flex gap-2 mt-5">
           <button autoFocus onClick={onClose}
-            className="flex-1 min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Don't schedule</button>
+            className="flex-1 min-h-[44px] rounded-lg bg-brand-fill text-white text-sm font-semibold hover:bg-brand-fill-hover transition-colors">Don't schedule</button>
           <button onClick={onContinue}
             className="flex-1 min-h-[44px] rounded-lg border border-red-400/40 text-red-700 dark:text-red-400 text-sm font-semibold hover:bg-red-400/10 transition-colors">Schedule anyway</button>
         </div>
