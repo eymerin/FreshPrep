@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store';
 import { PreparedMeal, MealTime } from '../types';
-import { unscheduledServings } from '../utils/servings';
+import { countMeals, goodOn, unscheduledServings } from '../utils/servings';
+import { MEAL_TIMES, MEAL_TIME_LABELS, shownMealTimes } from '../utils/mealTimes';
 import { useBackClose } from '../hooks/back';
+import CloseButton from './CloseButton';
 import ExpiredWarning from './ExpiredWarning';
+import FreezeSheet from './FreezeSheet';
+import MoreMealTimes from './MoreMealTimes';
 import ServingNutrition from './ServingNutrition';
 import { Rolling, Sheet } from './Motion';
 import { carry, reflow, spotOf } from '../hooks/motion';
 import { buzz } from '../motion/motion';
 import { formatDisplay, addDays, format, getDayLabel } from '../utils/dates';
-
-const MEAL_TIMES: MealTime[] = ['breakfast', 'lunch', 'snack', 'dinner'];
-const MEAL_TIME_LABELS: Record<MealTime, string> = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
 
 function getWeekDates(): string[] {
   return Array.from({ length: 7 }, (_, i) => format(addDays(new Date(), i)));
@@ -23,18 +24,24 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
   const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const scheduleMeal = useAppStore((s) => s.scheduleMeal);
 
+  const userPrefs = useAppStore((s) => s.userPrefs);
+
   const expired = useAppStore((s) => s.getFreshnessStatus)(meal) === 'expired';
+  const expDate = useAppStore((s) => s.getExpirationDate)(meal);
   const [checked, setChecked] = useState(false);
+  const [late, setLate] = useState<{ date: string; mealTime: MealTime; from: DOMRect } | null>(null);
+  const [allTimes, setAllTimes] = useState(false);
   useBackClose(onClose);
 
   const weekDates = getWeekDates();
+  const times = allTimes ? MEAL_TIMES : shownMealTimes(userPrefs, scheduledMeals, weekDates);
 
   const servingsLeft = unscheduledServings(meal, scheduledMeals, eatenScheduledIds);
 
   // Build list of unassigned slots (slots with no meal scheduled yet)
   const unassignedSlots: { date: string; mealTime: MealTime }[] = [];
   for (const date of weekDates) {
-    for (const mealTime of MEAL_TIMES) {
+    for (const mealTime of times) {
       const taken = scheduledMeals.some((s) => s.date === date && s.mealTime === mealTime);
       if (!taken) unassignedSlots.push({ date, mealTime });
     }
@@ -47,14 +54,15 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
     slotsByDate[date].push(mealTime);
   }
 
-  function handlePick(date: string, mealTime: MealTime, row: Element) {
-    const from = spotOf(row);
+  function handlePick(date: string, mealTime: MealTime, from: DOMRect, asked = false) {
+    if (!asked && !expired && !goodOn(meal, date)) { setLate({ date, mealTime, from }); return; }
     scheduleMeal(date, mealTime, meal.id);
     onClose();
     buzz('tick');
     carry(meal.recipeName, from, ['[data-tab="schedule"]']); // its slot is on that page
   }
 
+  if (late) return <ExpiredWarning meal={meal} date={late.date} onContinue={() => handlePick(late.date, late.mealTime, late.from, true)} onClose={() => setLate(null)} />;
   if (expired && !checked) return <ExpiredWarning meal={meal} onContinue={() => setChecked(true)} onClose={onClose} />;
 
   return (
@@ -67,7 +75,7 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
             </p>
             <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
           </div>
-          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none ml-3 shrink-0">×</button>
+          <CloseButton onClick={onClose} />
         </div>
 
         <div className="overflow-y-auto flex-1 p-4">
@@ -77,8 +85,11 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
             <p className="text-sm text-brand-muted/75 text-center py-6">All slots this week are filled.</p>
           ) : (
             <div className="space-y-4">
-              {weekDates.filter((d) => slotsByDate[d]).map((date) => (
+              {weekDates.filter((d) => slotsByDate[d]).map((date, i, shown) => (
                 <div key={date}>
+                  {!expired && !goodOn(meal, date) && (i === 0 || goodOn(meal, shown[i - 1])) && (
+                    <p className="text-sm font-semibold text-red-700 dark:text-red-400 border-t border-brand-muted/15 pt-4 mb-3">After it expires ({formatDisplay(expDate)})</p>
+                  )}
                   <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-2">
                     {getDayLabel(date)} · {formatDisplay(date)}
                   </p>
@@ -86,8 +97,8 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
                     {slotsByDate[date].map((mealTime) => (
                       <button
                         key={mealTime}
-                        onClick={(e) => handlePick(date, mealTime, e.currentTarget)}
-                        className="w-full text-left px-3 py-2.5 rounded-lg border border-brand-raised/30 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors flex items-center justify-between"
+                        onClick={(e) => handlePick(date, mealTime, spotOf(e.currentTarget))}
+                        className="w-full min-h-[44px] text-left px-3 py-2.5 rounded-lg border border-brand-raised/30 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors flex items-center justify-between"
                       >
                         <span className="text-sm text-brand-muted">{MEAL_TIME_LABELS[mealTime]}</span>
                         <span className="text-xs text-brand-muted/75">+</span>
@@ -98,6 +109,7 @@ function ScheduleModal({ meal, onClose }: { meal: PreparedMeal; onClose: () => v
               ))}
             </div>
           )}
+          {servingsLeft > 0 && <MoreMealTimes hidden={MEAL_TIMES.filter((t) => !times.includes(t))} onShow={() => setAllTimes(true)} />}
         </div>
     </Sheet>
   );
@@ -112,6 +124,7 @@ function MealCard({
   viewMode,
   unassigned,
   onSchedule,
+  onFreeze,
   onRemove,
   confirmRemoveId,
   setConfirmRemoveId,
@@ -120,6 +133,7 @@ function MealCard({
   viewMode: 'card' | 'list';
   unassigned: number;
   onSchedule: () => void;
+  onFreeze: () => void;
   // How the rest of the batch ended: eaten outside the schedule, or thrown out.
   onRemove: (outcome: 'ate' | 'tossed') => void;
   confirmRemoveId: string | null;
@@ -135,6 +149,9 @@ function MealCard({
   const freshPct    = Math.max(0, Math.min(100, (days / shelfLife) * 100));
   const isFridge    = meal.storage === 'refrigerated';
   const storageLabel = isFridge ? 'Fridge' : 'Frozen';
+  // Only food that is still good is worth freezing.
+  const canFreeze   = isFridge && status !== 'expired';
+  const freezeCls   = 'min-h-[44px] text-[13px] font-semibold rounded-lg bg-brand-slate/20 text-brand-slate-text border border-brand-slate/30 hover:bg-brand-slate/30 transition-colors';
 
   if (viewMode === 'list') {
     const n = meal.nutrientsPerServing;
@@ -182,7 +199,7 @@ function MealCard({
           <button
             onClick={onSchedule}
             disabled={unassigned <= 0}
-            className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
+            className={`text-xs px-3 min-h-[44px] rounded-lg font-medium transition-colors ${
               unassigned > 0
                 ? 'bg-brand-accent text-white hover:bg-brand-accent/80'
                 : 'bg-brand-surface border border-brand-muted/15 text-brand-muted/75 cursor-not-allowed'
@@ -190,15 +207,16 @@ function MealCard({
           >
             {unassigned > 0 ? 'Schedule' : 'Scheduled'}
           </button>
+          {canFreeze && <button onClick={onFreeze} className={`px-3 ${freezeCls}`}>Freeze</button>}
           {confirmRemoveId === meal.id ? (
             <>
               <span className="text-[11px] text-brand-muted/75">Rest was</span>
-              <button onClick={() => onRemove('ate')} className="text-xs text-brand-accent-text px-2 py-1">Eaten</button>
-              <button onClick={() => onRemove('tossed')} className="text-xs text-red-400 px-2 py-1">Tossed</button>
-              <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/75 px-2 py-1">Cancel</button>
+              <button onClick={() => onRemove('ate')} className="text-xs text-brand-accent-text px-2 min-h-[44px]">Eaten</button>
+              <button onClick={() => onRemove('tossed')} className="text-xs text-red-700 dark:text-red-400 px-2 min-h-[44px]">Tossed</button>
+              <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/75 px-2 min-h-[44px]">Cancel</button>
             </>
           ) : (
-            <button onClick={() => setConfirmRemoveId(meal.id)} className="text-brand-muted/75 hover:text-red-400 transition-colors text-sm px-1">×</button>
+            <CloseButton danger label={`Remove ${meal.recipeName}`} onClick={() => setConfirmRemoveId(meal.id)} className="!m-0" />
           )}
         </div>
       </div>
@@ -286,23 +304,23 @@ function MealCard({
         <div className="pt-[10px] border-t border-brand-muted/[0.08]">
           <p className="text-[11px] text-brand-muted/75 mb-1.5">Remove batch. What happened to the rest?</p>
           <div className="flex items-center gap-1.5">
-            <button onClick={() => onRemove('ate')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-brand-accent/40 text-brand-accent-text hover:bg-brand-accent/10 transition-colors">Eaten</button>
-            <button onClick={() => onRemove('tossed')} className="flex-1 py-[5px] text-[12px] font-semibold rounded-lg border border-red-400/40 text-red-400 hover:bg-red-400/10 transition-colors">Tossed</button>
-            <button onClick={() => setConfirmRemoveId(null)} className="text-xs text-brand-muted/75 hover:text-brand-muted px-2 py-1">Cancel</button>
+            <button onClick={() => onRemove('ate')} className="flex-1 min-h-[44px] text-[13px] font-semibold rounded-lg border border-brand-accent/40 text-brand-accent-text hover:bg-brand-accent/10 transition-colors">Eaten</button>
+            <button onClick={() => onRemove('tossed')} className="flex-1 min-h-[44px] text-[13px] font-semibold rounded-lg border border-red-400/40 text-red-700 dark:text-red-400 hover:bg-red-400/10 transition-colors">Tossed</button>
+            <button onClick={() => setConfirmRemoveId(null)} className="min-h-[44px] text-[13px] text-brand-muted/75 hover:text-brand-muted px-2">Cancel</button>
           </div>
         </div>
       ) : (
       <div className="flex gap-[6px] pt-[10px] border-t border-brand-muted/[0.08]">
         {status === 'expired' && (
           <button onClick={() => setConfirmRemoveId(meal.id)}
-            className="flex-1 py-[5px] px-[10px] text-[12px] font-semibold rounded-lg transition-colors bg-brand-accent text-white hover:bg-brand-accent/80">
+            className="flex-1 min-h-[44px] px-[10px] text-[13px] font-semibold rounded-lg transition-colors bg-brand-accent text-white hover:bg-brand-accent/80">
             Clear it out
           </button>
         )}
         <button
           onClick={onSchedule}
           disabled={unassigned <= 0}
-          className={`flex-1 py-[5px] px-[10px] text-[12px] font-semibold rounded-lg transition-colors ${
+          className={`flex-1 min-h-[44px] px-[10px] text-[13px] font-semibold rounded-lg transition-colors ${
             unassigned > 0
               ? status === 'expired'
                 ? 'border border-brand-muted/20 text-brand-muted/80 hover:text-brand-muted'
@@ -312,10 +330,11 @@ function MealCard({
         >
           {unassigned > 0 ? 'Schedule' : 'Fully scheduled'}
         </button>
+        {canFreeze && <button onClick={onFreeze} className={`px-4 ${freezeCls}`}>Freeze</button>}
         {status !== 'expired' && <button
             onClick={() => setConfirmRemoveId(meal.id)}
-            className="w-8 h-8 flex items-center justify-center text-brand-muted/75 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
-            aria-label="Remove meal"
+            className="w-11 h-11 shrink-0 flex items-center justify-center text-brand-muted/75 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+            aria-label={`Remove ${meal.recipeName}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="3 6 5 6 21 6" />
@@ -340,6 +359,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
   const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
   const [schedulingMeal, setSchedulingMeal] = useState<PreparedMeal | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [freezing, setFreezing] = useState<PreparedMeal | null>(null);
   // Mobile filters: empty = show all; otherwise show meals matching any checked filter
   const [activeFilters, setActiveFilters] = useState<MealFilter[]>([]);
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
@@ -434,9 +454,9 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
         <h2 className="sr-only">Meals ready</h2>
         <div className="grid grid-cols-3 gap-2.5 flex-1 lg:max-w-xl">
           {([
-            { label: 'Meals',       value: available.length },
-            { label: 'Servings',    value: available.reduce((n, m) => n + m.servingsRemaining, 0) },
-            { label: 'Unscheduled', value: available.reduce((n, m) => n + unscheduled(m), 0), filter: 'unscheduled' as MealFilter },
+            { label: available.length === 1 ? 'Batch' : 'Batches', value: available.length },
+            { label: 'Meals', value: countMeals(available) },
+            { label: 'To schedule', value: available.reduce((n, m) => n + unscheduled(m), 0), filter: 'unscheduled' as MealFilter },
           ]).map((stat) => {
             const highlight = stat.filter && stat.value > 0;
             const body = (
@@ -575,7 +595,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
 
           {desktopFiltered.length === 0 && available.length > 0 && (
             <div className="text-center py-10">
-              <p className="text-sm text-brand-muted/75">No meals match this filter.</p>
+              <p className="text-sm text-brand-muted/75">No batches match this filter.</p>
             </div>
           )}
 
@@ -588,6 +608,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 viewMode={viewMode}
                 unassigned={unscheduled(meal)}
                 onSchedule={() => unscheduled(meal) > 0 && setSchedulingMeal(meal)}
+                onFreeze={() => setFreezing(meal)}
                 onRemove={(outcome) => remove(meal.id, outcome)}
                 confirmRemoveId={confirmRemoveId}
                 setConfirmRemoveId={setConfirmRemoveId}
@@ -599,7 +620,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
           <div className="lg:hidden">
             {mobileFiltered.length === 0 && available.length > 0 && (
               <div className="text-center py-10">
-                <p className="text-sm text-brand-muted/75">No meals match this filter.</p>
+                <p className="text-sm text-brand-muted/75">No batches match this filter.</p>
               </div>
             )}
             <div className="grid grid-cols-1 gap-3">
@@ -610,6 +631,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                   viewMode="card"
                   unassigned={unscheduled(meal)}
                   onSchedule={() => unscheduled(meal) > 0 && setSchedulingMeal(meal)}
+                  onFreeze={() => setFreezing(meal)}
                   onRemove={(outcome) => remove(meal.id, outcome)}
                   confirmRemoveId={confirmRemoveId}
                   setConfirmRemoveId={setConfirmRemoveId}
@@ -624,7 +646,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
               {empty.map((meal) => (
                 <div key={meal.id} data-row className="flex items-center justify-between py-2 px-3 bg-brand-surface/40 rounded-lg mb-1.5 opacity-50">
                   <p className="text-sm text-brand-muted">{meal.recipeName}</p>
-                  <button onClick={() => remove(meal.id)} className="text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
+                  <button onClick={() => remove(meal.id)} aria-label={`Remove ${meal.recipeName}`} className="min-h-[44px] -my-2 px-2 text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
                     Remove
                   </button>
                 </div>
@@ -650,7 +672,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <option value="fridge">Fridge</option>
                 <option value="frozen">Frozen</option>
               </select>
-              <button onClick={() => setStorageFilter('any')} className="text-brand-muted/75 hover:text-brand-muted text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
+              <CloseButton label="Clear storage filter" onClick={() => setStorageFilter('any')} />
             </div>
             <button className="text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors text-left">+ Add storage</button>
           </div>
@@ -672,7 +694,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <option value="expiring">Expiring soon</option>
                 <option value="expired">Expired</option>
               </select>
-              <button onClick={() => setFreshnessFilter('any')} className="text-brand-muted/75 hover:text-brand-muted text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
+              <CloseButton label="Clear freshness filter" onClick={() => setFreshnessFilter('any')} />
             </div>
             <button className="text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors text-left">+ Add freshness</button>
           </div>
@@ -693,7 +715,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 <option value="unscheduled">Unscheduled</option>
                 <option value="scheduled">Fully scheduled</option>
               </select>
-              <button onClick={() => setScheduleFilter('any')} className="text-brand-muted/75 hover:text-brand-muted text-base w-6 h-6 flex items-center justify-center transition-colors">×</button>
+              <CloseButton label="Clear schedule filter" onClick={() => setScheduleFilter('any')} />
             </div>
             <button className="text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors text-left">+ Add status</button>
           </div>
@@ -701,6 +723,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
         </div>
       </div>
 
+      {freezing && <FreezeSheet meal={freezing} onClose={() => setFreezing(null)} />}
       {schedulingMeal && (
         <ScheduleModal meal={schedulingMeal} onClose={() => setSchedulingMeal(null)} />
       )}

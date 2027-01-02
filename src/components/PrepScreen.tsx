@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useAppStore } from '../store';
+import CloseButton from './CloseButton';
+import CookSheet from './CookSheet';
 import FirstTip from './FirstTip';
 import ServingNutrition from './ServingNutrition';
 import { servesOf, servingOf } from '../utils/nutrition';
@@ -8,14 +10,17 @@ import { Fold } from './Motion';
 import { reflow } from '../hooks/motion';
 import { buzz } from '../motion/motion';
 import { PendingPrep, PrepEvent, StorageType } from '../types';
-import { addDays, computeWeekStreak, format } from '../utils/dates';
+import { computeWeekStreak, format } from '../utils/dates';
+import { coverage, mealsReady, mealWord } from '../utils/servings';
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
 // ── Pending prep card (from Plan) ─────────────────────────────
-function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; onPrepped: (name: string) => void; onRemove: () => void }) {
+function PendingCard({ pending, onPrepped, onRemove, onNavigate }: { pending: PendingPrep; onPrepped: (name: string) => void; onRemove: () => void; onNavigate: (tab: string) => void }) {
   const recipes = useAppStore((s) => s.recipes);
   const markPrepComplete = useAppStore((s) => s.markPrepComplete);
+  const openRecipe = useAppStore((s) => s.setRecipesSelectedId);
+  const [cooking, setCooking] = useState(false);
 
   const recipe = recipes.find((r) => r.id === pending.recipeId);
   const [storage, setStorage] = useState<StorageType>('refrigerated');
@@ -45,8 +50,8 @@ function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; o
 
   return (
     <div data-row className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
-      <div className="flex items-start justify-between px-4 pt-4 pb-3">
-        <div>
+      <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
+        <button disabled={!recipe} onClick={() => setCooking(true)} className="flex-1 min-w-0 text-left">
           <p className="text-sm font-medium text-brand-muted">{pending.recipeName}</p>
           {displayName && displayName !== pending.recipeName && (
             <p className="text-xs text-brand-muted/75 mt-0.5">{displayName}</p>
@@ -56,9 +61,14 @@ function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; o
             variantIds: pending.variantId ? [pending.variantId] : pending.pendingVariants?.map((v) => v.id),
             slotPicks: { ...pending.slotPicks, ...Object.fromEntries(Object.entries(resolvedSlots).map(([slot, pick]) => [slot, [pick]])) },
           })} className="mt-1" />}
-        </div>
-        <button onClick={onRemove} className="text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none">×</button>
+          {recipe && <p className="text-sm font-medium text-brand-accent-text mt-2">View recipe →</p>}
+        </button>
+        <CloseButton danger label={`Remove ${pending.recipeName} from Prep`} onClick={onRemove} />
       </div>
+      {cooking && recipe && (
+        <CookSheet pending={pending} picks={resolvedSlots} onClose={() => setCooking(false)}
+          onOpenRecipe={() => { openRecipe(recipe.id); onNavigate('recipes'); }} />
+      )}
 
       {/* Resolve flexible slots (composed recipes only) */}
       {openSlots.map((slot) => {
@@ -99,7 +109,7 @@ function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; o
             <button
               key={type}
               onClick={() => setStorage(type)}
-              className={`flex-1 py-2 rounded-lg border text-xs font-medium transition-colors ${
+              className={`flex-1 min-h-[44px] rounded-lg border text-xs font-medium transition-colors ${
                 storage === type
                   ? 'bg-brand-slate text-white border-brand-slate'
                   : 'bg-brand-bg text-brand-muted/75 border-brand-muted/20 hover:border-brand-slate/50'
@@ -112,7 +122,7 @@ function PendingCard({ pending, onPrepped, onRemove }: { pending: PendingPrep; o
         <button
           disabled={!canComplete}
           onClick={() => { markPrepComplete(pending.id, storage, resolvedSlots, pending.variantId || undefined); onPrepped(pending.recipeName); }}
-          className="w-full py-2 rounded-lg bg-brand-accent text-white text-sm font-medium hover:bg-brand-accent/80 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="w-full min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-medium hover:bg-brand-accent/80 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
           ✓ Mark as Prepped
         </button>
@@ -127,21 +137,16 @@ function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDi
   const prepSessionsLogged = useAppStore((s) => s.prepSessionsLogged);
   const mealEatenDates     = useAppStore((s) => s.mealEatenDates);
   const userPrefs          = useAppStore((s) => s.userPrefs);
+  const showWeek           = useAppStore((s) => s.setCalendarSubTab);
 
-  const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
-  const available = preparedMeals.filter((m) => m.servingsRemaining > 0 && getFreshnessStatus(m) !== 'expired').length;
+  const available = mealsReady(preparedMeals);
   const streak    = computeWeekStreak(mealEatenDates);
 
-  const mealsPerDay   = userPrefs ? userPrefs.mealsPerWeek / 7 : 1;
-  const coverageDays  = available > 0 ? Math.round(available / mealsPerDay) : 0;
-  const setForWeek    = coverageDays >= 7;
-  const coverageLabel = (!setForWeek && coverageDays > 0)
-    ? addDays(new Date(), coverageDays - 1).toLocaleDateString('en-US', { weekday: 'long' })
-    : null;
-  const coverageLine = setForWeek
+  const covered = coverage(preparedMeals, userPrefs?.mealsPerWeek ?? 7);
+  const coverageLine = covered.setForWeek
     ? "You're set for the week."
-    : coverageLabel
-    ? `Covered through ${coverageLabel}.`
+    : covered.through
+    ? `Covered through ${covered.through}.`
     : null;
 
   return (
@@ -153,7 +158,7 @@ function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDi
             {prepped} prepped.
           </p>
           <p className="text-sm text-brand-muted/75 mt-0.5">
-            {available} meal{available !== 1 ? 's' : ''} ready.{coverageLine ? ` ${coverageLine}` : ''}
+            {mealWord(available)} ready.{coverageLine ? ` ${coverageLine}` : ''}
           </p>
         </div>
       </div>
@@ -175,8 +180,8 @@ function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDi
       </div>
       {/* Primary CTA — schedule these meals */}
       <button
-        onClick={() => onNavigate('schedule')}
-        className="w-full py-2.5 bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors mb-2"
+        onClick={() => { showWeek('weekly'); onNavigate('schedule'); }}
+        className="w-full min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors mb-2"
       >
         Schedule these meals →
       </button>
@@ -370,7 +375,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
         <h2 className="text-xl font-semibold text-brand-muted">Log Prep</h2>
         {pendingPreps.length > 0 && (
           <p className="text-sm text-brand-muted/75 mt-1">
-            {pendingPreps.length} meal{pendingPreps.length !== 1 ? 's' : ''} from your plan ready to confirm.
+            {mealWord(totalPendingServings)} from your plan ready to confirm.
           </p>
         )}
       </div>
@@ -383,7 +388,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
           <div className="mb-6">
             <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
             <div className="space-y-3">
-              {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} onRemove={() => reflow(root.current, () => removePendingPrep(p.id))} />)}
+              {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onNavigate={onNavigate} onPrepped={showPrepped} onRemove={() => reflow(root.current, () => removePendingPrep(p.id))} />)}
             </div>
           </div>
         )}
@@ -432,18 +437,18 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
             <div className="bg-brand-accent/15 border border-brand-accent/25 rounded-xl p-4 flex items-center justify-between mb-5">
               <div>
                 <p className="text-sm font-semibold text-brand-muted">
-                  {pendingPreps.length} meal{pendingPreps.length !== 1 ? 's' : ''} ready to confirm
+                  {mealWord(totalPendingServings)} ready to confirm
                 </p>
-                <p className="text-xs text-brand-muted/75 mt-0.5">{totalPendingServings} total servings</p>
+                <p className="text-xs text-brand-muted/75 mt-0.5">{pendingPreps.length} batch{pendingPreps.length !== 1 ? 'es' : ''}</p>
               </div>
               <button
                 onClick={() => {
                   pendingPreps.forEach(p => {
                     markPrepComplete(p.id, 'refrigerated', {}, p.variantId || undefined);
                   });
-                  showPrepped(pendingPreps.length === 1 ? pendingPreps[0].recipeName : `${pendingPreps.length} meals`);
+                  showPrepped(pendingPreps.length === 1 ? pendingPreps[0].recipeName : mealWord(totalPendingServings));
                 }}
-                className="px-4 py-2 bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors shrink-0"
+                className="px-4 min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors shrink-0"
               >
                 ✓ Mark all as prepped
               </button>
@@ -455,7 +460,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
             <div>
               <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-wide mb-3">From Your Plan</p>
               <div className="lg:grid lg:grid-cols-2 lg:gap-3">
-                {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onPrepped={showPrepped} onRemove={() => reflow(root.current, () => removePendingPrep(p.id))} />)}
+                {pendingPreps.map((p) => <PendingCard key={p.id} pending={p} onNavigate={onNavigate} onPrepped={showPrepped} onRemove={() => reflow(root.current, () => removePendingPrep(p.id))} />)}
               </div>
             </div>
           ) : (

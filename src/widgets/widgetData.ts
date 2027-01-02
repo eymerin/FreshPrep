@@ -3,7 +3,8 @@
 import type { MealTime, PlanEntry, PreparedMeal, Recipe, ScheduledMeal } from '../types';
 import { addDays, format } from '../utils/dates';
 import { servingWords } from '../utils/nutrition';
-import { scaleQuantity } from '../utils/scale';
+import { doneLast } from '../utils/doneLast';
+import { shoppingSections } from '../utils/shoppingList';
 
 /** Days sent ahead, today included, so the widget is right after midnight without the app opening. */
 export const WIDGET_DAYS = 7;
@@ -25,6 +26,7 @@ export interface ShoppingItem {
   name: string;
   quantity: string;
   grabbed: boolean;
+  heading?: boolean; // a store section, not something to buy
 }
 
 export interface MealsState {
@@ -69,47 +71,33 @@ export function buildMealsByDate(state: MealsState, now: Date): Record<string, W
   return days;
 }
 
-/** A flat shopping list from the current plan. Keys match the ones the Plan screen uses. */
+/** One merged row stands for several saved items. Their keys have no line breaks, so one joins them. */
+const JOIN = '\n';
+
+/** The app's own list by store section: the same merged rows in the same order, each section under a heading. */
 export function buildShoppingItems(state: ShoppingState): ShoppingItem[] {
-  const items: ShoppingItem[] = [];
   const grabbed = new Set(state.shoppingGrabbed);
-
-  for (const entry of state.planEntries) {
-    const recipe = state.recipes.find((r) => r.id === entry.recipeId);
-    if (!recipe) continue;
-    const add = (id: string, name: string, quantity: string) => {
-      const key = `${entry.id}-${id}`;
-      items.push({
-        key,
-        name,
-        quantity: scaleQuantity(quantity, entry.servings / Math.max(1, recipe.serves ?? 1)),
-        grabbed: grabbed.has(key),
-      });
-    };
-
-    if (recipe.type === 'composed' && recipe.slots) {
-      for (const slot of recipe.slots) {
-        for (const pick of entry.slotPicks[slot.id] || []) {
-          add(`${slot.id}-${pick}`, pick, slot.options.find((o) => o.name === pick)?.quantity ?? '');
-        }
-      }
-    } else {
-      for (const ing of recipe.coreIngredients) add(`core-${ing.id}`, ing.name, ing.quantity);
-      for (const variant of recipe.variants) {
-        if (!entry.selectedVariantIds.includes(variant.id)) continue;
-        for (const ing of variant.additionalIngredients) add(`${variant.id}-${ing.id}`, ing.name, ing.quantity);
-      }
-    }
-  }
-  return items;
+  return shoppingSections(state.planEntries, state.recipes, 'category').flatMap((section) => {
+    const rows = section.items.flatMap((item) => {
+      if (item.kind !== 'single' && item.kind !== 'merged') return [];
+      const keys = item.kind === 'merged' ? item.mergedKeys : [item.key];
+      return [{ key: keys.join(JOIN), name: item.name, quantity: item.quantity ?? '', grabbed: keys.every((k) => grabbed.has(k)) }];
+    });
+    return rows.length === 0 ? [] : [
+      { key: `section:${section.title}`, name: section.title, quantity: '', grabbed: false, heading: true },
+      ...doneLast(rows, (r) => r.grabbed),
+    ];
+  });
 }
 
 /** The app's checked-off keys after what was checked or unchecked on the widget. */
 export function applyShoppingChanges(grabbed: string[], changes: Record<string, boolean>): string[] {
   const next = new Set(grabbed);
-  for (const [key, on] of Object.entries(changes)) {
-    if (on) next.add(key);
-    else next.delete(key);
+  for (const [row, on] of Object.entries(changes)) {
+    for (const key of row.split(JOIN)) {
+      if (on) next.add(key);
+      else next.delete(key);
+    }
   }
   return [...next];
 }

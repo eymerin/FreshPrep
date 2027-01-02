@@ -46,7 +46,7 @@ export default function App() {
   const fade = tabFade && activeTab === 'plan' ? 'm-fade' : tabFade;
 
   if (!onboardingComplete) {
-    return <OnboardingScreen />;
+    return <OnboardingScreen onPlan={() => setActiveTab('plan')} />;
   }
 
   const navigate = (tab: string) => setActiveTab(tab as Tab);

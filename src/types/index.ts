@@ -29,7 +29,8 @@ export interface FoodRecord {
 export interface UserPrefs {
   mealsPerWeek: number;
   mealTypes: ('breakfast' | 'lunch' | 'snack' | 'dinner')[];
-  prepFrequency: '1x' | '2x' | 'flexible';
+  /** Asked by older versions. Nothing uses it, but saved data and backups have it. */
+  prepFrequency?: '1x' | '2x' | 'flexible';
 }
 
 export interface Ingredient {

@@ -208,11 +208,11 @@ test.describe('Weekly loop (protected areas)', () => {
     await j.run(async () => {
       await j.tap(nav(page, 'Schedule'), 'Schedule tab');
       const daily = page.getByRole('button', { name: '+ Assign meal' }).filter({ visible: true });
-      if (await daily.count()) await j.tap(daily.nth(1), '+ Assign meal (Lunch)');
+      if (await daily.count()) await j.tap(daily.first(), '+ Assign meal (Lunch)');
       else {
-        // Weekly grid (desktop default): Mon..Sun columns x 4 slots; lunch is slot 2.
+        // Weekly grid (desktop default): Mon..Sun columns x the 2 meals picked in setup; lunch is first.
         const dow = (new Date().getDay() + 6) % 7;
-        await j.tap(page.getByRole('button', { name: /Add meal/ }).nth(dow * 4 + 1), '+ Add meal (today, Lunch)');
+        await j.tap(page.getByRole('button', { name: /Add meal/ }).nth(dow * 2), '+ Add meal (today, Lunch)');
       }
       await j.tap(visible(page.getByRole('button').filter({ hasText: 'Rice Bowl' })), 'Pick Rice Bowl');
       // Daily says "Mark as Eaten"; today's cells in the weekly grid are named after the meal.
@@ -269,7 +269,7 @@ test.describe('Weekly loop (protected areas)', () => {
       'Remove the Rice Bowl batch and record that the rest was eaten.', 3);
     await j.run(async () => {
       await j.tap(nav(page, 'Ready'), 'Ready tab');
-      await j.tap(visible(page.getByRole('button', { name: 'Remove meal' })), 'Remove meal');
+      await j.tap(visible(page.getByRole('button', { name: 'Remove Rice Bowl' })), 'Remove batch');
       await j.tap(visible(page.getByRole('button', { name: 'Eaten', exact: true })), 'Eaten');
     });
   });
@@ -283,14 +283,12 @@ test.describe('Onboarding and Insights', () => {
     await j.run(async () => {
       await j.tap(page.getByRole('button', { name: 'Get Started' }), 'Get Started');
       await j.tap(page.getByRole('button', { name: '7', exact: true }), '7 meals a week');
-      await j.tap(page.getByRole('button', { name: /^Once a week/ }), 'Once a week');
       for (let k = 0; k < 5; k++) {
         if (await nav(page, 'Plan').isVisible().catch(() => false)) break;
-        const next = page.getByRole('button', { name: /^(Continue|Next|Let's go|Get started|Start|Done|Go to Plan)/i }).filter({ visible: true });
+        const next = page.getByRole('button', { name: /^(Continue|Next|Let's go|Get started|Start|Done|Plan your first meal)/i }).filter({ visible: true });
         if (!(await next.count())) break;
         await j.tap(next.first(), `Onboarding: ${(await next.first().textContent())?.trim().slice(0, 30)}`);
       }
-      await j.tap(nav(page, 'Plan'), 'Plan tab');
       await j.tap(visible(page.getByRole('button', { name: /Add a meal/ })), '+ Add a meal');
       await j.tap(visible(page.getByRole('button').filter({ hasText: 'Lemon Chicken Orzo' })), 'Pick Lemon Chicken Orzo');
     });

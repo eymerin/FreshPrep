@@ -4,6 +4,7 @@ import { App } from '@capacitor/app';
 import { useAppStore } from '../store';
 import { FreshPrepWidget } from '../plugins/widgetPlugin';
 import { computeWeekStreak } from '../utils/dates';
+import { mealsReady } from '../utils/servings';
 import { applyWidgetInteractions } from '../widgets/sync';
 import { createWidgetSender } from '../widgets/sender';
 import { buildMealsByDate, buildShoppingItems } from '../widgets/widgetData';
@@ -17,7 +18,7 @@ export function useWidgetSync() {
       const state = useAppStore.getState();
       send({
         mealsByDateJson: JSON.stringify(buildMealsByDate(state, new Date())),
-        inventoryCount: state.preparedMeals.filter(m => m.servingsRemaining > 0).length,
+        inventoryCount: mealsReady(state.preparedMeals),
         streak: computeWeekStreak(state.mealEatenDates),
       }, JSON.stringify(buildShoppingItems(state)));
     };

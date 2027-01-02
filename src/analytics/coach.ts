@@ -47,10 +47,10 @@ export function buildCoachTips(a: Analytics, settings: NotificationSettings, isN
   if (tw.expiringUnscheduled > 0) {
     tips.push({
       id: 'expiring-unscheduled', priority: 15, tone: 'urgent',
-      title: `${plural(tw.expiringUnscheduled, 'serving')} expire${tw.expiringUnscheduled === 1 ? 's' : ''} within a day`,
-      body: 'They aren\'t on your schedule. Put them on today or tomorrow, or move them to the freezer before they turn.',
+      title: `${plural(tw.expiringUnscheduled, 'meal')} expire${tw.expiringUnscheduled === 1 ? 's' : ''} within a day`,
+      body: 'They aren\'t on your schedule. Put them on today, or freeze them while they\'re still good.',
       evidence: 'Based on your current inventory and schedule.',
-      action: { label: 'Open schedule', tab: 'schedule' },
+      action: { label: 'Freeze', tab: 'meals' },
     });
   }
 
@@ -71,9 +71,9 @@ export function buildCoachTips(a: Analytics, settings: NotificationSettings, isN
     tips.push({
       id: 'try-freezer', priority: 35, tone: 'improve',
       title: 'Freeze what you won\'t eat by day 3',
-      body: 'Fridge meals last 4 days; frozen ones keep for 90. Choose Frozen when you mark a batch as prepped.',
+      body: 'Fridge meals last 4 days; frozen ones keep for 90. Tap Freeze on a batch in Ready, and freeze all of it or part.',
       evidence: `${plural(a.waste.fridgeWasted, 'fridge serving')} went to waste in the last 8 weeks, and you haven't frozen a batch yet.`,
-      action: { label: 'Go to Prep', tab: 'prep' },
+      action: { label: 'Go to Ready', tab: 'meals' },
     });
   }
 

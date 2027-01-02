@@ -5,6 +5,7 @@ import { useBackClose } from '../hooks/back';
 import { carry, reflow, spotOf, useOnce, useSwitch } from '../hooks/motion';
 import { buzz } from '../motion/motion';
 import { GrowingSprout } from './FoodArt';
+import CloseButton from './CloseButton';
 import { Fold, Rolling, Sheet, Struck, Tick } from './Motion';
 import ServingNutrition from './ServingNutrition';
 import { searchRecipes } from '../utils/searchRecipes';
@@ -12,6 +13,7 @@ import { servingOf } from '../utils/nutrition';
 import { PlanEntry, Recipe } from '../types';
 import { countShopping, shoppingItemDone, shoppingSections, type ShoppingItem } from '../utils/shoppingList';
 import { doneLast } from '../utils/doneLast';
+import { mealWord } from '../utils/servings';
 
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -49,7 +51,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
     <Sheet onClose={onClose}>
         <div className="px-5 py-4 border-b border-brand-muted/10 flex items-center justify-between">
           <h3 className="font-semibold text-brand-muted">Add to Plan</h3>
-          <button onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
+          <CloseButton onClick={onClose} />
         </div>
         {recipes.length > 10 && (
           <div className="px-4 pt-4">
@@ -108,14 +110,14 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
   return (
     <div data-row data-slot={`plan-${entry.id}`} className="bg-brand-surface rounded-lg border border-brand-muted/15 overflow-hidden">
       {/* Header — always visible */}
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex flex-wrap min-[380px]:flex-nowrap items-center gap-3 px-4 py-3">
         <button
           onClick={() => hasContent && toggleCollapsed(entry.id)}
           className={`flex-1 text-left min-w-0 ${!hasContent ? 'cursor-default' : ''}`}
         >
           <div className="flex items-center gap-2">
             <p data-land className="text-sm font-medium text-brand-muted">
-              {recipe.name}{sameRecipeCount > 1 ? ` — Meal ${entryNumber}` : ''}
+              {recipe.name}{sameRecipeCount > 1 ? `, batch ${entryNumber}` : ''}
             </p>
             {hasContent && (
               <span className="text-brand-muted/75 text-xs">{collapsed ? '▼' : '▲'}</span>
@@ -126,8 +128,8 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
           )}
         </button>
 
-        {/* Serving counter */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Serving counter: on its own line on a small phone, where it would cover the name */}
+        <div className="flex items-center gap-1.5 shrink-0 order-last basis-full min-[380px]:order-none min-[380px]:basis-auto">
           <button
             onClick={() => updateServings(entry.id, Math.max(1, entry.servings - 1))}
             className="w-11 h-11 rounded border border-brand-muted/20 text-brand-muted/75 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-sm leading-none transition-colors"
@@ -140,7 +142,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
           <span className="text-xs text-brand-muted/75 ml-0.5">meals</span>
         </div>
 
-        <button onClick={onRemove} aria-label="Remove from plan" className="min-w-[44px] min-h-[44px] -m-2.5 flex items-center justify-center text-brand-muted/75 hover:text-red-400 transition-colors text-xl leading-none shrink-0">×</button>
+        <CloseButton danger label="Remove from plan" onClick={onRemove} />
       </div>
       <ServingNutrition {...serving} className="px-4 pb-3 -mt-1" />
 
@@ -256,7 +258,7 @@ function DoneCard({ done, clear, undo, setSubTab, onNavigate }: {
     <div role="status" className={`${rise} mb-5 bg-brand-surface rounded-xl border border-brand-accent/25 p-4`}>
       <div className="flex items-center gap-4">
         <GrowingSprout moment={moment} />
-        <p className="text-base font-semibold text-brand-muted">{n} meal{n !== 1 ? 's' : ''} moved to Prep</p>
+        <p className="text-base font-semibold text-brand-muted">{mealWord(done.moved.reduce((sum, m) => sum + m.servings, 0))} moved to Prep</p>
       </div>
       <p className="text-sm text-brand-muted/80 mt-3">{done.moved.map((m) => m.recipeName).join(', ')}. Mark {n !== 1 ? 'them' : 'it'} as prepped there once you've cooked.</p>
       {done.kept.length > 0 && (
@@ -420,7 +422,7 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const grabCount = checkedItems;
 
   return (
-    <div className="pb-20">
+    <div className="pb-20 lg:pb-0">
       {done && <ShoppingDoneCard onNavigate={onNavigate} />}
       {/* Sort toggle + status */}
       <div className="flex items-center justify-between mb-4">
@@ -525,15 +527,12 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
         })}
       </div>
 
-      {/* Floating CTA — positioned above tab bar with iOS safe area clearance */}
-      <div
-        className="fixed left-0 right-0 px-6 pointer-events-none"
-        style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' }}
-      >
+      {/* On a phone it floats above the tab bar. On a wide screen it stays at the bottom of the shopping card. */}
+      <div className="fixed left-0 right-0 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] px-6 pointer-events-none lg:sticky lg:bottom-0 lg:z-10 lg:p-3 lg:bg-brand-surface lg:border-t lg:border-brand-muted/10">
         <div className="max-w-4xl mx-auto pointer-events-auto">
           <button
             onClick={() => (allChecked ? finish() : setConfirming(true))}
-            className={`w-full py-3 rounded-xl text-sm font-semibold shadow-lg transition-all ${
+            className={`w-full py-3 rounded-xl text-sm font-semibold shadow-lg lg:shadow-none transition-all ${
               allChecked
                 ? 'bg-brand-accent text-white shadow-brand-accent/20'
                 : 'bg-brand-surface text-brand-muted/80 border border-brand-muted/20 hover:text-brand-muted'

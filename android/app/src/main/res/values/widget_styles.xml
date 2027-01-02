@@ -42,6 +42,11 @@
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/widget_text_sec</item>
     </style>
+    <style name="WidgetText.Section">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/widget_text_sec</item>
+    </style>
     <style name="WidgetText.Detail">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_weight">0</item>
@@ -64,6 +69,15 @@
         <item name="android:gravity">center_vertical</item>
         <item name="android:paddingStart">4dp</item>
         <item name="android:paddingEnd">16dp</item>
+    </style>
+    <style name="WidgetSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">2dp</item>
     </style>
     <!-- 24dp circle inside a 48dp target -->
     <style name="WidgetCheck">

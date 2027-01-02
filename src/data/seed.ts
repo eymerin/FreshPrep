@@ -1,3 +1,4 @@
+import { withStarterCooking } from './starterCooking';
 import { Recipe, IngredientNutrition } from '../types';
 
 // Shorthand constructor — keeps the ingredient rows concise
@@ -95,7 +96,7 @@ const NUT = {
   chickBroth:     n(171609,  'Soup, chicken broth, low sodium, canned',            16,  2.00,  1.20,  0.60,  240,    '1 cup'),
 };
 
-export const SEED_RECIPES: Recipe[] = [
+const STARTERS: Recipe[] = [
 
   // ── Protein Plate ────────────────────────────────────────────────────────
   {
@@ -361,6 +362,8 @@ export const SEED_RECIPES: Recipe[] = [
   },
 
 ];
+
+export const SEED_RECIPES: Recipe[] = STARTERS.map((r) => withStarterCooking(r, STARTERS));
 
 export const SHELF_LIFE_DAYS: Record<'refrigerated' | 'frozen', number> = {
   refrigerated: 4,

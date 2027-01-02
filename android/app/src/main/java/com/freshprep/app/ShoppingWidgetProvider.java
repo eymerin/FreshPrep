@@ -12,7 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** The shopping list for the current plan. Tapping a row checks it off. */
+/** The shopping list for the current plan, by store section. Tapping a row checks it off. */
 public class ShoppingWidgetProvider extends AppWidgetProvider {
 
     @Override
@@ -51,7 +51,7 @@ public class ShoppingWidgetProvider extends AppWidgetProvider {
                 return;
             }
             int left = 0;
-            for (int i = 0; i < items.length(); i++) if (!checked(item(i))) left++;
+            for (int i = 0; i < items.length(); i++) if (!heading(item(i)) && !checked(item(i))) left++;
             count = left == 0 ? ctx.getString(R.string.widget_shopping_done) : ctx.getString(R.string.widget_left, left);
             line = left == 0 ? count : ctx.getString(R.string.widget_left_to_buy, left);
 
@@ -65,6 +65,8 @@ public class ShoppingWidgetProvider extends AppWidgetProvider {
             return item == null ? new JSONObject() : item;
         }
 
+        private boolean heading(JSONObject item) { return item.optBoolean("heading"); }
+
         private boolean checked(JSONObject item) {
             return changes.optBoolean(item.optString("key"), item.optBoolean("grabbed"));
         }
@@ -75,6 +77,7 @@ public class ShoppingWidgetProvider extends AppWidgetProvider {
         @Override
         RemoteViews row(int position, boolean wide) {
             JSONObject item = item(position);
+            if (heading(item)) return WidgetViews.section(ctx, item.optString("name"));
             boolean checked = checked(item);
             RemoteViews row = WidgetViews.row(ctx, checked, item.optString("name"), item.optString("quantity"), wide);
             row.setContentDescription(R.id.row_check,

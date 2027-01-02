@@ -1,7 +1,7 @@
 // Pure functions that turn the activity log + current app state into metrics.
 // No React, no storage: easy to reason about and to test in isolation.
 
-import { unscheduledServings } from '../utils/servings';
+import { countMeals, coverage, expiresOn, readyBatches, unscheduledServings } from '../utils/servings';
 import type { ActivityEvent } from './activity';
 import type { MealTime, PreparedMeal, ScheduledMeal, UserPrefs, NotificationSettings, StorageType } from '../types';
 import { SHELF_LIFE_DAYS } from '../data/seed';
@@ -100,6 +100,14 @@ export function buildBatches(events: ActivityEvent[], now: Date): BatchRecord[] 
         wasted: 0, settled: false,
       });
     }
+  }
+  for (const e of events) {
+    const b = e.k === 'batch_frozen' ? map.get(e.batchId) : undefined;
+    if (e.k !== 'batch_frozen' || !b) continue;
+    if (!e.newBatchId) { b.storage = 'frozen'; continue; }
+    // Part of it: the same food, now counted as two batches.
+    b.servings -= e.servings;
+    map.set(e.newBatchId, { ...b, batchId: e.newBatchId, servings: e.servings, storage: 'frozen' });
   }
   for (const e of events) {
     if (e.k === 'batch_expired') {
@@ -250,7 +258,7 @@ export interface ThisWeek {
   scheduled: number;
   upcomingScheduled: number;
   prepped: number;
-  available: number;
+  available: number;            // meals (servings) that haven't expired
   coverageDay: string | null;   // "Thursday", or null when set for the week / nothing left
   setForWeek: boolean;
   expiringUnscheduled: number;  // servings expiring within a day that have no slot
@@ -261,15 +269,13 @@ export function computeThisWeek(snap: Snapshot): ThisWeek {
   const today = format(snap.now);
   const target = snap.userPrefs?.mealsPerWeek ?? 3;
   const weekSlots = snap.scheduledMeals.filter((s) => week.includes(s.date));
-  const daysLeft = (m: PreparedMeal) => differenceInDays(addDays(parseISO(m.prepDate), SHELF_LIFE_DAYS[m.storage]), snap.now);
   // Expired food isn't food you can count on this week.
-  const available = snap.preparedMeals.filter((m) => m.servingsRemaining > 0 && daysLeft(m) > 0);
-  const servings = available.reduce((n, m) => n + m.servingsRemaining, 0);
-  const perDay = target / 7;
-  const coverageDays = servings > 0 ? Math.round(servings / perDay) : 0;
+  const available = readyBatches(snap.preparedMeals, snap.now);
+  const covered = coverage(available, target, snap.now);
+  const tomorrow = format(addDays(snap.now, 1));
   const upcoming = snap.scheduledMeals.filter((s) => s.date >= today);
   const expiringUnscheduled = available.reduce(
-    (n, m) => (daysLeft(m) === 1 ? n + unscheduledServings(m, upcoming, snap.eatenScheduledIds) : n), 0);
+    (n, m) => (expiresOn(m) === tomorrow ? n + unscheduledServings(m, upcoming, snap.eatenScheduledIds) : n), 0);
   return {
     eaten: snap.mealEatenDates.filter((d) => week.includes(d)).length,
     target,
@@ -278,11 +284,9 @@ export function computeThisWeek(snap: Snapshot): ThisWeek {
     prepped: snap.events
       .filter((e) => e.k === 'prep_logged' && week.includes(dayOf(e.t)))
       .reduce((n, e) => n + (e.k === 'prep_logged' ? e.servings : 0), 0),
-    available: servings,
-    setForWeek: coverageDays >= 7,
-    coverageDay: coverageDays > 0 && coverageDays < 7
-      ? WEEKDAYS[addDays(snap.now, coverageDays - 1).getDay()]
-      : null,
+    available: countMeals(available),
+    setForWeek: covered.setForWeek,
+    coverageDay: covered.through,
     expiringUnscheduled,
   };
 }

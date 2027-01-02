@@ -52,6 +52,12 @@ export type ActivityEvent =
       storage: StorageType;
     })
   | (Base & {
+      k: 'batch_frozen';
+      batchId: string;
+      servings: number;
+      newBatchId?: string;  // set when only part was frozen
+    })
+  | (Base & {
       k: 'batch_closed';
       batchId: string;
       recipeId: string;

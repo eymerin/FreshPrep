@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { alertsWith, alertsWithout, isNewRecipes } from './recipeAlerts';
+import { unscheduledServings } from '../utils/servings';
 import { Recipe, RecipeVariant, Ingredient, ComponentSlot, SlotOption, PreparedMeal, PrepEvent, ScheduledMeal, MealTime, PlanEntry, PendingPrep, StorageType, UserPrefs, IngredientNutrition, FoodRecord, NotificationSettings, AppNotification, UserProfile, NutritionGoals, PendingCelebration, RecipeDetails } from '../types';
 import { SEED_RECIPES, SHELF_LIFE_DAYS } from '../data/seed';
+import { withStarterCooking } from '../data/starterCooking';
 import { addDays, format, parseISO, differenceInDays } from '../utils/dates';
 import { computeRecipeNutrientsPerServing, servesOf } from '../utils/nutrition';
 import { cleanRecipeDetails } from '../utils/recipeDetails';
@@ -15,6 +17,9 @@ import { useShoppingDone, type ShoppingDone } from './shoppingDone';
 function uid() {
   return Math.random().toString(36).slice(2, 10);
 }
+
+/** Roughly when each meal is eaten, for one marked on a later day. */
+const MEAL_HOURS: Record<MealTime, number> = { breakfast: 8, lunch: 12, snack: 15, dinner: 18 };
 
 // ── Ingredient library helpers ────────────────────────────────────────────────
 
@@ -184,6 +189,8 @@ interface AppState {
   logPrepEvent: (event: PrepEvent) => void;
   // outcome: how a batch with servings left ended. Ignored when it is used up.
   removePreparedMeal: (mealId: string, outcome?: 'ate' | 'tossed') => void;
+  /** Moves some or all of a fridge batch to the freezer. Part of one becomes its own batch. */
+  freezeMeal: (mealId: string, servings: number) => void;
 
   // ── Schedule ───────────────────────────────────────────────
   scheduledMeals: ScheduledMeal[];
@@ -248,10 +255,17 @@ interface AppState {
 }
 
 
-export const STORE_VERSION = 5;
+export const STORE_VERSION = 6;
 
 // Older saved data, brought up to the current version. Exported for tests.
 export function migrateStore(persisted: any, storedVersion: number) {
+  const saved = migrateTo5(persisted, storedVersion);
+  if (storedVersion >= 6 || !Array.isArray(saved.recipes)) return saved;
+  // The starter recipes came without cooking steps.
+  return { ...saved, recipes: (saved.recipes as Recipe[]).map((r) => withStarterCooking(r, SEED_RECIPES)) };
+}
+
+function migrateTo5(persisted: Parameters<typeof migrateStore>[0], storedVersion: number) {
   if (storedVersion < 3) {
     return {
       ...persisted,
@@ -680,7 +694,9 @@ export const useAppStore = create<AppState>()(
     // Taps can arrive twice, or from both the widget and the app: one meal is one serving.
     if (!slot || st.eatenScheduledIds.includes(id)) return;
     const batch = st.preparedMeals.find((m) => m.id === slot.preparedMealId);
-    const eatenAt = Math.min(at ?? Date.now(), Date.now());
+    // A meal remembered later counts on its own day.
+    const ownDay = slot.date < format(new Date()) ? parseISO(slot.date).setHours(MEAL_HOURS[slot.mealTime]) : Date.now();
+    const eatenAt = Math.min(at ?? ownDay, Date.now());
     const eatenDate = format(new Date(eatenAt));
     const activityId = track({
       k: 'meal_eaten',
@@ -866,7 +882,16 @@ export const useAppStore = create<AppState>()(
   },
 
   removePendingPrep: (pendingId) => {
+    const index = get().pendingPreps.findIndex((p) => p.id === pendingId);
+    if (index < 0) return;
+    const pending = get().pendingPreps[index];
     set((s) => ({ pendingPreps: s.pendingPreps.filter((p) => p.id !== pendingId) }));
+    offerUndo({
+      text: `Removed ${pending.recipeName}`,
+      undone: `${pending.recipeName} is back in Prep`,
+      run: () => set((s) => (s.recipes.some((r) => r.id === pending.recipeId)
+        ? { pendingPreps: [...s.pendingPreps.slice(0, index), pending, ...s.pendingPreps.slice(index)] } : s)),
+    });
   },
 
   // ── Prep ───────────────────────────────────────────────────
@@ -915,9 +940,26 @@ export const useAppStore = create<AppState>()(
   },
 
   removePreparedMeal: (mealId, outcome) => {
+    if (outcome === 'ate') {
+      // All eaten, so its meals up to today were too, each on its own day.
+      const { scheduledMeals, eatenScheduledIds, eatScheduledMeal } = get();
+      const until = format(new Date());
+      const waiting = scheduledMeals
+        .filter((s) => s.preparedMealId === mealId && s.date <= until && !eatenScheduledIds.includes(s.id))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const left = get().preparedMeals.find((m) => m.id === mealId)?.servingsRemaining ?? 0;
+      for (const slot of waiting.slice(0, left)) eatScheduledMeal(slot.id);
+      if (waiting.length > 0) useEatUndo.getState().setOffer(null);
+    }
     const st = get();
     const meal = st.preparedMeals.find((m) => m.id === mealId);
+    let ateToday: string[] = [];
     if (meal) {
+      if (outcome === 'ate') {
+        ateToday = Array(meal.servingsRemaining).fill(format(new Date()));
+        // Without the batch, so nobody's nutrition for today gets a whole batch added to it.
+        for (let i = 0; i < ateToday.length; i++) track({ k: 'meal_eaten', recipeId: meal.recipeId, source: 'app' });
+      }
       const expired = st.getDaysRemaining(meal) <= 0;
       const result: BatchOutcome =
         meal.servingsRemaining === 0 ? 'finished'
@@ -941,7 +983,50 @@ export const useAppStore = create<AppState>()(
     set((s) => ({
       preparedMeals: s.preparedMeals.filter((m) => m.id !== mealId),
       scheduledMeals: s.scheduledMeals.filter((s) => s.preparedMealId !== mealId),
+      mealsEatenAllTime: s.mealsEatenAllTime + ateToday.length,
+      mealEatenDates: [...s.mealEatenDates, ...ateToday],
     }));
+  },
+
+  freezeMeal: (mealId, servings) => {
+    const st = get();
+    const meal = st.preparedMeals.find((m) => m.id === mealId);
+    if (!meal || meal.storage === 'frozen' || st.getDaysRemaining(meal) <= 0) return;
+    const n = Math.min(Math.max(1, servings), meal.servingsRemaining);
+    if (meal.servingsRemaining <= 0) return;
+    const all = n === meal.servingsRemaining;
+    const frozenId = all ? mealId : uid();
+    const activityId = track({ k: 'batch_frozen', batchId: mealId, servings: n, ...(all ? {} : { newBatchId: frozenId }) });
+    // The fridge part keeps the earliest slots it has food for. Later ones move with the frozen part.
+    const waiting = st.scheduledMeals
+      .filter((s) => s.preparedMealId === mealId && !st.eatenScheduledIds.includes(s.id))
+      .sort((a, b) => a.date.localeCompare(b.date) || MEAL_HOURS[a.mealTime] - MEAL_HOURS[b.mealTime]);
+    const moved = all ? [] : waiting.slice(meal.servingsRemaining - n).slice(0, n).map((s) => s.id);
+    set((s) => ({
+      preparedMeals: all
+        ? s.preparedMeals.map((m) => (m.id === mealId ? { ...m, storage: 'frozen' as const } : m))
+        : s.preparedMeals.flatMap((m) => (m.id === mealId ? [
+            { ...m, servingsTotal: m.servingsTotal - n, servingsRemaining: m.servingsRemaining - n },
+            { ...m, id: frozenId, storage: 'frozen' as const, servingsTotal: n, servingsRemaining: n },
+          ] : [m])),
+      scheduledMeals: s.scheduledMeals.map((x) => (moved.includes(x.id) ? { ...x, preparedMealId: frozenId } : x)),
+    }));
+    offerUndo({
+      text: `Froze ${n} ${meal.recipeName}`,
+      undone: `${meal.recipeName} is back in the fridge`,
+      run: () => {
+        const frozen = get().preparedMeals.find((m) => m.id === frozenId);
+        if (!frozen || !get().preparedMeals.some((m) => m.id === mealId)) return;
+        set((s) => ({
+          preparedMeals: all
+            ? s.preparedMeals.map((m) => (m.id === mealId ? { ...m, storage: meal.storage } : m))
+            : s.preparedMeals.filter((m) => m.id !== frozenId).map((m) => (m.id === mealId
+              ? { ...m, servingsTotal: m.servingsTotal + n, servingsRemaining: m.servingsRemaining + frozen.servingsRemaining } : m)),
+          scheduledMeals: s.scheduledMeals.map((x) => (x.preparedMealId === frozenId ? { ...x, preparedMealId: mealId } : x)),
+        }));
+        useActivityStore.getState().remove(activityId);
+      },
+    });
   },
 
   // ── Schedule ───────────────────────────────────────────────
@@ -963,12 +1048,35 @@ export const useAppStore = create<AppState>()(
   },
 
   unscheduleMeal: (scheduledMealId) => {
-    const slot = get().scheduledMeals.find((m) => m.id === scheduledMealId);
-    if (slot) track({ k: 'meal_unscheduled', batchId: slot.preparedMealId, date: slot.date, mealTime: slot.mealTime });
+    const before = get();
+    const slot = before.scheduledMeals.find((m) => m.id === scheduledMealId);
+    if (!slot) return;
+    const wasEaten = before.eatenScheduledIds.includes(slot.id);
+    // A day that's over was missed, not cancelled.
+    const activityId = slot.date >= format(new Date())
+      ? track({ k: 'meal_unscheduled', batchId: slot.preparedMealId, date: slot.date, mealTime: slot.mealTime })
+      : null;
     set((s) => ({
       scheduledMeals: s.scheduledMeals.filter((m) => m.id !== scheduledMealId),
       eatenScheduledIds: s.eatenScheduledIds.filter((id) => id !== scheduledMealId),
     }));
+    const name = before.preparedMeals.find((m) => m.id === slot.preparedMealId)?.recipeName ?? 'Meal';
+    offerUndo({
+      text: `Removed ${name}`,
+      undone: `${name} is back`,
+      run: () => {
+        const s = get();
+        const batch = s.preparedMeals.find((m) => m.id === slot.preparedMealId);
+        if (!batch || s.scheduledMeals.some((m) => m.date === slot.date && m.mealTime === slot.mealTime)) return;
+        // Its serving may have gone to another day since.
+        if (!wasEaten && unscheduledServings(batch, s.scheduledMeals, s.eatenScheduledIds) === 0) return;
+        set({
+          scheduledMeals: [...s.scheduledMeals, slot],
+          eatenScheduledIds: wasEaten ? [...s.eatenScheduledIds, slot.id] : s.eatenScheduledIds,
+        });
+        if (activityId) useActivityStore.getState().remove(activityId);
+      },
+    });
   },
 
   swapScheduledMeal: (scheduledMealId, newPreparedMealId) => {
