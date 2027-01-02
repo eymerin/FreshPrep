@@ -102,6 +102,14 @@ export function buildBatches(events: ActivityEvent[], now: Date): BatchRecord[] 
     }
   }
   for (const e of events) {
+    const b = e.k === 'batch_frozen' ? map.get(e.batchId) : undefined;
+    if (e.k !== 'batch_frozen' || !b) continue;
+    if (!e.newBatchId) { b.storage = 'frozen'; continue; }
+    // Part of it: the same food, now counted as two batches.
+    b.servings -= e.servings;
+    map.set(e.newBatchId, { ...b, batchId: e.newBatchId, servings: e.servings, storage: 'frozen' });
+  }
+  for (const e of events) {
     if (e.k === 'batch_expired') {
       const b = map.get(e.batchId);
       if (b && !b.settled) { b.wasted = e.servingsLeft; b.settled = true; }

@@ -154,7 +154,7 @@ const data = object<BackupData>({
   nutritionGoals: object<AppState['nutritionGoals']>({ calories: orNull(amount), protein: orNull(amount), carbs: orNull(amount), fat: orNull(amount) }),
   onboardingComplete: flag,
   userPrefs: orNull(object<NonNullable<AppState['userPrefs']>>({
-    mealsPerWeek: amount, mealTypes: list(mealTime), prepFrequency: oneOf('1x' as const, '2x' as const, 'flexible' as const),
+    mealsPerWeek: amount, mealTypes: list(mealTime), prepFrequency: maybe(oneOf('1x' as const, '2x' as const, 'flexible' as const)),
   })),
   notificationSettings: object<AppState['notificationSettings']>({
     enabled: flag, expiryEnabled: flag, expiryThresholdDays: oneOf(1 as const, 2 as const, 3 as const), phoneExpiry: maybe(flag),
@@ -189,6 +189,7 @@ const EVENTS: { [K in Kind]: Read<Of<K>> } = {
     source: oneOf('app' as const, 'widget' as const),
   }),
   batch_expired: object<Of<'batch_expired'>>({ ...base, ...batch, k: oneOf('batch_expired' as const), servingsLeft: amount }),
+  batch_frozen: object<Of<'batch_frozen'>>({ ...base, k: oneOf('batch_frozen' as const), batchId: id, servings: amount, newBatchId: maybe(id) }),
   batch_closed: object<Of<'batch_closed'>>({
     ...base, ...batch, k: oneOf('batch_closed' as const), servingsLeft: amount, ageDays: number,
     outcome: oneOf('finished' as const, 'ate' as const, 'tossed' as const, 'expired' as const),

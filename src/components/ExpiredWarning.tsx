@@ -5,16 +5,19 @@ import { useBackClose } from '../hooks/back';
 import { PreparedMeal } from '../types';
 import { formatDisplay } from '../utils/dates';
 
-/** Asked before expired food goes on the schedule. It can go ahead, because the dates are estimates. */
-export default function ExpiredWarning({ meal, onContinue, onClose }: { meal: PreparedMeal; onContinue: () => void; onClose: () => void }) {
+/** Asked before food goes on a day it's expired by. It can go ahead, because the dates are estimates. */
+export default function ExpiredWarning({ meal, date, onContinue, onClose }: { meal: PreparedMeal; /** The day it would be eaten. */ date?: string; onContinue: () => void; onClose: () => void }) {
   const expDate = useAppStore((s) => s.getExpirationDate)(meal);
+  const expired = useAppStore((s) => s.getFreshnessStatus)(meal) === 'expired';
   useBackClose(onClose);
   return (
     <Sheet onClose={onClose} role="alertdialog" aria-labelledby="expired-title" aria-describedby="expired-text" className="p-5">
-        <h3 id="expired-title" className="font-semibold text-brand-muted">{meal.recipeName} expired {formatDisplay(expDate)}</h3>
+        <h3 id="expired-title" className="font-semibold text-brand-muted">{meal.recipeName} {expired ? 'expired' : 'expires'} {formatDisplay(expDate)}{!expired && date && date !== expDate ? `, before ${formatDisplay(date)}` : ''}</h3>
         <p id="expired-text" className="text-sm text-brand-muted/80 mt-2 leading-relaxed">
           The date is an estimate: {SHELF_LIFE_DAYS[meal.storage]} days {meal.storage === 'refrigerated' ? 'in the fridge' : 'in the freezer'} from
-          the day you prepped it. Check the food before you plan to eat it. If you're not sure, toss it.
+          the day you prepped it. {expired || meal.storage === 'frozen'
+            ? "Check the food before you plan to eat it. If you're not sure, toss it."
+            : 'Pick an earlier day, or freeze it while it\'s still good.'}
         </p>
         <div className="flex gap-2 mt-5">
           <button autoFocus onClick={onClose}

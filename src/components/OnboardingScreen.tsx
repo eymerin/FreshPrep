@@ -3,9 +3,7 @@ import { LoadOnFirstOpen } from './Backup';
 import { useState } from 'react';
 import { useBackClose } from '../hooks/back';
 import { useAppStore } from '../store';
-import { UserPrefs } from '../types';
 
-type PrepFreq = UserPrefs['prepFrequency'];
 type MealType = 'breakfast' | 'lunch' | 'snack' | 'dinner';
 
 const MEAL_COUNTS = [3, 5, 7] as const;
@@ -26,12 +24,6 @@ function formatMealTypes(types: MealType[]): string {
   return 'breakfast, lunch, snack & dinner';
 }
 
-const FREQ_OPTIONS: { id: PrepFreq; label: string; sub: string }[] = [
-  { id: '1x',       label: 'Once a week',   sub: 'Sunday or weekend batch prep' },
-  { id: '2x',       label: 'Twice a week',  sub: 'Two smaller prep sessions' },
-  { id: 'flexible', label: 'Flexible',      sub: 'Whenever it works for me' },
-];
-
 function LeafIcon() {
   return <BrandMark size={24} />;
 }
@@ -51,7 +43,7 @@ function ProgressDots({ step }: { step: 1 | 2 | 3 }) {
   );
 }
 
-export default function OnboardingScreen() {
+export default function OnboardingScreen({ onPlan }: { onPlan: () => void }) {
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -60,11 +52,9 @@ export default function OnboardingScreen() {
   const [useCustom, setUseCustom] = useState(false);
   const [customMeals, setCustomMeals] = useState('');
   const [mealTypes, setMealTypes] = useState<MealType[]>(['lunch', 'dinner']);
-  const [prepFrequency, setPrepFrequency] = useState<PrepFreq>('1x');
 
   const finalMeals = useCustom ? (parseInt(customMeals) || 5) : mealsPerWeek;
   const mealTypeLabel = formatMealTypes(mealTypes);
-  const freqLabel = FREQ_OPTIONS.find((f) => f.id === prepFrequency)?.label.toLowerCase() ?? '';
 
   function toggleMealType(type: MealType) {
     setMealTypes((prev) =>
@@ -77,7 +67,7 @@ export default function OnboardingScreen() {
   const starters = recipes.filter((r) => r.id !== 'breakfast-burrito' || mealTypes.includes('breakfast'));
 
   function handleFinish() {
-    completeOnboarding({ mealsPerWeek: finalMeals, mealTypes, prepFrequency });
+    completeOnboarding({ mealsPerWeek: finalMeals, mealTypes });
     useAppStore.setState({ recipes: starters });
   }
 
@@ -169,7 +159,7 @@ export default function OnboardingScreen() {
         </div>
 
         {/* Meal types */}
-        <div className="mb-7">
+        <div className="mb-10">
           <p className="text-sm font-medium text-brand-muted mb-1">What meals are these mostly for?</p>
           <p className="text-xs text-brand-muted/75 mb-3">Select all that apply</p>
           <div className="flex gap-2">
@@ -190,29 +180,6 @@ export default function OnboardingScreen() {
                 </button>
               );
             })}
-          </div>
-        </div>
-
-        {/* Prep frequency */}
-        <div className="mb-10">
-          <p className="text-sm font-medium text-brand-muted mb-3">How often do you typically prep?</p>
-          <div className="flex flex-col gap-2">
-            {FREQ_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                onClick={() => setPrepFrequency(opt.id)}
-                className={`py-3 px-4 rounded-lg border text-left transition-colors ${
-                  prepFrequency === opt.id
-                    ? 'bg-brand-accent/15 border-brand-accent text-brand-muted'
-                    : 'bg-brand-surface text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
-                }`}
-              >
-                <p className="text-sm font-medium">{opt.label}</p>
-                <p className={`text-xs mt-0.5 ${prepFrequency === opt.id ? 'text-brand-muted/80' : 'text-brand-muted/75'}`}>
-                  {opt.sub}
-                </p>
-              </button>
-            ))}
           </div>
         </div>
 
@@ -253,22 +220,16 @@ export default function OnboardingScreen() {
         <div className="flex items-start gap-3">
           <span className="text-brand-accent-text mt-0.5 text-xs">●</span>
           <p className="text-sm text-brand-muted">
-            Prepping <span className="font-medium">{freqLabel}</span>
-          </p>
-        </div>
-        <div className="flex items-start gap-3">
-          <span className="text-brand-accent-text mt-0.5 text-xs">●</span>
-          <p className="text-sm text-brand-muted">
             <span className="font-medium">{starters.length} starter recipe{starters.length !== 1 ? 's' : ''}</span> ready to explore
           </p>
         </div>
       </div>
 
       <button
-        onClick={handleFinish}
+        onClick={() => { onPlan(); handleFinish(); }}
         className="w-full bg-brand-accent text-white py-3 rounded-xl text-[19px] leading-tight font-bold hover:opacity-90 transition-opacity"
       >
-        Start Using FreshPrep
+        Plan your first meal
       </button>
     </div>
   );

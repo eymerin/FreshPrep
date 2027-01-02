@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAppStore } from '../store';
 import { MealTime, PreparedMeal, NutrientInfo } from '../types';
-import { countMeals, coverage, mealsReady, mealWord, readyBatches, unscheduledServings } from '../utils/servings';
+import { countMeals, coverage, goodOn, mealsReady, mealWord, readyBatches, unscheduledServings } from '../utils/servings';
 import { freshnessMessage } from '../utils/freshness';
+import { MEAL_TIMES, MEAL_TIME_LABELS, shownMealTimes } from '../utils/mealTimes';
 import { useBackClose } from '../hooks/back';
+import CloseButton from './CloseButton';
 import ExpiredWarning from './ExpiredWarning';
 import FirstTip from './FirstTip';
+import MoreMealTimes from './MoreMealTimes';
 import ServingNutrition from './ServingNutrition';
 import { EatenMark } from './FoodArt';
 import { Sheet, Struck } from './Motion';
@@ -15,9 +18,6 @@ import { useEatUndo } from '../store/eatUndo';
 import { addDays, computeWeekStreak, format, formatDisplay, getDayLabel, getMondayOfWeek, parseISO, weekOf } from '../utils/dates';
 
 type Tab = 'plan' | 'prep' | 'schedule' | 'meals' | 'recipes';
-
-const MEAL_TIMES: MealTime[] = ['breakfast', 'lunch', 'snack', 'dinner'];
-const MEAL_TIME_LABELS: Record<MealTime, string> = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
 
 // Returns the Mon–Sun calendar week containing today (#16 — consistent week definition)
 function getWeekDates(): string[] {
@@ -59,115 +59,123 @@ function ExpiredNote() {
   return <p className="text-xs text-brand-muted/75 text-center pb-2">{n} expired meal{n !== 1 ? 's are' : ' is'} not listed. See Ready.</p>;
 }
 
-/** Under a scheduled meal whose batch is past its date. */
-function ExpiredLine({ meal }: { meal: PreparedMeal }) {
+/** Under a scheduled meal whose batch is past its date, or will be by that day. */
+function ExpiredLine({ meal, date }: { meal: PreparedMeal; date: string }) {
   const expired = useAppStore((s) => s.getFreshnessStatus)(meal) === 'expired';
   const expDate = useAppStore((s) => s.getExpirationDate)(meal);
-  if (!expired) return null;
-  return <p className="text-xs font-medium text-red-700 dark:text-red-400 mt-1">Expired {formatDisplay(expDate)}. Check it first.</p>;
+  // Good on its own day: nothing to warn about if it was eaten then.
+  if (goodOn(meal, date)) return null;
+  return (
+    <p className="text-xs font-medium text-red-700 dark:text-red-400 mt-1">
+      {expired ? `Expired ${formatDisplay(expDate)}. Check it first.` : date === expDate ? 'Expires by this day.' : `Expires ${formatDisplay(expDate)}, before this day.`}
+    </p>
+  );
 }
 
-function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: MealTime; onClose: () => void }) {
-  const preparedMeals = useAppStore((s) => s.preparedMeals);
-  const scheduledMeals = useAppStore((s) => s.scheduledMeals);
-  const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
-  const scheduleMeal = useAppStore((s) => s.scheduleMeal);
+/** Picks a batch for a slot. Food that won't last until that day comes last, and asks first. */
+function PickSheet({ title, date, mealTime, onPick, onClose }: {
+  title: string; date: string; mealTime: MealTime; onPick: (meal: PreparedMeal) => void; onClose: () => void;
+}) {
+  const preparedMeals      = useAppStore((s) => s.preparedMeals);
+  const scheduledMeals     = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds  = useAppStore((s) => s.eatenScheduledIds);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
+  const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
+  const [late, setLate] = useState<{ meal: PreparedMeal; from: DOMRect } | null>(null);
   useBackClose(onClose);
 
-  const available = preparedMeals.filter((m) => {
-    if (m.servingsRemaining <= 0 || getFreshnessStatus(m) === 'expired') return false;
-    return unscheduledServings(m, scheduledMeals, eatenScheduledIds) > 0;
-  });
+  const free = (m: PreparedMeal) => unscheduledServings(m, scheduledMeals, eatenScheduledIds);
+  const available = readyBatches(preparedMeals)
+    .filter((m) => free(m) > 0)
+    .sort((a, b) => getDaysRemaining(a) - getDaysRemaining(b)); // expiring first
+  const lasting = available.filter((m) => goodOn(m, date));
+  const tooOld = available.filter((m) => !goodOn(m, date));
+
+  function pick(meal: PreparedMeal, from: DOMRect) {
+    onPick(meal);
+    onClose();
+    carryToSlot(meal, from, date, mealTime);
+  }
+
+  if (late) return <ExpiredWarning meal={late.meal} date={date} onContinue={() => pick(late.meal, late.from)} onClose={onClose} />;
+
+  const row = (meal: PreparedMeal) => {
+    const days = getDaysRemaining(meal);
+    const isExpiring = getFreshnessStatus(meal) === 'expiring';
+    return (
+      <button key={meal.id}
+        onClick={(e) => { const from = spotOf(e.currentTarget); if (goodOn(meal, date)) pick(meal, from); else setLate({ meal, from }); }}
+        className={`w-full text-left px-3 py-3 rounded-lg border transition-colors hover:border-brand-accent hover:bg-brand-accent/10 ${
+          isExpiring ? 'border-amber-600/40 bg-amber-900/10' : 'border-brand-raised/30'
+        }`}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-brand-muted">{meal.recipeName}</p>
+            {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75 truncate">{mealSubtitle(meal)}</p>}
+          </div>
+          <span className={`text-[11px] font-semibold shrink-0 ${isExpiring ? 'text-amber-800 dark:text-amber-400' : 'text-brand-muted/75'}`}>{days}d left</span>
+        </div>
+        <p className="text-xs text-brand-muted/75 mt-1">
+          {meal.storage === 'refrigerated' ? 'Fridge' : 'Frozen'} · {free(meal)} to schedule
+        </p>
+        <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
+      </button>
+    );
+  };
 
   return (
     <Sheet onClose={onClose}>
         <div className="px-5 py-4 border-b border-brand-raised/30 flex items-center justify-between">
           <div>
-            <h3 className="font-semibold text-brand-muted">Schedule Meal</h3>
+            <h3 className="font-semibold text-brand-muted">{title}</h3>
             <p className="text-xs text-brand-muted/75 mt-0.5">{MEAL_TIME_LABELS[mealTime]} · {formatDisplay(date)}</p>
           </div>
-          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none">×</button>
+          <CloseButton onClick={onClose} />
         </div>
         <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
           {available.length === 0 && <p className="text-sm text-brand-muted/75 text-center py-4">No meals available.</p>}
           {available.length === 0 && <ExpiredNote />}
-          {available.map((meal) => (
-            <button key={meal.id} onClick={(e) => { const from = spotOf(e.currentTarget); scheduleMeal(date, mealTime, meal.id); onClose(); carryToSlot(meal, from, date, mealTime); }}
-              className="w-full text-left px-3 py-3 rounded-lg border border-brand-raised/30 hover:border-brand-accent hover:bg-brand-accent/10 transition-colors">
-              <p className="text-sm font-medium text-brand-muted">{meal.recipeName}</p>
-              {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75">{mealSubtitle(meal)}</p>}
-              <p className="text-xs text-brand-muted/75 mt-0.5">
-                {unscheduledServings(meal, scheduledMeals, eatenScheduledIds)} unscheduled
-              </p>
-              <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
-            </button>
-          ))}
+          {lasting.map(row)}
+          {tooOld.length > 0 && <p className={`text-xs font-semibold text-brand-muted/75 ${lasting.length > 0 ? 'pt-2' : ''}`}>Won't last until {formatDisplay(date)}</p>}
+          {tooOld.map(row)}
         </div>
     </Sheet>
   );
 }
 
+function AssignModal({ date, mealTime, onClose }: { date: string; mealTime: MealTime; onClose: () => void }) {
+  const scheduleMeal = useAppStore((s) => s.scheduleMeal);
+  return <PickSheet title="Schedule Meal" date={date} mealTime={mealTime} onPick={(m) => scheduleMeal(date, mealTime, m.id)} onClose={onClose} />;
+}
+
 function SwapModal({ scheduledMealId, onClose }: { scheduledMealId: string; onClose: () => void }) {
-  const preparedMeals      = useAppStore((s) => s.preparedMeals);
-  const scheduledMeals     = useAppStore((s) => s.scheduledMeals);
-  const eatenScheduledIds  = useAppStore((s) => s.eatenScheduledIds);
-  const swapScheduledMeal  = useAppStore((s) => s.swapScheduledMeal);
-  const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
-  const getDaysRemaining   = useAppStore((s) => s.getDaysRemaining);
-  useBackClose(onClose);
+  const slot = useAppStore((s) => s.scheduledMeals.find((m) => m.id === scheduledMealId));
+  const swapScheduledMeal = useAppStore((s) => s.swapScheduledMeal);
+  if (!slot) return null;
+  return <PickSheet title="Swap Meal" date={slot.date} mealTime={slot.mealTime} onPick={(m) => swapScheduledMeal(slot.id, m.id)} onClose={onClose} />;
+}
 
-  const available = preparedMeals
-    .filter((m) => {
-      if (m.servingsRemaining <= 0 || getFreshnessStatus(m) === 'expired') return false;
-      return unscheduledServings(m, scheduledMeals, eatenScheduledIds) > 0;
-    })
-    .sort((a, b) => getDaysRemaining(a) - getDaysRemaining(b)); // expiring first
-
+/** One question about a meal from yesterday that nobody marked. */
+function YesterdayLine() {
+  const scheduledMeals    = useAppStore((s) => s.scheduledMeals);
+  const preparedMeals     = useAppStore((s) => s.preparedMeals);
+  const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
+  const eatScheduledMeal  = useAppStore((s) => s.eatScheduledMeal);
+  const unscheduleMeal    = useAppStore((s) => s.unscheduleMeal);
+  const yesterday = format(addDays(new Date(), -1));
+  const nameOf = (id: string) => preparedMeals.find((m) => m.id === id && m.servingsRemaining > 0)?.recipeName;
+  const slot = MEAL_TIMES
+    .map((t) => scheduledMeals.find((s) => s.date === yesterday && s.mealTime === t))
+    .find((s) => s && !eatenScheduledIds.includes(s.id) && nameOf(s.preparedMealId));
+  if (!slot) return null;
+  const name = nameOf(slot.preparedMealId);
+  const button = 'min-w-[48px] min-h-[44px] px-3 text-sm font-semibold shrink-0';
   return (
-    <Sheet onClose={onClose}>
-        <div className="px-5 py-4 border-b border-brand-raised/30 flex items-center justify-between">
-          <div>
-            <h3 className="font-semibold text-brand-muted">Swap Meal</h3>
-          </div>
-          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted text-lg leading-none ml-3">×</button>
-        </div>
-        <div className="p-4 space-y-2 max-h-72 overflow-y-auto">
-          {available.length === 0 && <p className="text-sm text-brand-muted/75 text-center py-4">No available meals.</p>}
-          {available.length === 0 && <ExpiredNote />}
-          {available.map((meal) => {
-            const status = getFreshnessStatus(meal);
-            const days   = getDaysRemaining(meal);
-            const isExpiring = status === 'expiring';
-            return (
-              <button key={meal.id} onClick={(e) => {
-                const from = spotOf(e.currentTarget);
-                swapScheduledMeal(scheduledMealId, meal.id);
-                onClose();
-                const slot = scheduledMeals.find((s) => s.id === scheduledMealId);
-                if (slot) carryToSlot(meal, from, slot.date, slot.mealTime);
-              }}
-                className={`w-full text-left px-3 py-3 rounded-lg border transition-colors hover:border-brand-accent hover:bg-brand-accent/10 ${
-                  isExpiring ? 'border-amber-600/40 bg-amber-900/10' : 'border-brand-raised/30'
-                }`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-brand-muted">{meal.recipeName}</p>
-                    {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75 truncate">{mealSubtitle(meal)}</p>}
-                  </div>
-                  <span className={`text-[11px] font-semibold shrink-0 ${isExpiring ? 'text-amber-400' : 'text-brand-muted/75'}`}>
-                    {days > 0 ? `${days}d left` : 'Expires today'}
-                  </span>
-                </div>
-                <p className="text-xs text-brand-muted/75 mt-1">
-                  {meal.storage === 'refrigerated' ? 'Fridge' : 'Frozen'} · {meal.servingsRemaining} serving{meal.servingsRemaining !== 1 ? 's' : ''}
-                </p>
-                <ServingNutrition n={meal.nutrientsPerServing} className="mt-1" />
-              </button>
-            );
-          })}
-        </div>
-    </Sheet>
+    <div role="group" aria-label={`Yesterday's ${slot.mealTime}, ${name}`} className="mb-4 pl-4 pr-1 rounded-lg border border-brand-raised/40 bg-brand-surface flex items-center">
+      <p className="flex-1 min-w-0 py-2 text-sm text-brand-muted">Yesterday's {slot.mealTime}: eaten?</p>
+      <button onClick={() => { eatScheduledMeal(slot.id); buzz('tick'); }} className={`${button} text-brand-accent-text`}>Yes</button>
+      <button onClick={() => unscheduleMeal(slot.id)} className={`${button} text-brand-muted/80`}>No</button>
+    </div>
   );
 }
 
@@ -187,7 +195,7 @@ function SectionLabel({ label, right }: { label: string; right?: string }) {
 }
 
 // ── TODAY: Next action card ───────────────────────────────────
-function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
+function NextActionCard({ onNavigate, onWeekly }: { onNavigate: (tab: Tab) => void; onWeekly: () => void }) {
   const preparedMeals     = useAppStore((s) => s.preparedMeals);
   const scheduledMeals    = useAppStore((s) => s.scheduledMeals);
   const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
@@ -219,12 +227,17 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
     : 0;
   const showWeeklyReset = inResetWindow && lastWeekEaten >= 3 && planEntries.length === 0;
 
-  type Action = { message: string; cta?: string; tab?: Tab; urgency: 'success' | 'warn' | 'normal' };
+  type Action = { message: string; cta?: string; tab?: Tab | 'weekly'; urgency: 'success' | 'warn' | 'normal' };
   let action: Action | null = null;
 
-  if (todayAllEaten) {
+  const toSchedule = available.reduce((n, m) => n + unscheduledServings(m, scheduledMeals, eatenScheduledIds), 0);
+  const startOfWeek = dayOfWeek === 0 || inResetWindow;
+
+  if (startOfWeek && toSchedule > 0 && !freshness) {
+    action = { message: `${mealWord(toSchedule)} to schedule.`, cta: 'Schedule →', tab: 'weekly', urgency: 'normal' };
+  } else if (todayAllEaten) {
     if (available.length === 0)
-      action = { message: 'All done today. Inventory empty — plan your next batch.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
+      action = { message: 'All done today. Nothing left to eat, so plan your next batch.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
     else if (servingsLeft <= 2)
       action = { message: 'On track today. Running low on inventory.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
     else
@@ -247,7 +260,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   } else if (planEntries.length > 0) {
     action = { message: 'Shopping list in progress.', cta: 'Continue →', tab: 'plan', urgency: 'normal' };
   } else if (servingsLeft <= 2) {
-    action = { message: 'Running low — plan your next prep soon.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
+    action = { message: 'Running low. Plan your next prep soon.', cta: 'Plan prep →', tab: 'plan', urgency: 'normal' };
   }
 
   if (!action) return null;
@@ -262,7 +275,7 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
     <div className={`mb-4 px-3 py-2.5 rounded-lg border flex items-center justify-between gap-3 ${st.wrap}`}>
       <p className={`text-xs leading-relaxed ${st.text}`}>{action.message}</p>
       {action.cta && action.tab && (
-        <button onClick={() => onNavigate(action.tab!)} className={`text-xs font-medium shrink-0 ${st.cta}`}>
+        <button onClick={() => (action.tab === 'weekly' ? onWeekly() : onNavigate(action.tab!))} className={`min-h-[44px] -my-2.5 pl-2 text-xs font-medium shrink-0 ${st.cta}`}>
           {action.cta}
         </button>
       )}
@@ -271,56 +284,61 @@ function NextActionCard({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
 }
 
 // ── THIS WEEK zone ────────────────────────────────────────────
-function ThisWeekZone() {
-  const scheduledMeals = useAppStore((s) => s.scheduledMeals);
-  const preparedMeals  = useAppStore((s) => s.preparedMeals);
-  const mealEatenDates = useAppStore((s) => s.mealEatenDates);
-  const userPrefs      = useAppStore((s) => s.userPrefs);
+/** This week's eaten meals, and the ones still booked, against the weekly target. */
+function useWeekProgress() {
+  const scheduledMeals    = useAppStore((s) => s.scheduledMeals);
+  const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
+  const mealEatenDates    = useAppStore((s) => s.mealEatenDates);
+  const target            = useAppStore((s) => s.userPrefs)?.mealsPerWeek ?? null;
+  const week  = getWeekDates();
+  const today = format(new Date());
+  const eaten  = mealEatenDates.filter((d) => week.includes(d)).length;
+  const booked = scheduledMeals.filter((s) => week.includes(s.date) && s.date >= today && !eatenScheduledIds.includes(s.id)).length;
+  const gap = target ? Math.max(0, target - eaten - booked) : 0;
+  const note = !target ? null
+    : eaten >= target ? 'Weekly target hit'
+    : gap === 0 ? `${booked} still scheduled, enough for your target`
+    : `${gap} more to schedule for your target`;
+  return { eaten, booked, target, note };
+}
 
-  const weekDates      = getWeekDates();
-  const weekScheduled  = scheduledMeals.filter((s) => weekDates.includes(s.date));
-  const ready          = mealsReady(preparedMeals);
-  const target         = userPrefs?.mealsPerWeek ?? null;
-  const weekEaten      = mealEatenDates.filter((d) => weekDates.includes(d)).length;
-  const pct            = target ? Math.min(100, Math.round((weekScheduled.length / target) * 100)) : null;
-  const gap            = target ? Math.max(0, target - weekScheduled.length) : null;
+function WeekBar({ eaten, booked, target, className }: { eaten: number; booked: number; target: number; className: string }) {
+  const width = (n: number) => `${Math.min(100, (n / target) * 100)}%`;
+  return (
+    <div className={`relative bg-brand-bg rounded-full overflow-hidden ${className}`}>
+      <div className="absolute inset-y-0 left-0 bg-brand-accent/40 rounded-full transition-all duration-500" style={{ width: width(eaten + booked) }} />
+      <div className="absolute inset-y-0 left-0 bg-brand-accent rounded-full transition-all duration-500" style={{ width: width(eaten) }} />
+    </div>
+  );
+}
+
+function ThisWeekZone() {
+  const ready = mealsReady(useAppStore((s) => s.preparedMeals));
+  const { eaten, booked, target, note } = useWeekProgress();
 
   return (
     <div className="space-y-2">
-      {/* Scheduled vs target */}
+      {/* Eaten, and still booked, vs target */}
       <div className="bg-brand-surface rounded-lg border border-brand-muted/15 px-4 py-3">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-brand-muted/75">Meals scheduled</p>
+          <p className="text-xs text-brand-muted/75">Meals eaten</p>
           <p className="text-sm font-semibold text-brand-muted">
-            {weekScheduled.length}
+            {eaten}
             {target !== null && <span className="font-normal text-brand-muted/75"> / {target}</span>}
           </p>
         </div>
-        {pct !== null && (
-          <div className="h-1.5 bg-brand-bg rounded-full overflow-hidden">
-            <div
-              className="h-full bg-brand-accent rounded-full transition-all duration-500"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        )}
-        {gap !== null && gap > 0 && (
-          <p className="text-[11px] text-brand-muted/75 mt-1.5">{gap} more to hit your weekly target</p>
-        )}
-        {gap === 0 && target !== null && (
-          <p className="text-[11px] text-brand-accent-text mt-1.5">Weekly target hit</p>
-        )}
+        {target !== null && <WeekBar eaten={eaten} booked={booked} target={target} className="h-1.5" />}
+        {note && <p className={`text-[11px] mt-1.5 ${eaten >= target! ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>{note}</p>}
       </div>
 
-      {/* Inventory + eaten chips */}
       <div className="flex gap-2">
         <div className="flex-1 bg-brand-surface rounded-lg border border-brand-muted/15 px-3 py-3">
-          <p className="text-[11px] text-brand-muted/75 mb-1.5">In inventory</p>
+          <p className="text-[11px] text-brand-muted/75 mb-1.5">Meals ready</p>
           <p className="text-base font-semibold text-brand-muted leading-none">{ready}</p>
         </div>
         <div className="flex-1 bg-brand-surface rounded-lg border border-brand-muted/15 px-3 py-3">
-          <p className="text-[11px] text-brand-muted/75 mb-1.5">Eaten this week</p>
-          <p className="text-base font-semibold text-brand-muted leading-none">{weekEaten}</p>
+          <p className="text-[11px] text-brand-muted/75 mb-1.5">Still scheduled</p>
+          <p className="text-base font-semibold text-brand-muted leading-none">{booked}</p>
         </div>
       </div>
     </div>
@@ -416,7 +434,16 @@ function TodayMacros() {
   );
 }
 
-function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
+/** The meals to show on these days, and the button that shows the rest. */
+function useMealTimes(dates: string[]): { times: MealTime[]; more: ReactNode } {
+  const userPrefs      = useAppStore((s) => s.userPrefs);
+  const scheduledMeals = useAppStore((s) => s.scheduledMeals);
+  const [all, setAll] = useState(false);
+  const times = all ? MEAL_TIMES : shownMealTimes(userPrefs, scheduledMeals, dates);
+  return { times, more: <MoreMealTimes hidden={MEAL_TIMES.filter((t) => !times.includes(t))} onShow={() => setAll(true)} /> };
+}
+
+function DailyView({ onNavigate, onWeekly }: { onNavigate: (tab: Tab) => void; onWeekly: () => void }) {
   const scheduledMeals = useAppStore((s) => s.scheduledMeals);
   const preparedMeals = useAppStore((s) => s.preparedMeals);
   const unscheduleMeal = useAppStore((s) => s.unscheduleMeal);
@@ -425,6 +452,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const [assignTarget, setAssignTarget] = useState<MealTime | null>(null);
   const [swapTarget, setSwapTarget] = useState<string | null>(null);
   const today = format(new Date());
+  const { times, more } = useMealTimes([today]);
 
   const mealsEatenAllTime  = useAppStore((s) => s.mealsEatenAllTime);
   const prepSessionsLogged = useAppStore((s) => s.prepSessionsLogged);
@@ -464,16 +492,20 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
       {/* ── TODAY ──────────────────────────────────────────── */}
       <div className="mb-6">
         <SectionLabel label="Today's Schedule" right={formatDayFull(today)} />
-        <NextActionCard onNavigate={onNavigate} />
+        <YesterdayLine />
+        <NextActionCard onNavigate={onNavigate} onWeekly={onWeekly} />
         <div className="space-y-3">
-          {MEAL_TIMES.map((mealTime) => {
+          {times.map((mealTime) => {
             const scheduled = scheduledMeals.find((s) => s.date === today && s.mealTime === mealTime);
             const meal = scheduled ? preparedMeals.find((m) => m.id === scheduled.preparedMealId) : undefined;
           return (
             <div key={mealTime} data-slot={slotName(today, mealTime)} data-today-meal={meal?.recipeName} data-eaten={scheduled && eatenScheduledIds.includes(scheduled.id) ? '' : undefined}
               className="bg-brand-surface rounded-lg border border-brand-raised/40 overflow-hidden">
-              <div className="px-4 py-2.5 bg-brand-raised">
+              <div className="px-4 py-2.5 bg-brand-raised flex items-center justify-between">
                 <span className="text-sm font-semibold text-brand-muted">{MEAL_TIME_LABELS[mealTime]}</span>
+                {meal && scheduled && !eatenScheduledIds.includes(scheduled.id) && (
+                  <CloseButton danger label={`Remove ${meal.recipeName} from ${mealTime}`} onClick={() => unscheduleMeal(scheduled.id)} className="-my-3" />
+                )}
               </div>
               {meal && scheduled ? (
                 <div className="px-4 py-3">
@@ -499,28 +531,22 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
                   )}
                   {eatenScheduledIds.includes(scheduled.id) ? (
                     // As high as the buttons it replaces, so the page doesn't move.
-                    <div className="mt-3 h-[30px] flex items-center"><Eaten id={scheduled.id} className="text-sm" /></div>
+                    <div className="mt-3 h-11 flex items-center"><Eaten id={scheduled.id} className="text-sm" /></div>
                   ) : (
                     <>
-                    <ExpiredLine meal={meal} />
+                    <ExpiredLine meal={meal} date={today} />
                     <div className="flex gap-2 mt-3">
                       <button
                         onClick={() => { eatScheduledMeal(scheduled.id); buzz('tick'); }}
-                        className="flex-1 text-xs py-1.5 bg-brand-accent text-white rounded-lg hover:bg-brand-accent/80 transition-colors font-medium"
+                        className="flex-1 min-h-[44px] text-sm bg-brand-accent text-white rounded-lg hover:bg-brand-accent/80 transition-colors font-medium"
                       >
                         Mark as Eaten
                       </button>
                       <button
                         onClick={() => setSwapTarget(scheduled.id)}
-                        className="px-3 text-xs py-1.5 bg-brand-slate/20 text-brand-slate-text border border-brand-slate/30 rounded-lg hover:bg-brand-slate/30 transition-colors font-medium"
+                        className="px-4 min-h-[44px] text-sm bg-brand-slate/20 text-brand-slate-text border border-brand-slate/30 rounded-lg hover:bg-brand-slate/30 transition-colors font-medium"
                       >
                         Swap
-                      </button>
-                      <button
-                        onClick={() => unscheduleMeal(scheduled.id)}
-                        className="px-3 text-xs py-1.5 border border-brand-raised/40 text-brand-muted/75 rounded-lg hover:border-red-700 hover:text-red-400 transition-colors"
-                      >
-                        ×
                       </button>
                     </div>
                     </>
@@ -529,7 +555,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
               ) : (
                 <button
                   onClick={() => setAssignTarget(mealTime)}
-                  className="w-full px-4 py-3 text-left text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors"
+                  className="w-full min-h-[44px] px-4 py-3 text-left text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors"
                 >
                   + Assign meal
                 </button>
@@ -538,6 +564,7 @@ function DailyView({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
           );
           })}
         </div>
+        {more}
       </div>
 
       {/* ── TODAY'S NUTRITION ───────────────────────────────── */}
@@ -566,14 +593,28 @@ function WeeklyView() {
   const unscheduleMeal = useAppStore((s) => s.unscheduleMeal);
   const eatenScheduledIds = useAppStore((s) => s.eatenScheduledIds);
   const [swapTarget, setSwapTarget] = useState<string | null>(null);
+  const eatScheduledMeal = useAppStore((s) => s.eatScheduledMeal);
   const [assignTarget, setAssignTarget] = useState<{ date: string; mealTime: MealTime } | null>(null);
-  const weekDates = getWeekDates();
+  // Seven days from today. Stats still count Monday to Sunday.
+  const [offset, setOffset] = useState(0);
+  const slide = useStep(offset);
   const today = format(new Date());
+  const weekDates = Array.from({ length: 7 }, (_, i) => format(addDays(new Date(), offset * 7 + i)));
+  const { times, more } = useMealTimes(weekDates);
+  const step = 'w-11 h-11 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted flex items-center justify-center text-lg transition-colors';
 
   return (
     <div>
-      <p className="text-xs font-semibold text-brand-muted/80 uppercase tracking-widest mb-3">Weekly Plan</p>
-      <div className="space-y-4">
+      <div className="flex items-center gap-1.5 mb-3">
+        <div className="flex-1 min-w-0">
+          <h2 className="text-xs font-semibold text-brand-muted/80 uppercase tracking-widest">Weekly Plan</h2>
+          <p className="text-xs text-brand-muted/75 mt-0.5">{formatDisplay(weekDates[0])} to {formatDisplay(weekDates[6])}</p>
+        </div>
+        {offset !== 0 && <button onClick={() => setOffset(0)} className="min-h-[44px] px-2 text-xs font-semibold text-brand-accent-text">Today</button>}
+        <button onClick={() => setOffset((o) => o - 1)} aria-label="7 days earlier" className={step}>‹</button>
+        <button onClick={() => setOffset((o) => o + 1)} aria-label="7 days later" className={step}>›</button>
+      </div>
+      <div key={offset} className={`space-y-4 ${slide}`}>
         {weekDates.map((date) => {
           const dayCalories = MEAL_TIMES.reduce((sum, mt) => {
             const s = scheduledMeals.find(s => s.date === date && s.mealTime === mt);
@@ -595,58 +636,66 @@ function WeeklyView() {
               </div>
             </div>
             <div className="divide-y divide-brand-raised/20">
-              {MEAL_TIMES.map((mealTime) => {
+              {times.map((mealTime) => {
                 const scheduled = scheduledMeals.find((s) => s.date === date && s.mealTime === mealTime);
                 const meal: PreparedMeal | undefined = scheduled
                   ? preparedMeals.find((m) => m.id === scheduled.preparedMealId)
                   : undefined;
                 return (
-                  <div key={mealTime} data-slot={slotName(date, mealTime)} className="px-4 py-3 flex items-center justify-between gap-3 bg-brand-bg/40">
-                    <span className="text-xs font-medium text-brand-muted/75 w-16 shrink-0">
+                  <div key={mealTime} data-slot={slotName(date, mealTime)} className={`px-4 flex gap-3 bg-brand-bg/40 ${meal ? 'py-3 items-start' : 'py-1 items-center'}`}>
+                    <span className={`text-xs font-medium text-brand-muted/75 w-16 shrink-0 ${meal ? 'pt-0.5' : ''}`}>
                       {MEAL_TIME_LABELS[mealTime]}
                     </span>
                     {meal && scheduled ? (
-                      <div className="flex-1 flex items-center justify-between gap-2 min-w-0">
-                        <div className="min-w-0">
-                          <p data-land className="text-sm text-brand-muted truncate">{meal.recipeName}</p>
-                          {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75 truncate">{mealSubtitle(meal)}</p>}
-                          {!eatenScheduledIds.includes(scheduled.id) && <ExpiredLine meal={meal} />}
-                          {meal.nutrientsPerServing && (
-                            <div className="mt-1">
-                              <p className="text-sm font-bold text-brand-accent-text">
-                                {Math.round(meal.nutrientsPerServing.calories)} cal
-                              </p>
-                              <div className="flex gap-2 mt-0.5 text-sm text-brand-muted/75">
-                                <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.protein)}g</span> protein</span>
-                                <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.carbs)}g</span> carbs</span>
-                                <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.fat)}g</span> fat</span>
-                              </div>
-                            </div>
-                          )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p data-land className="text-sm text-brand-muted truncate">{meal.recipeName}</p>
+                            {mealSubtitle(meal) && <p className="text-xs text-brand-muted/75 truncate">{mealSubtitle(meal)}</p>}
+                          </div>
+                          <CloseButton danger label={`Remove ${meal.recipeName} from ${getDayLabel(date)} ${mealTime}`} onClick={() => unscheduleMeal(scheduled.id)} className="-mt-3" />
                         </div>
-                        <div className="flex gap-1.5 shrink-0 items-center">
+                        {!eatenScheduledIds.includes(scheduled.id) && <ExpiredLine meal={meal} date={date} />}
+                        {meal.nutrientsPerServing && (
+                          <div className="mt-1">
+                            <p className="text-sm font-bold text-brand-accent-text">
+                              {Math.round(meal.nutrientsPerServing.calories)} cal
+                            </p>
+                            <div className="flex flex-wrap gap-x-2 mt-0.5 text-sm text-brand-muted/75">
+                              <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.protein)}g</span> protein</span>
+                              <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.carbs)}g</span> carbs</span>
+                              <span><span className="font-bold">{Math.round(meal.nutrientsPerServing.fat)}g</span> fat</span>
+                            </div>
+                          </div>
+                        )}
+                        <div className="flex gap-2 mt-2">
                           {eatenScheduledIds.includes(scheduled.id) ? (
-                            <Eaten id={scheduled.id} />
+                            <div className="h-11 flex items-center"><Eaten id={scheduled.id} /></div>
                           ) : (
-                            <button
-                              onClick={() => setSwapTarget(scheduled.id)}
-                              className="text-xs px-2.5 py-1 bg-brand-slate/20 text-brand-slate-text border border-brand-slate/30 rounded-full hover:bg-brand-slate/30 transition-colors font-medium"
-                            >
-                              Swap
-                            </button>
+                            <>
+                              {date <= today && (
+                                <button
+                                  onClick={() => { eatScheduledMeal(scheduled.id); buzz('tick'); }}
+                                  aria-label={`Mark ${meal.recipeName} as eaten`}
+                                  className="flex-1 min-h-[44px] text-sm border border-brand-accent/50 text-brand-accent-text rounded-lg hover:bg-brand-accent/10 transition-colors font-medium"
+                                >
+                                  Eaten
+                                </button>
+                              )}
+                              <button
+                                onClick={() => setSwapTarget(scheduled.id)}
+                                className="min-h-[44px] px-4 text-sm bg-brand-slate/20 text-brand-slate-text border border-brand-slate/30 rounded-lg hover:bg-brand-slate/30 transition-colors font-medium"
+                              >
+                                Swap
+                              </button>
+                            </>
                           )}
-                          <button
-                            onClick={() => unscheduleMeal(scheduled.id)}
-                            className="text-xs px-2 py-1 text-brand-muted/75 hover:text-red-400 transition-colors"
-                          >
-                            ×
-                          </button>
                         </div>
                       </div>
                     ) : (
                       <button
                         onClick={() => setAssignTarget({ date, mealTime })}
-                        className="flex-1 text-left text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors py-1"
+                        className="flex-1 min-h-[44px] text-left text-xs text-brand-muted/75 hover:text-brand-accent-text transition-colors"
                       >
                         + Assign meal
                       </button>
@@ -659,6 +708,7 @@ function WeeklyView() {
           );
         })}
       </div>
+      {more}
       {swapTarget && <SwapModal scheduledMealId={swapTarget} onClose={() => setSwapTarget(null)} />}
       {assignTarget && (
         <AssignModal date={assignTarget.date} mealTime={assignTarget.mealTime} onClose={() => setAssignTarget(null)} />
@@ -686,17 +736,19 @@ function InventorySidebar({
   const getDaysRemaining = useAppStore((s) => s.getDaysRemaining);
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
 
+  // Won't last until the day being filled.
+  const late = (m: PreparedMeal) => !!target && !goodOn(m, target.date);
   const available = preparedMeals
     .filter((m) => {
       if (m.servingsRemaining <= 0) return false;
       return unscheduledServings(m, scheduledMeals, eatenScheduledIds) > 0;
     })
-    .sort((a, b) => getDaysRemaining(a) - getDaysRemaining(b));
+    .sort((a, b) => Number(late(a)) - Number(late(b)) || getDaysRemaining(a) - getDaysRemaining(b));
 
   const [expiredMeal, setExpiredMeal] = useState<{ meal: PreparedMeal; from: DOMRect } | null>(null);
   function assignMeal(meal: PreparedMeal, from: DOMRect, checked = false) {
     if (!target) return;
-    if (!checked && getFreshnessStatus(meal) === 'expired') { setExpiredMeal({ meal, from }); return; }
+    if (!checked && (late(meal) || getFreshnessStatus(meal) === 'expired')) { setExpiredMeal({ meal, from }); return; }
     setExpiredMeal(null);
     scheduleMeal(target.date, target.mealTime, meal.id);
     onAssigned(); // clears target in parent; sidebar stays open
@@ -716,7 +768,7 @@ function InventorySidebar({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={onClose} className="text-brand-muted/75 hover:text-brand-muted transition-colors text-lg leading-none ml-1">×</button>
+          <CloseButton label="Close inventory" onClick={onClose} />
         </div>
       </div>
 
@@ -767,7 +819,7 @@ function InventorySidebar({
               <div className="flex items-center justify-between mb-1.5">
                 <p className="text-[11px] text-brand-muted/75">{meal.servingsRemaining} serving{meal.servingsRemaining !== 1 ? 's' : ''}</p>
                 <p className={`text-[11px] font-medium ${dayColor}`}>
-                  {days > 0 ? `${days}d left` : 'Expired'}
+                  {days <= 0 ? 'Expired' : target && late(meal) ? `Won't last until ${formatDisplay(target.date)}` : `${days}d left`}
                 </p>
               </div>
               <div className="h-1 bg-brand-bg rounded-full overflow-hidden mb-2">
@@ -788,7 +840,7 @@ function InventorySidebar({
       </div>
 
       {expiredMeal && (
-        <ExpiredWarning meal={expiredMeal.meal} onContinue={() => assignMeal(expiredMeal.meal, expiredMeal.from, true)} onClose={() => setExpiredMeal(null)} />
+        <ExpiredWarning meal={expiredMeal.meal} date={target?.date} onContinue={() => assignMeal(expiredMeal.meal, expiredMeal.from, true)} onClose={() => setExpiredMeal(null)} />
       )}
 
       {/* Footer */}
@@ -815,8 +867,10 @@ function DesktopWeeklyGrid({
   const getFreshnessStatus = useAppStore((s) => s.getFreshnessStatus);
   const eatScheduledMeal   = useAppStore((s) => s.eatScheduledMeal);
   const today = format(new Date());
+  const { times, more } = useMealTimes(weekDates);
 
   return (
+    <>
     <div className="grid grid-cols-7 gap-2" style={{ minHeight: 'calc(100vh - 260px)' }}>
       {weekDates.map((date) => {
         const isToday = date === today;
@@ -857,13 +911,13 @@ function DesktopWeeklyGrid({
 
             {/* Meal slots — flex-1 so columns fill available height, each slot flex-1 */}
             <div className="p-2 flex flex-col gap-2 flex-1">
-              {MEAL_TIMES.map((mealTime) => {
+              {times.map((mealTime) => {
                 const scheduled = scheduledMeals.find(s => s.date === date && s.mealTime === mealTime);
                 const meal      = scheduled ? preparedMeals.find(m => m.id === scheduled.preparedMealId) : undefined;
                 const isEaten   = scheduled ? eatenScheduledIds.includes(scheduled.id) : false;
                 const freshness = meal ? getFreshnessStatus(meal) : 'fresh';
-                const isExpired  = freshness === 'expired' && !isEaten;
-                const isExpiring = freshness === 'expiring' && !isEaten;
+                const isExpired  = !!meal && !isEaten && !goodOn(meal, date);
+                const isExpiring = freshness === 'expiring' && !isEaten && !isExpired;
                 const isTarget   = sidebarTarget?.date === date && sidebarTarget?.mealTime === mealTime;
                 const n          = meal?.nutrientsPerServing;
 
@@ -906,15 +960,15 @@ function DesktopWeeklyGrid({
                       {(isEaten || isExpired || isExpiring) && (
                         <div className="flex items-center gap-1.5 mt-1.5">
                           {isEaten    && <Eaten id={scheduled.id} className="text-[11px]" />}
-                          {isExpired  && <span className="text-[11px] text-red-700 dark:text-red-400 font-medium">Expired: check it first</span>}
+                          {isExpired  && <ExpiredLine meal={meal} date={date} />}
                           {isExpiring && <span className="text-[11px] text-amber-400 font-medium">! Expiring</span>}
                         </div>
                       )}
-                      {isToday && !isEaten && (
+                      {date <= today && !isEaten && (
                         <button
                           onClick={() => { eatScheduledMeal(scheduled.id); buzz('tick'); }}
                           aria-label={`Mark ${meal.recipeName} as eaten`}
-                          className="mt-2 w-full min-h-[32px] text-xs font-medium rounded-lg border border-brand-accent/50 text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
+                          className="mt-2 w-full min-h-[44px] text-xs font-medium rounded-lg border border-brand-accent/50 text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
                         >
                           Mark eaten
                         </button>
@@ -947,52 +1001,39 @@ function DesktopWeeklyGrid({
         );
       })}
     </div>
+    {more}
+    </>
   );
 }
 
 // ── Desktop week strip (summary bar) ─────────────────────────
 function DesktopWeekStrip() {
-  const scheduledMeals    = useAppStore((s) => s.scheduledMeals);
-  const preparedMeals     = useAppStore((s) => s.preparedMeals);
-  const mealEatenDates    = useAppStore((s) => s.mealEatenDates);
+  const ready              = mealsReady(useAppStore((s) => s.preparedMeals));
+  const mealEatenDates     = useAppStore((s) => s.mealEatenDates);
   const prepSessionsLogged = useAppStore((s) => s.prepSessionsLogged);
-  const userPrefs         = useAppStore((s) => s.userPrefs);
-
-  const weekDates     = getWeekDates();
-  const weekScheduled = scheduledMeals.filter(s => weekDates.includes(s.date));
-  const ready         = mealsReady(preparedMeals);
-  const target        = userPrefs?.mealsPerWeek ?? null;
-  const weekEaten     = mealEatenDates.filter(d => weekDates.includes(d)).length;
-  const pct           = target ? Math.min(100, Math.round((weekScheduled.length / target) * 100)) : null;
-  const gap           = target ? Math.max(0, target - weekScheduled.length) : null;
-  const streak        = computeWeekStreak(mealEatenDates);
+  const streak             = computeWeekStreak(mealEatenDates);
+  const { eaten, booked, target, note } = useWeekProgress();
 
   return (
     <div className="hidden lg:flex gap-4 mt-4 bg-brand-surface rounded-xl border border-brand-muted/10 px-5 py-3">
-      {/* Meals scheduled */}
+      {/* Meals eaten */}
       <div className="flex-1 flex flex-col gap-0.5">
-        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Meals scheduled</p>
+        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Meals eaten</p>
         <p className="text-sm font-semibold text-brand-muted">
-          {weekScheduled.length}{target !== null && <span className="text-brand-muted/75 font-normal"> / {target}</span>}
+          {eaten}{target !== null && <span className="text-brand-muted/75 font-normal"> / {target}</span>}
         </p>
-        {pct !== null && (
-          <div className="h-1 bg-brand-bg rounded-full overflow-hidden mt-0.5">
-            <div className="h-full bg-brand-accent rounded-full" style={{ width: `${pct}%` }} />
-          </div>
-        )}
-        {gap !== null && gap > 0 && (
-          <p className="text-[10px] text-brand-muted/75">{gap} to target</p>
-        )}
+        {target !== null && <WeekBar eaten={eaten} booked={booked} target={target} className="h-1 mt-0.5" />}
+        {note && <p className="text-[10px] text-brand-muted/75">{note}</p>}
       </div>
 
-      {/* Eaten this week */}
+      {/* Still scheduled this week */}
       <div className="flex-1 flex flex-col gap-0.5">
-        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Eaten</p>
-        <p className="text-sm font-semibold text-brand-muted">{weekEaten}</p>
-        <p className="text-[10px] text-brand-muted/75">this week</p>
+        <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">Scheduled</p>
+        <p className="text-sm font-semibold text-brand-muted">{booked}</p>
+        <p className="text-[10px] text-brand-muted/75">still to eat this week</p>
       </div>
 
-      {/* In inventory */}
+      {/* Ready to eat */}
       <div className="flex-1 flex flex-col gap-0.5">
         <p className="text-[10px] text-brand-muted/75 uppercase tracking-wide">In inventory</p>
         <p className="text-sm font-semibold text-brand-muted">{ready}</p>
@@ -1038,11 +1079,12 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
     setSidebarTarget(null);
   }
   useBackClose(handleSidebarClose, sidebarOpen);
+  function showWeekly() { setSubTab('weekly'); setDesktopView('weekly'); }
 
   const preparedMeals = useAppStore((s) => s.preparedMeals);
   const userPrefs     = useAppStore((s) => s.userPrefs);
 
-  // Desktop week dates (navigable); mobile always uses current week
+  // Desktop week dates, Monday to Sunday (navigable)
   const desktopWeekDates = getWeekDatesWithOffset(weekOffset);
   const monday = desktopWeekDates[0];
   const sunday = desktopWeekDates[6];
@@ -1063,7 +1105,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
       {/* ── Mobile content ──────────────────────────────────────── */}
       <div className="lg:hidden">
         <div key={subTab} className={subTabFade}>
-          {subTab === 'daily' && <DailyView onNavigate={onNavigate} />}
+          {subTab === 'daily' && <DailyView onNavigate={onNavigate} onWeekly={showWeekly} />}
           {subTab === 'weekly' && <WeeklyView />}
         </div>
       </div>
@@ -1080,11 +1122,11 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
                 {formatDisplay(monday)} – {formatDisplay(sunday)}
               </h1>
               <div className="flex items-center gap-1 ml-2">
-                <button onClick={() => setWeekOffset(w => w - 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">‹</button>
+                <button aria-label="Previous week" onClick={() => setWeekOffset(w => w - 1)} className="w-11 h-11 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">‹</button>
                 {weekOffset !== 0 && (
                   <button onClick={() => setWeekOffset(0)} className="px-2 py-0.5 rounded text-xs text-brand-accent-text border border-brand-accent/30 hover:bg-brand-accent/10 transition-colors">Today</button>
                 )}
-                <button onClick={() => setWeekOffset(w => w + 1)} className="w-7 h-7 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">›</button>
+                <button aria-label="Next week" onClick={() => setWeekOffset(w => w + 1)} className="w-11 h-11 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">›</button>
               </div>
             </div>
             {/* Right controls: Weekly/Daily + inventory toggle */}
@@ -1129,7 +1171,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
                 <DesktopWeekStrip />
               </>
             )}
-            {desktopView === 'daily' && <DailyView onNavigate={onNavigate} />}
+            {desktopView === 'daily' && <DailyView onNavigate={onNavigate} onWeekly={showWeekly} />}
           </div>
 
           {/* Inventory sidebar — slides in/out */}

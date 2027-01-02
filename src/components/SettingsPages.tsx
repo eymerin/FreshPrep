@@ -101,8 +101,6 @@ function Prep() {
         options={[...new Set([3, 5, 7, 10, 14, 21, prefs.mealsPerWeek])].sort((a, b) => a - b).map((v) => ({ v, label: String(v) }))} />
       <Choices label="Meal types" value={prefs.mealTypes} onChange={toggleType}
         options={[{ v: 'breakfast' as const, label: 'Breakfast' }, { v: 'lunch' as const, label: 'Lunch' }, { v: 'snack' as const, label: 'Snack' }, { v: 'dinner' as const, label: 'Dinner' }]} />
-      <Choices label="Prep frequency" value={prefs.prepFrequency} onChange={(prepFrequency) => update({ prepFrequency })}
-        options={[{ v: '1x' as const, label: 'Once a week' }, { v: '2x' as const, label: 'Twice a week' }, { v: 'flexible' as const, label: 'Flexible' }]} />
     </Group>
   );
 }
