@@ -4,8 +4,10 @@ import { SEED_RECIPES } from './seed';
 import type { Recipe } from '../types';
 
 const bare = (id: string): Recipe => {
-  const { steps: _steps, minutes: _minutes, ...rest } = SEED_RECIPES.find((r) => r.id === id)!;
-  return rest;
+  const recipe = { ...SEED_RECIPES.find((r) => r.id === id)! };
+  delete recipe.steps;
+  delete recipe.minutes;
+  return recipe;
 };
 
 it('gives every starter 4 to 6 steps and a time', () => {

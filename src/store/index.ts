@@ -265,7 +265,7 @@ export function migrateStore(persisted: any, storedVersion: number) {
   return { ...saved, recipes: (saved.recipes as Recipe[]).map((r) => withStarterCooking(r, SEED_RECIPES)) };
 }
 
-function migrateTo5(persisted: any, storedVersion: number) {
+function migrateTo5(persisted: Parameters<typeof migrateStore>[0], storedVersion: number) {
   if (storedVersion < 3) {
     return {
       ...persisted,
