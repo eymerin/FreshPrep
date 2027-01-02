@@ -57,7 +57,7 @@ function RecipePicker({ onSelect, onClose, onNavigate }: {
           <div className="px-4 pt-4">
             <input value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder="Search recipes, ingredients…" aria-label="Search recipes"
-              className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent/60" />
+              className="w-full bg-brand-bg border border-brand-muted/20 rounded-lg px-3 py-2.5 text-sm text-brand-muted placeholder:text-brand-muted/75 focus:outline-none focus:border-brand-accent-text" />
           </div>
         )}
         <div className="p-4 space-y-2 max-h-80 overflow-y-auto">
@@ -113,7 +113,7 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
       <div className="flex flex-wrap min-[380px]:flex-nowrap items-center gap-3 px-4 py-3">
         <button
           onClick={() => hasContent && toggleCollapsed(entry.id)}
-          className={`flex-1 text-left min-w-0 ${!hasContent ? 'cursor-default' : ''}`}
+          className={`tap flex-1 text-left min-w-0 ${!hasContent ? 'cursor-default' : ''}`}
         >
           <div className="flex items-center gap-2">
             <p data-land className="text-sm font-medium text-brand-muted">
@@ -156,14 +156,14 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
                 return (
                   <div key={slot.id}>
                     <p className="text-xs font-semibold text-brand-muted/75 uppercase tracking-wide mb-2">{slot.label}</p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-x-2 gap-y-3.5">
                       {slot.options.map((opt) => (
                         <button
                           key={opt.name}
                           onClick={() => toggleSlot(entry.id, slot.id, opt.name)}
-                          className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
+                          className={`tap px-3 py-1.5 rounded-lg border text-xs transition-colors ${
                             picked.includes(opt.name)
-                              ? 'bg-brand-accent text-white border-brand-accent'
+                              ? 'bg-brand-fill text-white border-brand-fill'
                               : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                           }`}
                         >
@@ -178,16 +178,16 @@ function EntryCard({ entry, recipe, entryNumber, onRemove }: { entry: PlanEntry;
           ) : recipe.variants.length > 0 ? (
             <div>
               <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide mb-2">Choose a variant</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-x-2 gap-y-2.5">
                 {recipe.variants.map((variant) => {
                   const isSelected = entry.selectedVariantIds.includes(variant.id);
                   return (
                     <button
                       key={variant.id}
                       onClick={() => toggleVariant(entry.id, variant.id)}
-                      className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors text-left ${
+                      className={`tap px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors text-left ${
                         isSelected
-                          ? 'border-brand-accent bg-brand-accent text-white'
+                          ? 'border-brand-fill bg-brand-fill text-white'
                           : 'border-brand-muted/20 bg-brand-bg text-brand-muted/80 hover:border-brand-accent/50 hover:text-brand-muted'
                       }`}
                     >
@@ -217,14 +217,14 @@ function FinishAnyway({ missing, onFinish, onClose }: { missing: string[]; onFin
           {missing.length} item{missing.length !== 1 ? 's' : ''} not ticked
         </h3>
         <p className="text-sm text-brand-muted/80 mt-1.5">Finish if you already have {missing.length !== 1 ? 'them' : 'it'} or can cook without.</p>
-        <ul className="mt-3 max-h-48 overflow-y-auto rounded-lg border border-brand-muted/15 divide-y divide-brand-muted/10">
+        <ul tabIndex={0} aria-label="Not ticked" className="mt-3 max-h-48 overflow-y-auto rounded-lg border border-brand-muted/15 divide-y divide-brand-muted/10">
           {missing.map((name, i) => <li key={i} className="px-3 py-2 text-sm text-brand-muted">{name}</li>)}
         </ul>
         <div className="flex gap-2 mt-4">
           <button autoFocus onClick={onClose}
             className="flex-1 min-h-[44px] rounded-lg border border-brand-muted/20 text-sm font-semibold text-brand-muted/80 hover:text-brand-muted transition-colors">Keep shopping</button>
           <button onClick={onFinish}
-            className="flex-1 min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Finish anyway</button>
+            className="flex-1 min-h-[44px] rounded-lg bg-brand-fill text-white text-sm font-semibold hover:bg-brand-fill-hover transition-colors">Finish anyway</button>
         </div>
     </Sheet>
   );
@@ -251,7 +251,7 @@ function DoneCard({ done, clear, undo, setSubTab, onNavigate }: {
       <p className="text-base font-semibold text-brand-muted">Nothing moved to Prep yet</p>
       <p className="text-sm text-brand-muted/80 mt-1">Pick a variant or build first for {done.kept.join(', ')}.</p>
       <button onClick={() => { clear(); setSubTab('picks'); }}
-        className="mt-3 w-full min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Pick now</button>
+        className="mt-3 w-full min-h-[44px] bg-brand-fill text-white rounded-lg text-sm font-semibold hover:bg-brand-fill-hover transition-colors">Pick now</button>
     </div>
   );
   return (
@@ -266,7 +266,7 @@ function DoneCard({ done, clear, undo, setSubTab, onNavigate }: {
       )}
       <div className="flex gap-2 mt-3">
         <button onClick={() => { clear(); onNavigate('prep'); }}
-          className="flex-1 min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Go to Prep →</button>
+          className="flex-1 min-h-[44px] bg-brand-fill text-white rounded-lg text-sm font-semibold hover:bg-brand-fill-hover transition-colors">Go to Prep →</button>
         <button onClick={undo}
           className="px-5 min-h-[44px] rounded-lg border border-brand-muted/20 text-sm font-semibold text-brand-accent-text">Undo</button>
       </div>
@@ -430,11 +430,11 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
         <div className="flex items-center gap-3">
           <div className="flex bg-brand-surface rounded-md border border-brand-muted/15 p-0.5">
             <button onClick={() => setSortMode('category')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'category' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
+              className={`tap px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'category' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
               By Category
             </button>
             <button onClick={() => setSortMode('recipe')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'recipe' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
+              className={`tap px-2.5 py-1 text-xs rounded font-medium transition-colors ${sortMode === 'recipe' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}>
               By Recipe
             </button>
           </div>
@@ -451,7 +451,7 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
             {/* Section header — always visible, clickable */}
             <button
               onClick={() => toggleSection(section.title)}
-              className="w-full flex items-center justify-between mb-2 group"
+              className="tap-header w-full flex items-center justify-between py-1.5 -mt-1.5 mb-0.5 group"
             >
               <p className={`text-xs font-semibold uppercase tracking-wide transition-colors ${sectionDone ? 'text-brand-accent-text' : 'text-brand-muted/75'}`}>
                 {section.title}{sectionDone ? ' ✓' : ''}
@@ -493,9 +493,7 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
                       onClick={() => chooseOption(item.groupKey, pickedOption)}
                       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-brand-muted/5 transition-colors"
                     >
-                      <div className="w-5 h-5 rounded border bg-brand-accent border-brand-accent flex items-center justify-center shrink-0">
-                        <span className="text-brand-muted text-xs font-bold">✓</span>
-                      </div>
+                      <Tick on />
                       <span className="flex-1 text-sm text-brand-muted">{pickedOption}</span>
                     </button>
                   );
@@ -534,7 +532,7 @@ function ShoppingTab({ onNavigate }: { onNavigate: (tab: string) => void }) {
             onClick={() => (allChecked ? finish() : setConfirming(true))}
             className={`w-full py-3 rounded-xl text-sm font-semibold shadow-lg lg:shadow-none transition-all ${
               allChecked
-                ? 'bg-brand-accent text-white shadow-brand-accent/20'
+                ? 'bg-brand-fill text-white shadow-brand-accent/20'
                 : 'bg-brand-surface text-brand-muted/80 border border-brand-muted/20 hover:text-brand-muted'
             }`}
           >
@@ -587,7 +585,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
 
       <button
         onClick={() => setShowPicker(true)}
-        className="w-full mb-4 py-2.5 rounded-lg border border-dashed border-brand-muted/25 text-sm text-brand-muted/75 hover:border-brand-accent/50 hover:text-brand-accent-text transition-colors"
+        className="tap w-full mb-4 py-2.5 rounded-lg border border-dashed border-brand-muted/25 text-sm text-brand-muted/75 hover:border-brand-accent/50 hover:text-brand-accent-text transition-colors"
       >
         + Add a meal to this week's plan
       </button>
@@ -608,7 +606,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
               </p>
               <button
                 onClick={() => onNavigate('recipes')}
-                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text transition-colors"
+                className="tap mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text transition-colors"
               >
                 Go to Recipes →
               </button>
@@ -647,7 +645,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
         <div className="lg:hidden flex bg-brand-surface rounded-lg border border-brand-muted/15 p-1 mb-5">
           <button
             onClick={() => setSubTab('picks')}
-            className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
+            className={`tap flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
               subTab === 'picks' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'
             }`}
           >
@@ -655,7 +653,7 @@ export default function PlanScreen({ onNavigate }: { onNavigate: (tab: string) =
           </button>
           <button
             onClick={() => setSubTab('shopping')}
-            className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
+            className={`tap flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
               subTab === 'shopping' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'
             }`}
           >

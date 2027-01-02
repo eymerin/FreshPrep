@@ -478,7 +478,7 @@ function DailyView({ onNavigate, onWeekly }: { onNavigate: (tab: Tab) => void; o
                   <p className="text-sm font-medium text-brand-muted leading-tight">{label}</p>
                   <p className="text-xs text-brand-muted/75 mt-0.5 leading-relaxed">{desc}</p>
                   {tab && (
-                    <button onClick={() => onNavigate(tab)} className="text-xs text-brand-accent-text font-medium mt-1 hover:text-brand-accent-text transition-colors">
+                    <button onClick={() => onNavigate(tab)} className="tap text-xs text-brand-accent-text font-medium mt-1 hover:text-brand-accent-text transition-colors">
                       Go to {label} →
                     </button>
                   )}
@@ -538,7 +538,7 @@ function DailyView({ onNavigate, onWeekly }: { onNavigate: (tab: Tab) => void; o
                     <div className="flex gap-2 mt-3">
                       <button
                         onClick={() => { eatScheduledMeal(scheduled.id); buzz('tick'); }}
-                        className="flex-1 min-h-[44px] text-sm bg-brand-accent text-white rounded-lg hover:bg-brand-accent/80 transition-colors font-medium"
+                        className="flex-1 min-h-[44px] text-sm bg-brand-fill text-white rounded-lg hover:bg-brand-fill-hover transition-colors font-medium"
                       >
                         Mark as Eaten
                       </button>
@@ -779,7 +779,7 @@ function InventorySidebar({
         {available.length === 0 && (
           <div className="px-4 py-8 text-center">
             <p className="text-sm text-brand-muted/75">No meals in inventory</p>
-            <button onClick={() => onNavigate('prep')} className="mt-2 text-xs text-brand-accent-text font-medium">+ Log prep</button>
+            <button onClick={() => onNavigate('prep')} className="tap mt-2 text-xs text-brand-accent-text font-medium">+ Log prep</button>
           </div>
         )}
         {available.map((meal) => {
@@ -845,7 +845,7 @@ function InventorySidebar({
 
       {/* Footer */}
       <div className="px-4 py-3 border-t border-brand-muted/10 shrink-0">
-        <button onClick={() => onNavigate('meals')} className="text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">View all in Ready →</button>
+        <button onClick={() => onNavigate('meals')} className="tap text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">View all in Ready →</button>
       </div>
     </div>
   );
@@ -936,7 +936,7 @@ function DesktopWeeklyGrid({
                           : 'border-brand-muted/10 bg-brand-bg/60'
                       }`}
                     >
-                      <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide leading-none mb-1.5">
+                      <p className="text-[11px] text-brand-muted/80 uppercase tracking-wide leading-none mb-1.5">
                         {MEAL_TIME_LABELS[mealTime]}
                       </p>
                       <p data-land className="text-sm font-semibold text-brand-muted leading-tight">
@@ -987,7 +987,7 @@ function DesktopWeeklyGrid({
                         : 'border-brand-muted/15 hover:border-brand-accent/40 hover:bg-brand-accent/5'
                     }`}
                   >
-                    <p className="text-[11px] text-brand-muted/75 uppercase tracking-wide leading-none mb-1.5">
+                    <p className="text-[11px] text-brand-muted/80 uppercase tracking-wide leading-none mb-1.5">
                       {MEAL_TIME_LABELS[mealTime]}
                     </p>
                     <p className={`text-xs transition-colors ${isTarget ? 'text-brand-accent-text font-medium' : 'text-brand-muted/75'}`}>
@@ -1098,8 +1098,8 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
     <div>
       {/* ── Mobile tab toggle ───────────────────────────────────── */}
       <div className="flex lg:hidden bg-brand-surface rounded-lg border border-brand-muted/15 p-1 mb-5">
-        <button onClick={() => setSubTab('daily')} className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'daily' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75'}`}>Daily</button>
-        <button onClick={() => setSubTab('weekly')} className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'weekly' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75'}`}>Weekly</button>
+        <button onClick={() => setSubTab('daily')} className={`tap flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'daily' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75'}`}>Daily</button>
+        <button onClick={() => setSubTab('weekly')} className={`tap flex-1 py-2 text-sm font-medium rounded-md transition-colors ${subTab === 'weekly' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75'}`}>Weekly</button>
       </div>
 
       {/* ── Mobile content ──────────────────────────────────────── */}
@@ -1124,7 +1124,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
               <div className="flex items-center gap-1 ml-2">
                 <button aria-label="Previous week" onClick={() => setWeekOffset(w => w - 1)} className="w-11 h-11 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">‹</button>
                 {weekOffset !== 0 && (
-                  <button onClick={() => setWeekOffset(0)} className="px-2 py-0.5 rounded text-xs text-brand-accent-text border border-brand-accent/30 hover:bg-brand-accent/10 transition-colors">Today</button>
+                  <button onClick={() => setWeekOffset(0)} className="tap px-2 py-0.5 rounded text-xs text-brand-accent-text border border-brand-accent/30 hover:bg-brand-accent/10 transition-colors">Today</button>
                 )}
                 <button aria-label="Next week" onClick={() => setWeekOffset(w => w + 1)} className="w-11 h-11 rounded-md border border-brand-muted/15 text-brand-muted/75 hover:text-brand-muted hover:border-brand-muted/30 transition-colors flex items-center justify-center text-sm">›</button>
               </div>
@@ -1139,7 +1139,7 @@ export default function ScheduleScreen({ onNavigate }: { onNavigate: (tab: strin
                 onClick={() => sidebarOpen ? handleSidebarClose() : setSidebarOpen(true)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                   sidebarOpen
-                    ? 'bg-brand-accent text-white border-brand-accent'
+                    ? 'bg-brand-fill text-white border-brand-fill'
                     : 'bg-brand-surface border-brand-muted/15 text-brand-muted/80 hover:text-brand-muted hover:border-brand-muted/30'
                 }`}
               >

@@ -168,7 +168,7 @@ function DesktopSidebar({ activeTab, onTabChange, onOpenAlerts }: { activeTab: T
           }`}
         >
           <div className="w-9 h-8 flex items-center justify-center shrink-0">
-            <div className="w-7 h-7 rounded-full bg-brand-accent flex items-center justify-center text-xs font-semibold text-white">
+            <div className="w-7 h-7 rounded-full bg-brand-fill flex items-center justify-center text-xs font-semibold text-white">
               {initials}
             </div>
           </div>
@@ -220,12 +220,12 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
 
       {/* Main content column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile header — hidden on desktop. Light: main green (#1FAB37); dark: deep green (#193B2D). White text in both. */}
-        <header className="lg:hidden bg-brand-accent dark:bg-brand-raised border-b border-brand-muted/15 px-4 py-3 flex items-center justify-between">
+        {/* Mobile header — hidden on desktop. Light: the green that carries text (#19882C); dark: deep green (#193B2D). White text in both. */}
+        <header className="lg:hidden bg-brand-fill dark:bg-brand-raised border-b border-brand-muted/15 px-4 py-3 flex items-center justify-between">
           {/* Alerts bell */}
           <button
             onClick={() => setShowNotifications(true)}
-            className="relative flex flex-col items-center gap-0.5 text-white hover:text-white/80 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
+            className="relative flex flex-col items-center gap-0.5 text-white hover:bg-black/10 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
             aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} new` : 'Alerts'}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -248,7 +248,7 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
           {/* Profile icon button */}
           <button
             onClick={() => setShowProfile(true)}
-            className="flex flex-col items-center gap-0.5 text-white hover:text-white/80 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
+            className="flex flex-col items-center gap-0.5 text-white hover:bg-black/10 transition-colors px-1 py-0.5 rounded-md min-w-[44px] min-h-[44px] justify-center"
             aria-label="Profile"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -270,8 +270,8 @@ export default function Layout({ activeTab, onTabChange, children }: LayoutProps
         <UndoSnackbar onUndone={focusPage} />
         <WeekPlanned />
 
-        {/* Mobile bottom nav — hidden on desktop. Main green (light) / deep green (dark) with white icons and labels, matching the top bar. */}
-        <nav data-bottom-nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-accent dark:bg-brand-raised border-t border-brand-muted/15">
+        {/* Mobile bottom nav — hidden on desktop. Text-carrying green (light) / deep green (dark) with white icons and labels, matching the top bar. */}
+        <nav data-bottom-nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-brand-fill dark:bg-brand-raised border-t border-brand-muted/15">
           <div className="flex max-w-4xl mx-auto">
             {navTabs.map((tab) => {
               const isActive = activeTab === tab.id;

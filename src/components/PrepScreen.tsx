@@ -79,7 +79,7 @@ function PendingCard({ pending, onPrepped, onRemove, onNavigate }: { pending: Pe
         return (
           <div key={slot.id} role="group" aria-label={slot.label} className="px-4 pb-3">
             <p className="text-xs text-brand-muted/75 mb-2">Which {slot.label.toLowerCase()} did you use?{optional && ' (optional)'}</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-2 gap-y-3.5">
               {choices.map((opt) => (
                 <button
                   key={opt}
@@ -88,9 +88,9 @@ function PendingCard({ pending, onPrepped, onRemove, onNavigate }: { pending: Pe
                     if (!optional || prev[slot.id] !== opt) return { ...prev, [slot.id]: opt };
                     return Object.fromEntries(Object.entries(prev).filter(([id]) => id !== slot.id));
                   })}
-                  className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
+                  className={`tap px-3 py-1.5 rounded-lg border text-xs transition-colors ${
                     resolvedSlots[slot.id] === opt
-                      ? 'bg-brand-accent text-white border-brand-accent'
+                      ? 'bg-brand-fill text-white border-brand-fill'
                       : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'
                   }`}
                 >
@@ -111,7 +111,7 @@ function PendingCard({ pending, onPrepped, onRemove, onNavigate }: { pending: Pe
               onClick={() => setStorage(type)}
               className={`flex-1 min-h-[44px] rounded-lg border text-xs font-medium transition-colors ${
                 storage === type
-                  ? 'bg-brand-slate text-white border-brand-slate'
+                  ? 'bg-brand-slate-fill text-white border-brand-slate-fill'
                   : 'bg-brand-bg text-brand-muted/75 border-brand-muted/20 hover:border-brand-slate/50'
               }`}
             >
@@ -122,7 +122,7 @@ function PendingCard({ pending, onPrepped, onRemove, onNavigate }: { pending: Pe
         <button
           disabled={!canComplete}
           onClick={() => { markPrepComplete(pending.id, storage, resolvedSlots, pending.variantId || undefined); onPrepped(pending.recipeName); }}
-          className="w-full min-h-[44px] rounded-lg bg-brand-accent text-white text-sm font-medium hover:bg-brand-accent/80 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="w-full min-h-[44px] rounded-lg bg-brand-fill text-white text-sm font-medium hover:bg-brand-fill-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
           ✓ Mark as Prepped
         </button>
@@ -181,11 +181,11 @@ function SuccessCard({ prepped, onDismiss, onNavigate }: { prepped: string; onDi
       {/* Primary CTA — schedule these meals */}
       <button
         onClick={() => { showWeek('weekly'); onNavigate('schedule'); }}
-        className="w-full min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors mb-2"
+        className="w-full min-h-[44px] bg-brand-fill text-white rounded-lg text-sm font-semibold hover:bg-brand-fill-hover transition-colors mb-2"
       >
         Schedule these meals →
       </button>
-      <button onClick={onDismiss} className="w-full py-1.5 text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
+      <button onClick={onDismiss} className="tap w-full py-1.5 text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
         Dismiss
       </button>
       {streak >= 2 && <p className="text-xs text-brand-accent-text mt-1 text-center">{streak}-week consistency streak.</p>}
@@ -302,10 +302,10 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
       {recipe && isComposed && recipe.slots?.map((slot) => (
         <div key={slot.id}>
           <label className="block text-sm font-medium text-brand-muted/80 mb-2">{slot.label}</label>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-x-2 gap-y-2.5">
             {slot.options.map((opt) => (
               <button key={opt.name} type="button" onClick={() => pickSlot(slot.id, opt.name)}
-                className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${slotPicks[slot.id] === opt.name ? 'bg-brand-accent text-white border-brand-accent' : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'}`}>
+                className={`tap px-3 py-1.5 rounded-lg border text-sm transition-colors ${slotPicks[slot.id] === opt.name ? 'bg-brand-fill text-white border-brand-fill' : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-accent/50'}`}>
                 {opt.name}
               </button>
             ))}
@@ -338,9 +338,9 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
       <div>
         <label className="block text-sm font-medium text-brand-muted/80 mb-1.5">Servings</label>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/80 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">−</button>
+          <button type="button" onClick={() => setServings((s) => Math.max(1, s - 1))} className="tap w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/80 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">−</button>
           <span className="text-lg font-semibold text-brand-muted w-8 text-center">{servings}</span>
-          <button type="button" onClick={() => setServings((s) => s + 1)} className="w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/80 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">+</button>
+          <button type="button" onClick={() => setServings((s) => s + 1)} className="tap w-8 h-8 rounded-full border border-brand-muted/20 text-brand-muted/80 hover:border-brand-accent hover:text-brand-accent-text flex items-center justify-center text-lg font-light transition-colors">+</button>
         </div>
       </div>
 
@@ -354,7 +354,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
         <div className="flex gap-3">
           {(['refrigerated', 'frozen'] as StorageType[]).map((type) => (
             <button key={type} type="button" onClick={() => setStorage(type)}
-              className={`flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors ${storage === type ? 'bg-brand-slate text-white border-brand-slate' : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-slate/50'}`}>
+              className={`tap flex-1 py-2.5 rounded-lg border text-sm font-medium transition-colors ${storage === type ? 'bg-brand-slate-fill text-white border-brand-slate-fill' : 'bg-brand-bg text-brand-muted/80 border-brand-muted/20 hover:border-brand-slate/50'}`}>
               {type === 'refrigerated' ? 'Refrigerated' : 'Frozen'}
             </button>
           ))}
@@ -362,7 +362,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
         <p className="text-xs text-brand-muted/75 mt-2">{storage === 'refrigerated' ? 'Fresh for 4 days' : 'Fresh for 90 days'}</p>
       </div>
 
-      <button type="submit" disabled={!canSubmit} className="w-full bg-brand-accent text-white py-2.5 rounded-lg text-sm font-medium hover:bg-brand-accent/80 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+      <button type="submit" disabled={!canSubmit} className="tap w-full bg-brand-fill text-white py-2.5 rounded-lg text-sm font-medium hover:bg-brand-fill-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
         Log Prep Session
       </button>
     </form>
@@ -448,7 +448,7 @@ export default function PrepScreen({ onNavigate }: { onNavigate: (tab: string) =
                   });
                   showPrepped(pendingPreps.length === 1 ? pendingPreps[0].recipeName : mealWord(totalPendingServings));
                 }}
-                className="px-4 min-h-[44px] bg-brand-accent text-white rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors shrink-0"
+                className="px-4 min-h-[44px] bg-brand-fill text-white rounded-lg text-sm font-semibold hover:bg-brand-fill-hover transition-colors shrink-0"
               >
                 ✓ Mark all as prepped
               </button>

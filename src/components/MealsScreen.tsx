@@ -201,7 +201,7 @@ function MealCard({
             disabled={unassigned <= 0}
             className={`text-xs px-3 min-h-[44px] rounded-lg font-medium transition-colors ${
               unassigned > 0
-                ? 'bg-brand-accent text-white hover:bg-brand-accent/80'
+                ? 'bg-brand-fill text-white hover:bg-brand-fill-hover'
                 : 'bg-brand-surface border border-brand-muted/15 text-brand-muted/75 cursor-not-allowed'
             }`}
           >
@@ -313,7 +313,7 @@ function MealCard({
       <div className="flex gap-[6px] pt-[10px] border-t border-brand-muted/[0.08]">
         {status === 'expired' && (
           <button onClick={() => setConfirmRemoveId(meal.id)}
-            className="flex-1 min-h-[44px] px-[10px] text-[13px] font-semibold rounded-lg transition-colors bg-brand-accent text-white hover:bg-brand-accent/80">
+            className="flex-1 min-h-[44px] px-[10px] text-[13px] font-semibold rounded-lg transition-colors bg-brand-fill text-white hover:bg-brand-fill-hover">
             Clear it out
           </button>
         )}
@@ -324,7 +324,7 @@ function MealCard({
             unassigned > 0
               ? status === 'expired'
                 ? 'border border-brand-muted/20 text-brand-muted/80 hover:text-brand-muted'
-                : 'bg-brand-accent text-white hover:bg-brand-accent/80'
+                : 'bg-brand-fill text-white hover:bg-brand-fill-hover'
               : 'border border-brand-muted/15 text-brand-muted/75 cursor-not-allowed'
           }`}
         >
@@ -333,7 +333,7 @@ function MealCard({
         {canFreeze && <button onClick={onFreeze} className={`px-4 ${freezeCls}`}>Freeze</button>}
         {status !== 'expired' && <button
             onClick={() => setConfirmRemoveId(meal.id)}
-            className="w-11 h-11 shrink-0 flex items-center justify-center text-brand-muted/75 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+            className="w-11 h-11 shrink-0 flex items-center justify-center text-brand-muted/75 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
             aria-label={`Remove ${meal.recipeName}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -469,9 +469,9 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 </span>
               </>
             );
-            const tile = `rounded-xl px-2.5 min-[380px]:px-3.5 py-3 text-left ${highlight ? 'bg-brand-accent dark:bg-brand-raised' : 'bg-brand-raised dark:bg-brand-surface'}`;
+            const tile = `rounded-xl px-2.5 min-[380px]:px-3.5 py-3 text-left ${highlight ? 'bg-brand-fill dark:bg-brand-raised' : 'bg-brand-raised dark:bg-brand-surface'}`;
             return highlight ? (
-              <button key={stat.label} onClick={() => setActiveFilters([stat.filter!])} className={`${tile} hover:opacity-90 transition-opacity`}>
+              <button key={stat.label} onClick={() => setActiveFilters([stat.filter!])} className={`${tile} hover:bg-brand-fill-hover dark:hover:bg-brand-raised dark:hover:opacity-90 transition`}>
                 {body}
               </button>
             ) : (
@@ -481,7 +481,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
         </div>
         <button
           onClick={() => onNavigate?.('prep')}
-          className="hidden lg:flex shrink-0 items-center gap-2 bg-brand-accent text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-accent/80 transition-colors"
+          className="hidden lg:flex shrink-0 items-center gap-2 bg-brand-fill text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-fill-hover transition-colors"
         >
           + Log prep session
         </button>
@@ -516,13 +516,13 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
           <div className="flex flex-1 lg:flex-none bg-brand-surface rounded-lg border border-brand-muted/15 p-0.5">
             <button
               onClick={() => setSortMode('urgency')}
-              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'urgency' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
+              className={`tap flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'urgency' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
             >
               By urgency
             </button>
             <button
               onClick={() => setSortMode('recent')}
-              className={`flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'recent' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
+              className={`tap flex-1 lg:flex-none px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${sortMode === 'recent' ? 'bg-brand-raised text-brand-muted' : 'text-brand-muted/75 hover:text-brand-muted'}`}
             >
               By recent
             </button>
@@ -538,7 +538,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             onClick={() => setFilterMenuOpen((o) => !o)}
             aria-expanded={filterMenuOpen}
             aria-haspopup="true"
-            className={`w-full flex items-center gap-2 rounded-lg border bg-brand-surface px-3 py-2 text-left transition-colors ${filterMenuOpen ? 'border-brand-accent' : 'border-brand-muted/15'}`}
+            className={`tap w-full flex items-center gap-2 rounded-lg border bg-brand-surface px-3 py-2 text-left transition-colors ${filterMenuOpen ? 'border-brand-accent' : 'border-brand-muted/15'}`}
           >
             <span className="text-xs font-medium text-brand-muted/80 shrink-0">Show</span>
             <span className="flex-1 truncate text-xs font-semibold text-brand-muted">{filterSummary}</span>
@@ -551,7 +551,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
               {filterChips.map((chip) => {
                 const checked = chip.id === 'all' ? activeFilters.length === 0 : activeFilters.includes(chip.id);
                 return (
-                  <label key={chip.id} className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-brand-raised/40">
+                  <label key={chip.id} className="flex items-center gap-3 px-3 min-h-[44px] cursor-pointer hover:bg-brand-raised/40">
                     <input
                       type="checkbox"
                       checked={checked}
@@ -586,7 +586,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
               </p>
               <button
                 onClick={() => onNavigate?.('prep')}
-                className="mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text transition-colors"
+                className="tap mt-4 text-sm font-medium text-brand-accent-text hover:text-brand-accent-text transition-colors"
               >
                 Log a prep session →
               </button>
@@ -644,9 +644,9 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
             <div className="mt-6">
               <p className="text-xs text-brand-muted/75 uppercase tracking-widest font-semibold mb-2">Used Up</p>
               {empty.map((meal) => (
-                <div key={meal.id} data-row className="flex items-center justify-between py-2 px-3 bg-brand-surface/40 rounded-lg mb-1.5 opacity-50">
-                  <p className="text-sm text-brand-muted">{meal.recipeName}</p>
-                  <button onClick={() => remove(meal.id)} aria-label={`Remove ${meal.recipeName}`} className="min-h-[44px] -my-2 px-2 text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
+                <div key={meal.id} data-row className="flex items-center justify-between py-2 px-3 bg-brand-surface/40 rounded-lg mb-1.5">
+                  <p className="text-sm text-brand-muted/75">{meal.recipeName}</p>
+                  <button onClick={() => remove(meal.id)} aria-label={`Remove ${meal.recipeName}`} className="min-h-[44px] -my-2 px-2 text-xs text-brand-muted/75 hover:text-red-700 dark:hover:text-red-400 transition-colors">
                     Remove
                   </button>
                 </div>
@@ -666,7 +666,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 aria-label="Storage filter"
                 value={storageFilter}
                 onChange={(e) => setStorageFilter(e.target.value)}
-                className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 appearance-none"
+                className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent-text appearance-none"
               >
                 <option value="any">Any storage</option>
                 <option value="fridge">Fridge</option>
@@ -687,7 +687,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 aria-label="Freshness filter"
                 value={freshnessFilter}
                 onChange={(e) => setFreshnessFilter(e.target.value)}
-                className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 appearance-none"
+                className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent-text appearance-none"
               >
                 <option value="any">Any</option>
                 <option value="fresh">Fresh</option>
@@ -709,7 +709,7 @@ export default function MealsScreen({ onNavigate }: { onNavigate?: (tab: string)
                 aria-label="Schedule filter"
                 value={scheduleFilter}
                 onChange={(e) => setScheduleFilter(e.target.value)}
-                className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent/60 appearance-none"
+                className="flex-1 bg-brand-bg border border-brand-muted/15 rounded-lg px-3 py-2 text-sm text-brand-muted focus:outline-none focus:border-brand-accent-text appearance-none"
               >
                 <option value="any">Any</option>
                 <option value="unscheduled">Unscheduled</option>

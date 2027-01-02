@@ -4,6 +4,6 @@ export default function CloseButton({ label = 'Close', onClick, danger, classNam
 }) {
   return (
     <button onClick={onClick} aria-label={label}
-      className={`w-11 h-11 -m-2.5 flex items-center justify-center shrink-0 text-xl leading-none text-brand-muted/75 transition-colors ${danger ? 'hover:text-red-400' : 'hover:text-brand-muted'} ${className}`}>×</button>
+      className={`w-11 h-11 -m-2.5 flex items-center justify-center shrink-0 text-xl leading-none text-brand-muted/75 transition-colors ${danger ? 'hover:text-red-700 dark:hover:text-red-400' : 'hover:text-brand-muted'} ${className}`}>×</button>
   );
 }

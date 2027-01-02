@@ -14,8 +14,9 @@
 /* ── Light mode ───────────────────────────────────────────────────────────────
    MD3 principle: light mode uses tone ~40 (darker, more saturated) so both
    modes feel equally alive. Light raised has higher chroma than dark raised.
-   Text contrasts are ≥4.5:1 (WCAG 2.2 AA 1.4.3), except white text on the
-   solid green fills (buttons, header, nav: 3.0:1 light, 3.2:1 dark).
+   Text contrasts are ≥4.5:1 (WCAG 2.2 AA 1.4.3). White text goes on `fill`, the
+   main green darkened just enough to carry it; `accent` is for ticks, bars, dots
+   and borders (3:1). src/contrast.test.ts checks the pairs.
    Text tokens (accent-text, warm-text, slate-text) are separate from the
    fills so text can be darker/lighter than the fill it matches.
    Light mode follows the portfolio palette: white page, one main green
@@ -27,10 +28,13 @@
   --brand-surface: 255 255 255;   /* #FFFFFF */
   --brand-raised:  218 240 218;   /* #DAF0DA — pale tint: Radix green 4's lightness & chroma at #1FAB37's hue */
   --brand-accent:  31 171 55;     /* #1FAB37 — site blue #0090FF rotated to green in OKLCH (same lightness & chroma); 3.0:1 on white */
+  --brand-fill:    25 136 44;     /* #19882C — the main green at 80%: buttons, header & nav; white text 4.6:1 */
+  --brand-fill-hover: 22 120 39;  /* #167827 — same as accent-text; white text 5.6:1 */
   --brand-warm:    255 197 61;    /* #FFC53D — Radix amber 9: fills, badges, borders. Dark text on it is 10.4:1 */
   --brand-warm-text: 154 90 0;    /* #9A5A00 — amber text, 5.5:1 on white, 4.6:1 on raised */
   --brand-accent-text: 22 120 39;  /* #167827 — accent green darkened at the same hue: 5.6:1 on white, 4.7:1 on raised */
   --brand-slate:   52 80 100;     /* #345064 — deep slate-blue, 8.1:1 on white */
+  --brand-slate-fill: 52 80 100;  /* #345064 — behind white text, same as slate in light mode */
   --brand-slate-text: 52 80 100;  /* #345064 — same as the fill in light mode */
   --brand-muted:   26 33 30;      /* #1A211E sage 12 — neutral near-black text */
 }
@@ -41,11 +45,14 @@
     --brand-bg:      16 18 17;    /* #101211 sage dark 1 */
     --brand-surface: 32 34 33;    /* #202221 sage dark 3 */
     --brand-raised:  25 59 45;    /* #193B2D — Set 1 deep green: Radix green 12, sibling of the site deep blue (blue 12). Headers, bars & chips */
-    --brand-accent:  48 164 108;  /* #30A46C green dark 9 — solid buttons & active states; white text 3.2:1, stands out from the #193B2D bars (3.9:1) */
+    --brand-accent:  48 164 108;  /* #30A46C green dark 9 — ticks, bars & borders, stands out from the #193B2D bars (3.9:1) */
+    --brand-fill:    39 134 88;   /* #278658 — the same green at 82%: solid buttons & active states; white text 4.5:1 */
+    --brand-fill-hover: 34 118 78; /* #22764E — white text 5.6:1 */
     --brand-accent-text: 61 214 140; /* #3DD68C green dark 11 — green text & badges, 6.6:1 on the bars */
     --brand-warm:    255 197 61;  /* #FFC53D amber dark 9 — same fill as light mode */
     --brand-warm-text: 255 202 22; /* #FFCA16 amber dark 11 — amber text, 12.3:1 on bg */
     --brand-slate:   112 144 168; /* #7090A8 — lighter slate fill, 4.8:1 on dark surface */
+    --brand-slate-fill: 89 121 144; /* #597990 — the same slate, darker behind white text: 4.6:1 */
     --brand-slate-text: 157 180 199; /* #9DB4C7 — slate text, 5.6:1 on its own 20% tint */
     --brand-muted:   173 181 178; /* #ADB5B2 sage dark 11 — sage-white text / borders */
   }
@@ -72,6 +79,23 @@ body {
 .shown-from-hub {
   outline: 3px solid rgb(var(--brand-accent));
   outline-offset: 3px;
+}
+
+/* ── Touch targets ────────────────────────────────────────────────────────────
+   Small controls keep their look and take taps from a larger, invisible area.
+   `tap`: at least 44×44. Needs free room around it, or the neighbours overlap.
+   `tap-wrapped`: chips that wrap 6px apart; each takes half of the gap.
+   `tap-header`: a shopping section's title, up to the rows above and below it. */
+@layer components {
+  .tap, .tap-wrapped, .tap-header { position: relative; }
+  .tap::after, .tap-wrapped::after, .tap-header::after { content: ''; position: absolute; }
+  .tap::after {
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: max(100%, 44px); height: max(100%, 44px);
+  }
+  .tap-wrapped::after { inset: -3px; }
+  .tap-header::after { inset: -6px 0 -2px; }
+  :first-child > .tap-header::after { top: -3px; } /* the sort buttons are above */
 }
 
 /* ── Motion (the shared part is src/motion/motion.css) ───────────────────────── */

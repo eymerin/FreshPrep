@@ -54,11 +54,11 @@ export default function NotificationCenter({ onClose, onNavigate }: {
         {/* Actions row */}
         {notifications.length > 0 && (
           <div className="flex items-center gap-3 px-5 py-2.5 border-b border-brand-muted/10 shrink-0">
-            <button onClick={markAllRead} className="text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
+            <button onClick={markAllRead} className="tap text-xs text-brand-muted/75 hover:text-brand-muted transition-colors">
               Mark all read
             </button>
             <span className="text-brand-muted/20 text-xs">·</span>
-            <button onClick={clearNotifications} className="text-xs text-brand-muted/75 hover:text-red-400 transition-colors">
+            <button onClick={clearNotifications} className="tap text-xs text-brand-muted/75 hover:text-red-700 dark:hover:text-red-400 transition-colors">
               Clear all
             </button>
           </div>
@@ -86,14 +86,14 @@ export default function NotificationCenter({ onClose, onNavigate }: {
                     if (n.type === 'inventory') { onClose(); onNavigate('plan'); }
                     if (n.type === 'recipes')   { onClose(); onNavigate('recipes'); }
                   }}
-                  className={`w-full text-left px-5 py-4 hover:bg-brand-raised/30 transition-colors ${n.read ? 'opacity-45' : ''}`}
+                  className="w-full text-left px-5 py-4 hover:bg-brand-raised/30 transition-colors"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 shrink-0 text-base">
+                    <span className={`mt-0.5 shrink-0 text-base ${n.read ? 'opacity-45' : ''}`}>
                       {{ expiry: '⏰', inventory: '📦', recipes: '📖' }[n.type]}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-brand-muted leading-snug">{n.title}</p>
+                      <p className={`text-sm leading-snug ${n.read ? 'text-brand-muted/75' : 'font-semibold text-brand-muted'}`}>{n.title}</p>
                       <p className="text-xs text-brand-muted/80 mt-1 leading-relaxed">{n.body}</p>
                       <p className="text-[11px] text-brand-muted/75 mt-1.5">
                         {timeAgo(n.timestamp)}

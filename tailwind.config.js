@@ -11,6 +11,10 @@ export default {
           surface: 'rgb(var(--brand-surface) / <alpha-value>)',
           raised:  'rgb(var(--brand-raised) / <alpha-value>)',
           accent:  'rgb(var(--brand-accent) / <alpha-value>)',
+          // Green and slate behind white text. `accent` and `slate` stay for everything without text on it.
+          fill:    'rgb(var(--brand-fill) / <alpha-value>)',
+          'fill-hover': 'rgb(var(--brand-fill-hover) / <alpha-value>)',
+          'slate-fill': 'rgb(var(--brand-slate-fill) / <alpha-value>)',
           warm:    'rgb(var(--brand-warm) / <alpha-value>)',
           'warm-text': 'rgb(var(--brand-warm-text) / <alpha-value>)',
           'accent-text': 'rgb(var(--brand-accent-text) / <alpha-value>)',

@@ -35,7 +35,7 @@ export default function FreezeSheet({ meal, onClose }: { meal: PreparedMeal; onC
         {n === left ? 'The whole batch moves' : 'They become their own batch'} and FreshPrep counts 90 days from the day you cooked it, to {until}. The date is an estimate.
       </p>
       <button onClick={() => { freezeMeal(meal.id, n); onClose(); }}
-        className="w-full min-h-[44px] mt-4 rounded-lg bg-brand-accent text-white text-sm font-semibold hover:bg-brand-accent/80 transition-colors">Freeze {mealWord(n)}</button>
+        className="w-full min-h-[44px] mt-4 rounded-lg bg-brand-fill text-white text-sm font-semibold hover:bg-brand-fill-hover transition-colors">Freeze {mealWord(n)}</button>
     </Sheet>
   );
 }
