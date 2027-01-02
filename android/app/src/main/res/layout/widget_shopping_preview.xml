@@ -18,7 +18,15 @@
 
         <TextView
             style="@style/WidgetText.Count"
-            android:text="2 left" />
+            android:text="1 left" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/WidgetSection">
+
+        <TextView
+            style="@style/WidgetText.Section"
+            android:text="Produce" />
     </LinearLayout>
 
     <LinearLayout
@@ -30,11 +38,19 @@
 
         <TextView
             style="@style/WidgetText.RowDone"
-            android:text="Black beans" />
+            android:text="Bell peppers" />
 
         <TextView
             style="@style/WidgetText.Detail"
-            android:text="2 cans" />
+            android:text="3" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/WidgetSection">
+
+        <TextView
+            style="@style/WidgetText.Section"
+            android:text="Proteins" />
     </LinearLayout>
 
     <LinearLayout
@@ -51,21 +67,5 @@
         <TextView
             style="@style/WidgetText.Detail"
             android:text="1 lb" />
-    </LinearLayout>
-
-    <LinearLayout
-        style="@style/WidgetRow">
-
-        <ImageView
-            style="@style/WidgetCheck"
-            android:contentDescription="@null" />
-
-        <TextView
-            style="@style/WidgetText.Row"
-            android:text="Bell peppers" />
-
-        <TextView
-            style="@style/WidgetText.Detail"
-            android:text="3" />
     </LinearLayout>
 </LinearLayout>

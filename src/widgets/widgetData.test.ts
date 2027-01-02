@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MealTime, Recipe } from '../types';
+import { SEED_RECIPES } from '../data/seed';
+import { countShopping, shoppingSections } from '../utils/shoppingList';
 import { applyShoppingChanges, buildMealsByDate, buildShoppingItems, WIDGET_DAYS } from './widgetData';
 
 const now = new Date(2026, 11, 30, 23, 30);
@@ -75,10 +77,31 @@ describe('buildShoppingItems', () => {
       ],
       shoppingGrabbed: ['e1-v1-i2'],
     });
-    expect(items.map((i) => [i.key, i.name, i.grabbed])).toEqual([
+    expect(items.filter((i) => !i.heading).map((i) => [i.key, i.name, i.grabbed]).sort()).toEqual([
       ['e1-core-i1', 'Beans', false], ['e1-v1-i2', 'Beef', true], ['e2-s1-Rice', 'Rice', false],
     ]);
-    expect(items[0].quantity).toMatch(/^4 /);
+    expect(items.find((i) => i.name === 'Beans')!.quantity).toMatch(/^4 /);
+  });
+
+  it('is the list the app shows: same rows, same order, under section headings', () => {
+    const planEntries = SEED_RECIPES.slice(3, 6).map((r, i) => ({ id: `p${i}`, recipeId: r.id, servings: r.serves!, selectedVariantIds: [], slotPicks: {} }));
+    const items = buildShoppingItems({ recipes: SEED_RECIPES, planEntries, shoppingGrabbed: [] });
+    const app = shoppingSections(planEntries, SEED_RECIPES, 'category');
+    expect(items.map((i) => i.name)).toEqual(app.flatMap((s) => [s.title, ...s.items.map((i) => (i as { name: string }).name)]));
+    expect(items.filter((i) => !i.heading)).toHaveLength(countShopping(app, new Set(), {}).total);
+    expect(new Set(items.map((i) => i.key)).size).toBe(items.length);
+    expect(items.filter((i) => i.name === 'Olive oil')).toHaveLength(1);
+  });
+
+  it('ticks every saved item behind a merged row, and moves it down its section', () => {
+    const planEntries = ['e1', 'e2'].map((id) => ({ id, recipeId: 'r1', servings: 2, selectedVariantIds: ['v1'], slotPicks: {} }));
+    const list = (shoppingGrabbed: string[]) => buildShoppingItems({ recipes: [standard], planEntries, shoppingGrabbed });
+    const beans = list(['e1-core-i1']).find((i) => i.name === 'Beans')!;
+    expect(beans).toMatchObject({ quantity: '4 cups', grabbed: false }); // only one of the two is bought
+    const ticked = applyShoppingChanges([], { [beans.key]: true });
+    expect(ticked).toEqual(['e1-core-i1', 'e2-core-i1']);
+    expect(list(ticked).find((i) => i.name === 'Beans')!.grabbed).toBe(true);
+    expect(applyShoppingChanges(ticked, { [beans.key]: false })).toEqual([]);
   });
 });
 

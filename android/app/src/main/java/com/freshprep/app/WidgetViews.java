@@ -74,7 +74,7 @@ final class WidgetViews {
         RemoteViewsCompat.RemoteCollectionItems.Builder items =
                 new RemoteViewsCompat.RemoteCollectionItems.Builder()
                         .setHasStableIds(true)
-                        .setViewTypeCount(2);  // widget_row and widget_row_done
+                        .setViewTypeCount(3);  // widget_row, widget_row_done and widget_section
         for (int i = 0; i < c.rowCount(); i++) items.addItem(i, c.row(i, wide));
         RemoteViewsCompat.setRemoteAdapter(ctx, views, id, R.id.widget_list, items.build());
         views.setPendingIntentTemplate(R.id.widget_list, c.rowClick);
@@ -86,6 +86,13 @@ final class WidgetViews {
         RemoteViews row = new RemoteViews(ctx.getPackageName(), done ? R.layout.widget_row_done : R.layout.widget_row);
         row.setTextViewText(R.id.row_name, name);
         setDetail(row, R.id.row_detail, detail, wide);
+        return row;
+    }
+
+    /** A small heading between rows. Tapping it does nothing. */
+    static RemoteViews section(Context ctx, String title) {
+        RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_section);
+        row.setTextViewText(R.id.section_title, title);
         return row;
     }
 
