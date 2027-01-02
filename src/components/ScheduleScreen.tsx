@@ -930,7 +930,7 @@ function DesktopWeeklyGrid({
                         isTarget
                           ? 'border-brand-accent bg-brand-accent/10'
                           : isExpired
-                          ? 'border-red-400/50 bg-red-400/10'
+                          ? 'border-red-400/50 bg-red-400/5'
                           : isExpiring
                           ? 'border-amber-600/50 bg-amber-900/10'
                           : 'border-brand-muted/10 bg-brand-bg/60'
@@ -961,7 +961,7 @@ function DesktopWeeklyGrid({
                         <div className="flex items-center gap-1.5 mt-1.5">
                           {isEaten    && <Eaten id={scheduled.id} className="text-[11px]" />}
                           {isExpired  && <ExpiredLine meal={meal} date={date} />}
-                          {isExpiring && <span className="text-[11px] text-brand-warm-text font-medium">! Expiring</span>}
+                          {isExpiring && <span className="text-[11px] text-amber-800 dark:text-amber-400 font-medium">! Expiring</span>}
                         </div>
                       )}
                       {date <= today && !isEaten && (
