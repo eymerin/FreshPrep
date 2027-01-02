@@ -8,7 +8,7 @@
     "id": "52772"
    },
    "name": "Teriyaki Chicken Casserole",
-   "description": "Japanese · Chicken",
+   "description": "Nutrition per serving leaves out chicken breasts, cornstarch and minced garlic. Japanese · Chicken",
    "tags": [
     "Japanese",
     "Chicken",
@@ -205,7 +205,7 @@
     "id": "52771"
    },
    "name": "Spicy Arrabiata Penne",
-   "description": "Italian · Vegetarian",
+   "description": "Nutrition per serving leaves out olive oil. Italian · Vegetarian",
    "tags": [
     "Italian",
     "Vegetarian",
@@ -396,7 +396,7 @@
     "id": "52795"
    },
    "name": "Chicken Handi",
-   "description": "India · Chicken",
+   "description": "Nutrition per serving leaves out tomatoes. India · Chicken",
    "tags": [
     "India",
     "Chicken"
@@ -749,7 +749,7 @@
     "url": "https://www.bbc.co.uk/food/recipes/beef_and_mustard_pie_58002"
    },
    "name": "Beef and Mustard Pie",
-   "description": "British · Beef",
+   "description": "Nutrition per serving leaves out puff pastry, butter, plain flour and thyme. British · Beef",
    "tags": [
     "British",
     "Beef",
@@ -1061,7 +1061,7 @@
     "url": "https://www.bbcgoodfood.com/recipes/7745/baked-salmon-with-fennel-and-tomatoes"
    },
    "name": "Baked salmon with fennel & tomatoes",
-   "description": "British · Seafood",
+   "description": "Nutrition per serving leaves out olive oil. British · Seafood",
    "tags": [
     "British",
     "Seafood",
@@ -1219,7 +1219,7 @@
     "url": "http://www.geniuskitchen.com/recipe/authentic-jamaican-brown-stew-chicken-347996"
    },
    "name": "Brown Stew Chicken",
-   "description": "Jamaican · Chicken",
+   "description": "Nutrition per serving leaves out onions, thyme and cornstarch. Jamaican · Chicken",
    "tags": [
     "Jamaican",
     "Chicken",
@@ -1500,7 +1500,7 @@
     "url": "https://findingtimeforcooking.com/main-dishes/red-lentil-soup-corba/"
    },
    "name": "Corba",
-   "description": "Turkish · Side",
+   "description": "Nutrition per serving leaves out vegetable stock, paprika and thyme. Turkish · Side",
    "tags": [
     "Turkish",
     "Side",
@@ -1758,17 +1758,7 @@
       }
      }
     }
-   ],
-   "nutritionSummary": {
-    "perServing": {
-     "kcal": 296,
-     "protein": 20,
-     "carbs": 42,
-     "fat": 25
-    },
-    "matched": 10,
-    "counted": 13
-   }
+   ]
   },
   {
    "schemaVersion": 1,
@@ -1778,7 +1768,7 @@
     "url": "https://www.africanbites.com/jamaican-escovitched-fish/"
    },
    "name": "Escovitch Fish",
-   "description": "Jamaican · Seafood",
+   "description": "Nutrition per serving leaves out red snapper, scotch bonnet and thyme. Jamaican · Seafood",
    "tags": [
     "Jamaican",
     "Seafood",
@@ -2120,17 +2110,7 @@
       }
      }
     }
-   ],
-   "nutritionSummary": {
-    "perServing": {
-     "kcal": 500,
-     "protein": 18,
-     "carbs": 55,
-     "fat": 35
-    },
-    "matched": 14,
-    "counted": 17
-   }
+   ]
   },
   {
    "schemaVersion": 1,
@@ -2139,7 +2119,7 @@
     "id": "52802"
    },
    "name": "Fish pie",
-   "description": "British · Seafood",
+   "description": "Nutrition per serving leaves out white fish fillets, olive oil, plain flour and nutmeg. British · Seafood",
    "tags": [
     "British",
     "Seafood",
@@ -2421,7 +2401,7 @@
     "url": "https://www.bbcgoodfood.com/recipes/beef-stroganoff"
    },
    "name": "Beef stroganoff",
-   "description": "Russian · Beef",
+   "description": "Nutrition per serving leaves out onions, butter, olive oil and plain flour. Russian · Beef",
    "tags": [
     "Russian",
     "Beef"
@@ -2629,7 +2609,7 @@
     "url": "http://www.vegrecipesofindia.com/baingan-bharta-recipe-punjabi-baingan-bharta-recipe/"
    },
    "name": "Baingan Bharta",
-   "description": "India · Vegetarian",
+   "description": "Nutrition per serving leaves out tomatoes and oil. India · Vegetarian",
    "tags": [
     "India",
     "Vegetarian",
@@ -2846,7 +2826,7 @@
     "url": "http://www.tablespoon.com/recipes/copycat-kfc-original-style-chicken/97c93d14-9d8c-4bc7-96dc-1e0b37e4fcaa"
    },
    "name": "Kentucky Fried Chicken",
-   "description": "United States · Chicken",
+   "description": "Nutrition per serving leaves out oil and paprika. United States · Chicken",
    "tags": [
     "United States",
     "Chicken",
@@ -3223,7 +3203,7 @@
     "url": "https://realfood.tesco.com/recipes/cajun-spiced-fish-tacos.html"
    },
    "name": "Cajun spiced fish tacos",
-   "description": "Mexican · Seafood",
+   "description": "Nutrition per serving leaves out cayenne pepper. Mexican · Seafood",
    "tags": [
     "Mexican",
     "Seafood",
@@ -3505,7 +3485,7 @@
     "url": "https://www.bbcgoodfood.com/recipes/banana-pancakes"
    },
    "name": "Banana Pancakes",
-   "description": "United States · Dessert",
+   "description": "Nutrition per serving leaves out oil. United States · Dessert",
    "tags": [
     "United States",
     "Dessert",
@@ -3661,7 +3641,7 @@
     "url": "https://www.bbcgoodfood.com/recipes/778642/apple-and-blackberry-crumble"
    },
    "name": "Apple & Blackberry Crumble",
-   "description": "British · Dessert",
+   "description": "Nutrition per serving leaves out plain flour and butter. British · Dessert",
    "tags": [
     "British",
     "Dessert",
@@ -3840,7 +3820,7 @@
     "url": "http://www.deliciousmagazine.co.uk/recipes/flamiche-flemish-leek-tart/"
    },
    "name": "Flamiche",
-   "description": "France · Vegetarian",
+   "description": "Nutrition per serving leaves out plain flour and butter. France · Vegetarian",
    "tags": [
     "France",
     "Vegetarian",
@@ -4119,7 +4099,7 @@
     "url": "http://www.geniuskitchen.com/recipe/chinese-wontons-20235"
    },
    "name": "Wontons",
-   "description": "Chinese · Pork",
+   "description": "Nutrition per serving leaves out oil and water. Chinese · Pork",
    "tags": [
     "Chinese",
     "Pork",
@@ -4361,7 +4341,7 @@
     "url": "https://www.bbcgoodfood.com/recipes/7573/spicy-tomato-baked-eggs"
    },
    "name": "Shakshuka",
-   "description": "Egyptian · Vegetarian",
+   "description": "Nutrition per serving leaves out olive oil and coriander. Egyptian · Vegetarian",
    "tags": [
     "Egyptian",
     "Vegetarian",
@@ -4547,7 +4527,7 @@
     "url": "https://www.bbcgoodfood.com/recipes/classic-lasagne"
    },
    "name": "Lasagne",
-   "description": "Italian · Pasta",
+   "description": "Nutrition per serving leaves out olive oil. Italian · Pasta",
    "tags": [
     "Italian",
     "Pasta"
@@ -4875,7 +4855,7 @@
     "url": "https://www.bbcgoodfood.com/recipes/3146682/chicken-marengo"
    },
    "name": "Chicken Marengo",
-   "description": "France · Chicken",
+   "description": "Nutrition per serving leaves out olive oil and parsley. France · Chicken",
    "tags": [
     "France",
     "Chicken"
