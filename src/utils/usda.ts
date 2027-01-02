@@ -205,7 +205,6 @@ async function fetchFoodPortions(fdcId: number, signal?: AbortSignal): Promise<U
   const portions: UsdaPortion[] = [];
 
   // Foundation / SR Legacy: rich foodPortions array
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const p of data.foodPortions ?? []) {
     if (!p.gramWeight || !p.amount) continue;
     const unit = p.measureUnit?.name ?? '';

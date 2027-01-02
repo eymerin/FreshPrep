@@ -10,15 +10,17 @@ export default function CelebrationOverlay() {
 
   const current = pendingCelebrations[0] ?? null;
 
+  const currentId = current?.id;
+
   useEffect(() => {
-    if (current) {
+    if (currentId) {
       // Brief delay so the animation fires after mount
       const t = setTimeout(() => setVisible(true), 20);
       return () => clearTimeout(t);
     } else {
       setVisible(false);
     }
-  }, [current?.id]);
+  }, [currentId]);
 
   if (!current) return null;
 
