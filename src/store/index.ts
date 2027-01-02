@@ -258,6 +258,7 @@ interface AppState {
 export const STORE_VERSION = 6;
 
 // Older saved data, brought up to the current version. Exported for tests.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- its shape depends on the version that saved it
 export function migrateStore(persisted: any, storedVersion: number) {
   const saved = migrateTo5(persisted, storedVersion);
   if (storedVersion >= 6 || !Array.isArray(saved.recipes)) return saved;
