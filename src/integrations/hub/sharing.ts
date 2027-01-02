@@ -1,6 +1,7 @@
 // What FreshPrep tells people about where their data goes. Keep every line true to the code:
 //   Hub    events.ts (what's sent) and receive.ts (recipes that arrive)
-//   USDA   utils/usda.ts
+//   USDA   utils/usda.ts, and the searches in RecipesScreen.tsx
+//   closed HubSendJob.java, in the Android app only
 //   phone  the saved stores, and allowBackup in AndroidManifest.xml
 // sharing.test.ts fails when events.ts starts sending a field these lines don't cover.
 
@@ -8,11 +9,14 @@ export const HUB_SENDS = [
   'Each prep: the recipe’s name, servings, date, and fridge or freezer',
   'Each meal eaten: the recipe’s name, meal time, date, calories, protein, carbs and fat',
   'Food that expired or was tossed: the recipe’s name and servings lost',
-  'Your planned meals for today and the next 7 days, with calories, protein, carbs and fat',
+  'Your planned meals for today and the next 7 days: name, meal time, calories, protein, carbs, fat, and whether you’ve eaten it',
   'Your goals: meals a week, calories, protein, carbs and fat',
 ];
 
-export const HUB_KEEPS = 'This includes your past activity. Disconnecting stops it, but doesn’t delete what the Hub already has.';
+export const hubKeeps = (phone: boolean) =>
+  `This includes your past activity.${phone ? ' Anything still waiting is also sent while FreshPrep is closed.' : ''} Disconnecting stops this, but doesn’t delete what the Hub already has.`;
+
+export const USDA_NOTE = 'When you search for a food, what you type goes to the USDA nutrition database. So does the food you pick, to get its serving sizes. Recipe photos load from the sites they’re on, which see your internet address.';
 
 export function privacyText(connected: boolean): { title: string; hub: string } {
   return connected
